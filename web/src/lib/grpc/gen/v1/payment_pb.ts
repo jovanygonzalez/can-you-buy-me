@@ -32,7 +32,7 @@ export const InitializeStripePaymentRequestSchema: GenMessage<InitializeStripePa
  */
 export type InitializeStripePaymentResponse = Message<"payment.v1.InitializeStripePaymentResponse"> & {
   /**
-   * SetupIntent.ClientSecret para Flutter/Stripe.js
+   * SetupIntent.ClientSecret para Stripe.js (web)
    *
    * @generated from field: string client_secret = 1;
    */

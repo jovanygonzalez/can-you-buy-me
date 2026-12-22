@@ -176,8 +176,8 @@ grpcurl -plaintext \
 ## 🔄 Flujo Completo
 
 ```
-1. Flutter → Login → obtiene JWT
-2. Flutter → InitializeStripePayment(JWT)
+1. Frontend → Login → obtiene JWT
+2. Frontend → InitializeStripePayment(JWT)
 3. Server:
    ├─ AuthInterceptor valida JWT
    ├─ PaymentHandler.InitializeStripePayment()
@@ -187,9 +187,9 @@ grpcurl -plaintext \
    │  └─ UpdateUserStripeCustomer()
    ├─ CreateSetupIntent(stripe_customer_id)
    └─ Retorna client_secret
-4. Flutter → Stripe.js.confirmCardSetup(client_secret)
+4. Frontend → Stripe.js.confirmCardSetup(client_secret)
 5. Stripe valida y guarda la tarjeta
-6. Flutter → ConfirmPaymentMethod(payment_method_id) [futuro endpoint]
+6. Frontend → ConfirmPaymentMethod(payment_method_id) [futuro endpoint]
 ```
 
 ## 📚 Documentación Relacionada
@@ -221,7 +221,7 @@ grpcurl -plaintext \
 
 ### Inmediato (Próxima fase)
 1. **ConfirmPaymentMethod endpoint** — guardar payment_method_id en DB
-2. **Flutter WebUI** — integrar Stripe.js y confirmCardSetup()
+2. **UI web (React)** — integrar Stripe.js y confirmCardSetup()
 
 ### Futuro
 1. **ChargeWinner endpoint** — cobrar automáticamente

@@ -1,9 +1,9 @@
 /**
  * Manejo de sesión JWT en localStorage.
  *
- * El token se comparte same-origin entre Astro y Flutter (ver CLAUDE.md):
- * ambos clientes leen/escriben la MISMA clave. No cambiar TOKEN_KEY sin
- * actualizar también el lado Flutter.
+ * Único punto de acceso al token: todas las páginas e islas React comparten
+ * origen, así que leen la misma sesión. Usar estas funciones en lugar de
+ * acceder a localStorage directamente.
  *
  * Todas las funciones son SSR-safe (Astro pre-renderiza en el server, donde
  * no existe `window`): devuelven null / no-op fuera del navegador.

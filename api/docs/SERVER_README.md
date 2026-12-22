@@ -165,8 +165,8 @@ grpcurl -plaintext localhost:50051 list
 grpcurl -plaintext localhost:50051 health.v1.HealthService/Ping
 ```
 
-### Con Flutter Web (futuro)
-El cliente Flutter Web se conectará vía gRPC-Web a `http://localhost:8070`.
+### Con el frontend web (Astro + React)
+El frontend (`web/`) se conecta vía gRPC-Web a `http://localhost:8070`.
 
 ## Variables de Entorno
 
@@ -191,7 +191,7 @@ cp .env.example .env
 Este servidor usa `github.com/improbable-eng/grpc-web` que envuelve directamente el servidor gRPC estándar de Go. **No requiere Envoy proxy**.
 
 ```
-Flutter Web Client
+Web Client (React)
         ↓ (HTTP/1.1 + gRPC-Web headers)
     gRPC-Web Handler (improbable-eng/grpc-web)
         ↓
@@ -216,7 +216,7 @@ Flutter Web Client
 5. ✅ Implementar AuctionService (PlaceBid con CAS sobre NATS KV + GetAuction)
 6. ✅ PlaceBid publica en NATS JetStream + audit consumer → Postgres (async)
 7. ✅ Listener WebSocket de NATS habilitado (`:8443`, server-side)
-8. ⏳ Cliente Flutter/Dart de NATS sobre WebSocket (suscripción a pujas)
+8. ⏳ Cliente NATS en React sobre WebSocket (suscripción a pujas)
 9. ⏳ Endpoint admin `/admin/close-auction` (publica `auction.<id>.control`)
 10. ⏳ Catálogo cacheado en Redis (hoy se lee de Postgres)
 11. ⏳ Seguridad NATS prod (TLS + auth de subjects)

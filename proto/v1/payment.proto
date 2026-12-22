@@ -13,7 +13,7 @@ message InitializeStripePaymentRequest {
 }
 
 message InitializeStripePaymentResponse {
-  string client_secret      = 1;  // SetupIntent.ClientSecret para Flutter/Stripe.js
+  string client_secret      = 1;  // SetupIntent.ClientSecret para Stripe.js (web)
   string stripe_customer_id = 2;  // Customer ID en Stripe (para referencia del cliente)
   string message            = 3;  // Mensaje de estado
 }

@@ -29,15 +29,15 @@ El Stream es el libro mayor donde NATS guardará cada puja validada por Go.
 
 ### 2. Configuración de Lectura (El Secreto de la Concurrencia)
 
-Este es el aspecto arquitectónico más crítico para tu caso con Flutter Web y miles de usuarios concurrentes.
+Este es el aspecto arquitectónico más crítico para tu caso con un frontend web y miles de usuarios concurrentes.
 
-**La regla de oro:** Los clientes de Flutter **no deben usar JetStream Consumers** para escuchar la subasta en vivo.
+**La regla de oro:** Los navegadores **no deben usar JetStream Consumers** para escuchar la subasta en vivo.
 
 Si creas un "Consumer" en JetStream por cada usuario que abre el navegador, el servidor tendrá que rastrear el estado exacto de entrega (ACKs) de 50,000 teléfonos en tiempo real. Eso es innecesariamente pesado.
 
 **El Patrón Recomendado:**
 
-* **Lectura del Frontend (Modo "Radio en Vivo"):** Los clientes de Flutter se conectan por WebSockets y se suscriben usando el **NATS Core puro** (no JetStream) al tema `auction.1024.bids`. En cuanto Go publica en el Stream, NATS intercepta el evento, lo guarda en el disco, y simultáneamente hace un *fan-out* ultraligero enviándolo por la memoria RAM a los 50,000 clientes suscritos. Si un usuario tiene mala conexión y se le cae el internet un segundo, simplemente se pierde esa "transmisión", pero la subasta sigue.
+* **Lectura del Frontend (Modo "Radio en Vivo"):** Los navegadores se conectan por WebSockets y se suscriben usando el **NATS Core puro** (no JetStream) al tema `auction.1024.bids`. En cuanto Go publica en el Stream, NATS intercepta el evento, lo guarda en el disco, y simultáneamente hace un *fan-out* ultraligero enviándolo por la memoria RAM a los 50,000 clientes suscritos. Si un usuario tiene mala conexión y se le cae el internet un segundo, simplemente se pierde esa "transmisión", pero la subasta sigue.
 * **Lectura del Backend (Modo "Auditoría"):** Si tú necesitas extraer el historial completo de la subasta para saber quién pujó qué y en qué segundo exacto, tu código en Go crea un **Pull Consumer** en JetStream. Este consumidor es persistente, extrae el lote de mensajes ordenados cuando tú se lo pides, y requiere que Go envíe un `AckExplicit` para confirmar que la base de datos PostgreSQL se actualizó correctamente.
 
 ### 3. Configuración de NATS KV (Para el Precio Máximo)
@@ -48,6 +48,6 @@ Si decides usar la solución que mencionamos antes de NATS KV (Optimistic Concur
 * **`TTL` (Tiempo de vida):** Equivalente a la duración de la subasta.
 * **`Storage`:** `Memory` (Aquí sí es válido usar memoria, porque si el servidor colapsa, el estado real y la reconstrucción del precio máximo siempre pueden leerse desde el Stream principal que está en disco).
 
-Con esta configuración, tu infraestructura es a prueba de balas: el Stream principal en disco actúa como el juez absoluto e inmutable, mientras que el enrutamiento central de NATS empuja el estado a Flutter con cero sobrecarga en tu base de datos.
+Con esta configuración, tu infraestructura es a prueba de balas: el Stream principal en disco actúa como el juez absoluto e inmutable, mientras que el enrutamiento central de NATS empuja el estado a los navegadores con cero sobrecarga en tu base de datos.
 
-Pensando en la experiencia del usuario que entra tarde a la subasta (por ejemplo, cuando ya van por la puja número 40), ¿prefieres que Flutter le pida el "precio actual" a gRPC/Redis al cargar la pantalla inicial, o te gustaría explorar cómo NATS puede entregarle el último mensaje guardado en JetStream tan pronto como el usuario se conecta al WebSocket?
+Pensando en la experiencia del usuario que entra tarde a la subasta (por ejemplo, cuando ya van por la puja número 40), ¿prefieres que el frontend le pida el "precio actual" a gRPC/Redis al cargar la pantalla inicial, o te gustaría explorar cómo NATS puede entregarle el último mensaje guardado en JetStream tan pronto como el usuario se conecta al WebSocket?

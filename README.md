@@ -15,10 +15,10 @@ El PMV está enfocado en validar la tracción en un solo país (México) con el 
 
 **STACK TÉCNICO ESTRICTO (Reglas para el Agente):**
 
-* **Frontend:** Flutter Web puro (sin intermediarios REST pesados).
+* **Frontend:** Astro (páginas estáticas y SEO) + React (todo lo interactivo, incluida la pantalla de pujas), sin intermediarios REST pesados.
 * **Backend:** Lenguaje Go (microservicios o monolito modular).
 * **Comunicación Cliente-Servidor (Escritura):** gRPC-Web (el frontend envía las pujas directamente al backend en Go).
-* **Comunicación Servidor-Cliente (Lectura/Tiempo Real):** WebSockets conectados directamente a **NATS JetStream** (el backend publica eventos validados en NATS, y NATS empuja las actualizaciones a los miles de clientes en Flutter simultáneamente).
+* **Comunicación Servidor-Cliente (Lectura/Tiempo Real):** WebSockets conectados directamente a **NATS JetStream** (el backend publica eventos validados en NATS, y NATS empuja las actualizaciones a los miles de navegadores conectados simultáneamente).
 * **Caché de Lectura:** Redis (ElastiCache) para servir el catálogo estático y evitar saturar la base de datos durante las ráfagas de tráfico (*Thundering Herd*).
 * **Base de Datos Principal:** PostgreSQL (RDS) para persistencia de usuarios, pagos y auditoría final.
 * **Infraestructura:** AWS (ECS/Fargate o EC2, S3 + CloudFront).
@@ -53,7 +53,7 @@ Si los usuarios no pueden registrarse ni dejar su método de pago de forma segur
 **2. Integración de Pagos (Stripe)**
 
 * **El Reto:** Nadie debe pujar si no tiene fondos, pero cobrar por adelantado espanta a los usuarios.
-* **Alcance PMV (Manual/Híbrido):** * Usar **Stripe Setup Intents**. Cuando el usuario se registra, la app de Flutter le pide guardar su tarjeta. Stripe la valida y guarda de forma segura.
+* **Alcance PMV (Manual/Híbrido):** * Usar **Stripe Setup Intents**. Cuando el usuario se registra, la web le pide guardar su tarjeta. Stripe la valida y guarda de forma segura.
 * **Cero automatización de cobro:** Durante el PMV, el backend *no* hace cargos automáticos ni retenciones previas (autorizaciones) complejas al hacer cada puja, porque requiere mucha lógica. Solo verificas que Stripe tenga una tarjeta válida asociada a ese ID de usuario para dejarlo entrar a la subasta.
 * El cobro al ganador se hará **manualmente** desde el Dashboard de Stripe al día siguiente.
 
@@ -67,14 +67,14 @@ Aquí es donde entra la tecnología avanzada que discutimos, pero recortada a su
 
 * **Alcance PMV:** Nada de paneles de administración para subir artículos.
 * **Acción:** Levantar ElastiCache (Redis) en AWS. Tú o tu equipo insertarán los datos del artículo a subastar (título, precio base, URL de la imagen alojada en S3) **directamente en Redis o Postgres escribiendo scripts manuales** o queries de SQL.
-* **Frontend (Flutter Web):** Lee los datos del artículo a través del backend en Go.
+* **Frontend (Astro + React):** Lee los datos del artículo a través del backend en Go.
 
 **4. El Sistema de Pujas (NATS + Go)**
 
 * **Alcance PMV:** El flujo de tiempo real de ida y vuelta.
 * **Acción:** Desplegar un contenedor de NATS JetStream (un solo nodo en EC2 para el PMV es suficiente, luego lo escalas al clúster de 3 nodos).
 * **Backend (Go):** Recibe la puja por gRPC, verifica contra la memoria que supere la puja anterior, y publica en NATS.
-* **Frontend (Flutter Web):** Se conecta por WebSocket a NATS para escuchar la lluvia de pujas y actualizar el número en pantalla gigante.
+* **Frontend (React):** Se conecta por WebSocket a NATS para escuchar la lluvia de pujas y actualizar el número en pantalla gigante.
 * **Lo Manual:** Iniciar y detener el reloj de la subasta no será automático. El backend tendrá un endpoint secreto oculto (ej. `/admin/close-auction`) que tú ejecutarás manualmente con Postman o cURL cuando consideres que la subasta en vivo terminó. Esto publica el evento final en NATS y detiene las pujas.
 
 ### FASE 3: Infraestructura y Entrega
@@ -83,7 +83,7 @@ Cómo se sostiene esto en la nube de la forma más barata y rápida posible para
 
 **5. Arquitectura AWS (Versión Lean)**
 
-* **Frontend:** Flutter Web compilado y alojado en **Amazon S3** con **CloudFront** (CDN). Cuesta centavos y aguanta tráfico infinito.
+* **Frontend:** Sitio estático de Astro compilado y alojado en **Amazon S3** con **CloudFront** (CDN). Cuesta centavos y aguanta tráfico infinito.
 * **Backend & Mensajería:** Un clúster pequeño de **Amazon ECS (Fargate)** o simplemente dos instancias **EC2**. Una para correr tu binario de Go y otra para el binario de NATS JetStream.
 * **Datos:** RDS (Postgres, la instancia más pequeña) y ElastiCache (Redis nodo básico).
 
@@ -94,13 +94,13 @@ Estas son piezas que los usuarios esperan, pero que no validan el modelo de nego
 **6. Contacto y Soporte**
 
 * **Alcance PMV:** No programes un sistema de tickets.
-* **Acción:** En la UI de Flutter, pon un botón de "Contacto" que abra un simple `mailto:` hacia tu correo, o integra un formulario de Google Forms / Typeform incrustado. Si insistes en hacerlo nativo, el backend de Go recibe el mensaje del formulario y usa un servicio gratuito como SendGrid o Amazon SES para enviarte el correo a ti. No guardes estos mensajes en tu base de datos todavía.
+* **Acción:** En la web, pon un botón de "Contacto" que abra un simple `mailto:` hacia tu correo, o integra un formulario de Google Forms / Typeform incrustado. Si insistes en hacerlo nativo, el backend de Go recibe el mensaje del formulario y usa un servicio gratuito como SendGrid o Amazon SES para enviarte el correo a ti. No guardes estos mensajes en tu base de datos todavía.
 
 ---
 
 ### Resumen del Flujo del Usuario en el PMV
 
-1. **Entra:** Entra a la web en Flutter.
+1. **Entra:** Entra a la web.
 2. **Se Registra:** Crea cuenta (Go + Postgres).
 3. **Habilita Puja:** Ingresa tarjeta (Stripe guarda el método de pago).
 4. **Espera:** Ve el artículo (Go + Redis).
@@ -108,4 +108,4 @@ Estas son piezas que los usuarios esperan, pero que no validan el modelo de nego
 6. **Fin:** Tú cierras la subasta manualmente (Postman $\rightarrow$ Go $\rightarrow$ NATS). La pantalla dice "Subasta finalizada".
 7. **Operación post-venta (Tú):** Vas a tu base de datos, ves quién ganó, abres el panel de Stripe y le haces el cargo a su tarjeta guardada. Le envías un correo manual felicitándolo.
 
-Este enfoque recorta semanas de desarrollo en paneles de administración, lógica de retención de fondos, crons automáticos y gestión de imágenes. Te permite centrar todo el código de Go y Flutter estrictamente en la experiencia de la puja, que es lo que realmente importa para enganchar al mercado.
+Este enfoque recorta semanas de desarrollo en paneles de administración, lógica de retención de fondos, crons automáticos y gestión de imágenes. Te permite centrar todo el código de Go y React estrictamente en la experiencia de la puja, que es lo que realmente importa para enganchar al mercado.

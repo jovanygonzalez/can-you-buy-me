@@ -6,7 +6,7 @@ Los "pasos" de abajo son para regenerar código y arrancar, no para completar al
 ## Arquitectura
 
 ```
-Flutter Web (Cliente)
+Web: Astro + React (Cliente)
     ↓ (gRPC-Web)
 AuthService
     ├─ Register(email, name, password)

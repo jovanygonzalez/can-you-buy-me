@@ -11,7 +11,7 @@ export
 SHELL := sh
 
 MODULE := github.com/can-you-buy-me
-# proto/ vive en la raíz del monorepo (compartido con el frontend Flutter).
+# proto/ vive en la raíz del monorepo (compartido con el frontend, web/).
 # Este Makefile corre desde api/, por eso ../proto/v1.
 PROTOC_FLAGS := --proto_path=../proto/v1 --go_out=. --go_opt=module=$(MODULE) --go-grpc_out=. --go-grpc_opt=module=$(MODULE)
 

@@ -5,7 +5,7 @@ Documentación de la integración de Stripe para el MVP de "Can You Buy Me".
 ## Arquitectura Stripe en MVP
 
 ```
-Flutter Web User
+Usuario web
     ↓
 1. Register / Login
     ↓
@@ -127,7 +127,7 @@ message InitializeStripePaymentRequest {
 }
 
 message InitializeStripePaymentResponse {
-  string client_secret      = 1;  // Para SetupIntent en Flutter/Stripe.js
+  string client_secret      = 1;  // Para SetupIntent en el frontend con Stripe.js
   string stripe_customer_id = 2;
   string message            = 3;
 }
@@ -161,27 +161,29 @@ return &pb.InitializeStripePaymentResponse{
 }
 ```
 
-### 3. Flutter Web: Cargar Tarjeta
+### 3. Frontend (React): Cargar Tarjeta
 
-```dart
-// Pseudo-código Flutter
+```ts
+// Pseudo-código
 
 // 1. Obtener client_secret del backend
-final response = await channel.InitializeStripePayment(InitializePaymentRequest(...));
+const response = await paymentClient.initializeStripePayment({}); // user_id viene del JWT
 
 // 2. Confirmar Setup Intent con Stripe.js
-StripeJS.confirmCardSetup(response.clientSecret, {
+const { setupIntent, error } = await stripe.confirmCardSetup(response.clientSecret, {
   payment_method: {
     card: cardElement,
     billing_details: { name: userName },
   },
 });
 
-// 3. Si success: notificar al backend que se guardó
-channel.ConfirmPaymentMethod(ConfirmPaymentMethodRequest(
-  userID: userId,
-  stripePaymentMethodID: confirmResult.setupIntent.payment_method,
-));
+// 3. Si no hay error: notificar al backend que se guardó (endpoint FUTURO)
+if (!error) {
+  await paymentClient.confirmPaymentMethod({
+    userId,
+    stripePaymentMethodId: setupIntent.payment_method,
+  });
+}
 ```
 
 ### 4. Backend: Confirmar y Guardar
@@ -372,7 +374,7 @@ CREATE TABLE payments (
 ## MVP Scope: Qué es futuro
 
 ❌ Crear Stripe Customer automático (endpoint a implementar)
-❌ Setup Intent UI (Flutter Web)
+❌ Setup Intent UI (React)
 ❌ Confirmación de payment method (endpoint a implementar)
 ❌ Cobro automático post-subasta (endpoint a implementar)
 ❌ Refunds

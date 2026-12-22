@@ -30,7 +30,7 @@ func NewPaymentHandler(queries *db.Queries, stripeClient *payment.StripeClient) 
 }
 
 // InitializeStripePayment crea un Stripe Customer (si no existe) y un Setup Intent
-// El cliente (Flutter) usa el client_secret para confirmar la tarjeta con Stripe.js
+// El cliente (web) usa el client_secret para confirmar la tarjeta con Stripe.js
 func (h *PaymentHandler) InitializeStripePayment(ctx context.Context, req *pb.InitializeStripePaymentRequest) (*pb.InitializeStripePaymentResponse, error) {
 	// Extraer user_id del contexto JWT (inyectado por AuthInterceptor)
 	userID, ok := middleware.GetUserIDFromContext(ctx)

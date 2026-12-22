@@ -266,6 +266,6 @@ Una vez que el servidor está corriendo:
 2. **Implementar AuthService:** Registro y Login
 3. **Implementar AuctionService:** Listar y obtener subastas
 4. **PlaceBid:** Publicar a NATS JetStream
-5. **Flutter Frontend:** Conectarse al servidor gRPC-Web
+5. **Frontend web (Astro + React):** Conectarse al servidor gRPC-Web
 
 Ver `SERVER_README.md` para más detalles.

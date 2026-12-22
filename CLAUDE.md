@@ -12,12 +12,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The following technologies are mandated and must be used:
 
-- **Frontend (shell):** Astro for everything that is content-heavy, form-heavy, or SEO-relevant — landing, catalog/drop pages, register/login, and Stripe SetupIntent. Ships near-zero JS, indexable, fast first load.
-- **Frontend (real-time island):** Flutter Web for the **live bid screen only**, mounted same-origin under a route (e.g. `/live`). This is the one surface where real-time WebSocket streams + complex stateful UI justify Flutter's payload.
-- **Frontend contract:** Both clients are generated from the same `proto/v1/*.proto` (TS stubs for Astro via `protoc-gen-ts`, Dart stubs for Flutter). The `.proto` is the single source of truth; models are never hand-duplicated. Session is a JWT in `localStorage`, shared same-origin between Astro and Flutter.
+- **Frontend (pages):** Astro (static output) owns every route, the shared layout, and SEO. Landing, catalog/drop pages, and legal pages are almost pure Astro: near-zero JS, indexable, fast first load.
+- **Frontend (interactivity):** React islands inside Astro pages (shadcn/ui + Tailwind) — login/register forms, Stripe card form, countdowns, and the **live bid screen** (`/live`), which is a full-screen React island mounted with `client:only="react"`.
+- **Frontend contract:** TS stubs are generated from `proto/v1/*.proto` with `protoc-gen-es` (`npm run proto:gen` in `/web`). The `.proto` is the single source of truth; models are never hand-duplicated. Session is a JWT in `localStorage`, accessed only through `/web/src/lib/auth.ts`.
 - **Backend:** Go (microservices or modular monolith)
-- **Client→Server (Writes):** gRPC-Web (bids sent directly from Flutter to Go backend)
-- **Server→Client (Reads/Real-time):** WebSockets connected to NATS JetStream
+- **Client→Server (Writes):** gRPC-Web (bids sent directly from the browser to the Go backend)
+- **Server→Client (Reads/Real-time):** WebSockets connected to NATS (browsers subscribe with NATS Core; JetStream persists the stream server-side)
 - **Read Cache:** Redis (ElastiCache) for static catalog, prevents thundering herd
 - **Primary Database:** PostgreSQL (RDS) for users, payment tracking, audit
 - **Message Bus:** NATS JetStream (single node for MVP, scales to 3+ nodes later)
@@ -25,7 +25,7 @@ The following technologies are mandated and must be used:
 
 **Why this stack:** Designed to handle microsecond-latency pub/sub to thousands of concurrent clients during drop events. NATS JetStream is the single source of truth for auction events and enables future Event Sourcing + CQRS evolution.
 
-**Why the hybrid frontend (Astro + Flutter):** Flutter Web is poor for SEO (canvas-rendered) and ships a 2-5 MB initial payload — bad for a consumer marketing/landing funnel in Mexico (mobile data, mid-range devices). Astro inverts both: indexable, near-zero JS. Stripe Elements/`stripe.js` is also more natural in Astro than in Flutter Web. Flutter is reserved for the one surface where it wins decisively: the real-time bidding screen. The seam runs inside the authenticated app (Stripe setup in Astro, bidding in Flutter), which is acceptable **only** because both share one origin, one `.proto` contract, and one JWT. See `docs/FRONTEND_ARCHITECTURE.md` for the concrete integration plan. The "no REST intermediaries for real-time" rule still holds: the bid path is gRPC-Web + WebSocket→NATS, never REST.
+**Why Astro + React:** Landing and drop pages must be indexable, fast on mid-range phones over mobile data, and produce per-drop link previews (WhatsApp/Facebook crawlers generally don't run JS) — Astro gives that with static HTML. Everything interactive is React, so there is one project, one build, one language, and one set of design tokens. Flutter Web was dropped in December 2026, before any screen was built: it added a multi-MB payload, a second toolchain, and duplicated tokens/stubs for a single screen. See `docs/FRONTEND_ARCHITECTURE.md` for the screen list and integration plan. The "no REST intermediaries for real-time" rule still holds: the bid path is gRPC-Web + WebSocket→NATS, never REST.
 
 ## Development Phases (In Priority Order)
 
@@ -39,13 +39,13 @@ The following technologies are mandated and must be used:
 - Static catalog loaded into Redis (manually managed for MVP)
 - gRPC-Web bid handler in Go backend
 - NATS JetStream pub/sub for live bid updates
-- WebSocket connection from Flutter to NATS for real-time streams
+- WebSocket connection from the React bid screen to NATS for real-time streams
 - Manual auction open/close via admin endpoint (e.g., `/admin/close-auction`)
 
 ### Phase 3: Infrastructure & Deployment
 - Docker containerization for Go and NATS
 - AWS ECS/Fargate or EC2 deployment
-- S3 + CloudFront for Flutter Web frontend
+- S3 + CloudFront for the static Astro build
 - RDS PostgreSQL and ElastiCache Redis setup
 
 ### Phase 4: Peripheral (Low Priority)
@@ -69,7 +69,7 @@ The MVP deliberately relies on manual/admin operations to reduce scope:
 
 ### Real-Time Flow
 ```
-Flutter User → gRPC-Web → Go Backend → Validates & Publishes to NATS JetStream
+React bid screen → gRPC-Web → Go Backend → Validates & Publishes to NATS JetStream
                                               ↓
                                          Redis (Catalog Cache)
                                               ↓
@@ -77,13 +77,13 @@ Flutter User → gRPC-Web → Go Backend → Validates & Publishes to NATS JetSt
                                               ↓
                                          NATS broadcast to all WebSocket connections
                                               ↓
-                                         All Flutter clients see bid update (milliseconds)
+                                         All connected clients see bid update (milliseconds)
 ```
 
 ### Data Flow Patterns
 - **Writes (bids, registration):** gRPC-Web → Go handler → NATS publish → PostgreSQL audit
-- **Reads (catalog, current bid):** Flutter → Go → Redis cache (fast) + PostgreSQL fallback
-- **Real-time (live updates):** Flutter WebSocket → NATS JetStream → bidding events
+- **Reads (catalog, current bid):** Browser → Go → Redis cache (fast) + PostgreSQL fallback
+- **Real-time (live updates):** NATS JetStream → NATS Core over WebSocket → React bid screen
 
 ## Future Scaling Vision (Post-MVP)
 
@@ -109,8 +109,8 @@ Once the MVP validates the market:
 - **Persistence:** Enable JetStream durability; all bid events are audit-critical.
 
 ### gRPC-Web
-- **Flutter integration:** Use `grpc` package for Dart; ensure TLS/mTLS for production.
-- **Proto definition:** Define services early (Register, Login, PlaceBid, etc.); regenerate Dart stubs from proto.
+- **Browser integration:** Use Connect-ES with `createGrpcWebTransport` (never `createConnectTransport`: the backend handler only speaks gRPC-Web); ensure TLS for production.
+- **Proto definition:** Define services early (Register, Login, PlaceBid, etc.); regenerate TS and Go stubs from proto.
 
 ## Development Guidelines
 
@@ -129,30 +129,22 @@ Once the MVP validates the market:
 ### Code Organization (Monorepo)
 ```
 /api/                         # Go backend (gRPC-Web + NATS + Postgres)
-/app/                         # Flutter Web — LIVE BID SCREEN ONLY
-/web/                         # Astro — landing, catalog, auth, Stripe setup (the shell)
-/proto/v1/                    # Shared .proto contract (Go + TS + Dart generated from here)
+/web/                         # Astro + React — the entire frontend
+/proto/v1/                    # Shared .proto contract (Go + TS generated from here)
 ```
 
-### Code Organization (Astro shell — `/web/`)
+### Code Organization (Frontend — `/web/`)
 ```
-/web/src/pages/              # File-based routes: index, /login, /register, /drops/[id], /account
-/web/src/pages/live/         # Thin host page that boots the Flutter Web build
-/web/src/lib/grpc/           # Generated TS stubs (protoc-gen-ts) + grpc-web client wrapper
-/web/src/lib/auth.ts         # JWT read/write in localStorage (same-origin handoff to Flutter)
-/web/src/lib/stripe.ts       # Stripe.js Elements + SetupIntent flow
-/web/src/components/         # Astro/island components (forms, catalog cards)
-/web/src/styles/tokens.css   # Design tokens — SINGLE source, mirrored into Flutter theme
-```
-
-### Code Organization (Flutter bid island — `/app/`)
-```
-/app/lib/main.dart           # Entry point — reads JWT from localStorage, mounts BidScreen
-/app/lib/screens/bid/        # The live auction/bid screen (the only screen)
-/app/lib/services/           # gRPC-Web bid client, WebSocket→NATS subscription
-/app/lib/models/             # Dart stubs generated from proto/v1 + view models
-/app/lib/theme/              # Theme built from the shared design tokens
-/app/lib/widgets/            # Reusable bid UI components
+/web/src/pages/              # File-based routes: index, login, register, account, drops/[id], live
+/web/src/layouts/            # Shared Astro layout (head, SEO, global styles)
+/web/src/components/         # React islands (forms, countdowns) and Astro components
+/web/src/components/ui/      # shadcn/ui primitives
+/web/src/components/live/    # Live bid screen (React) — to be created in Phase 2
+/web/src/lib/grpc/           # Generated TS stubs (gen/), transport, interceptors, typed clients
+/web/src/lib/auth.ts         # JWT read/write in localStorage
+/web/src/lib/nats.ts         # NATS WebSocket subscription — to be created in Phase 2
+/web/src/lib/stripe.ts       # Stripe.js Elements + SetupIntent flow — to be created in Phase 1
+/web/src/styles/global.css   # Tailwind theme + design tokens — SINGLE source
 ```
 
 ### Database First
@@ -163,7 +155,7 @@ Once the MVP validates the market:
 ### Testing
 - **Unit tests on Go:** Critical for auction logic (bid validation, tie-breaking, state transitions).
 - **Integration tests:** gRPC server + mock NATS, Redis, PostgreSQL. Simulate bid races.
-- **Flutter:** Focus on UI responsiveness, not gRPC plumbing (test harness will mock services).
+- **React:** Focus on bid screen state (outbid, reconnect, auction closed) and UI responsiveness under bid bursts, not gRPC plumbing (mock the services).
 
 ### Secrets & Deployment
 - **Environment variables:** Stripe API keys, JWT secret, database credentials, NATS connection strings.
@@ -182,10 +174,11 @@ go test ./...                  # Run all tests
 go test ./internal/auction -v  # Run auction tests verbosely
 go build -o bin/server ./cmd/server/main.go  # Build binary
 
-# Frontend (Flutter)
-flutter pub get                # Install dependencies
-flutter run -d chrome          # Run on Chrome for web
-flutter test                   # Run tests
+# Frontend (Astro + React) — run from /web
+npm install                    # Install dependencies
+npm run dev                    # Dev server on http://localhost:4321
+npm run build                  # Static build to /web/dist
+npm run proto:gen              # Regenerate TS stubs from /proto
 
 # Database
 psql postgresql://user:pass@localhost/auction_db -f migrations/001_init.sql  # Apply migrations
@@ -202,8 +195,9 @@ docker-compose down            # Tear down local services
 3. **Don't over-engineer NATS clustering.** Single node is fine. Architect for multi-node, but don't deploy it until you need it.
 4. **Don't skip audit logging.** Every bid, registration, and payment attempt must be logged with timestamp and user ID (future compliance requirement).
 5. **Test under load early.** Build a load test harness (locust, k6, or ghz) that simulates 1000+ concurrent bids. This is not "nice to have"—it's the core validation.
-6. **Keep Flutter scoped to bidding.** If you're tempted to build login, catalog, or account screens in Flutter, stop — those belong in Astro. Every non-bid screen added to Flutter erodes the reason for the split (SEO, fast load) and doubles maintenance. Flutter owns `/live`, nothing else.
-7. **One design-token source, one origin.** Colors/typography/spacing live in `/web/src/styles/tokens.css` and are mirrored into the Flutter theme — never define them twice by hand. Serve Astro and Flutter from the **same domain** so the JWT in `localStorage` is shared without CORS or cross-subdomain cookie hacks.
+6. **Keep static pages static.** Default to Astro; add a React island only where the page reacts to the user or to live data. Don't turn the landing or catalog into a client-rendered app — that throws away the SEO and fast load Astro is there for.
+7. **Never bake live data into HTML.** Pages are generated at build time, so current price and auction status must be fetched in the browser.
+8. **One design-token source, one origin.** Colors/typography/spacing live in `/web/src/styles/global.css` — never define them elsewhere. Serve all pages from the **same domain** so the JWT in `localStorage` is available everywhere.
 
 ## References
 
@@ -211,7 +205,8 @@ docker-compose down            # Tear down local services
 - **Stripe Docs:** https://stripe.com/docs/payments/setup-intents
 - **gRPC-Web:** https://grpc.io/docs/platforms/web/
 - **NATS JetStream:** https://docs.nats.io/nats-concepts/jetstream
-- **Flutter:** https://flutter.dev/docs
+- **Astro islands:** https://docs.astro.build/en/concepts/islands/
+- **React:** https://react.dev
 
 ## Future Updates to This File
 

@@ -96,13 +96,13 @@ INFO setup_intent.succeeded intent_id=seti_test_... customer_id=cus_test_... pay
 ## 📋 Flujo Completo (Setup → Webhook)
 
 ```
-1. Flutter → InitializeStripePayment(JWT)
+1. Frontend → InitializeStripePayment(JWT)
    ↓
    Backend crea Customer + SetupIntent
    ↓
-2. Flutter recibe client_secret
+2. Frontend recibe client_secret
 
-3. Flutter → Stripe.js.confirmCardSetup(client_secret)
+3. Frontend → Stripe.js.confirmCardSetup(client_secret)
    ↓
    Usuario ingresa tarjeta en Stripe hosted form
    ↓
@@ -118,7 +118,7 @@ INFO setup_intent.succeeded intent_id=seti_test_... customer_id=cus_test_... pay
 
 6. (MVP Fase 2: Actualizar has_active_payment_method en BD)
 
-7. Flutter ← Usuario puede pujar
+7. Frontend ← Usuario puede pujar
 ```
 
 ## 🔐 Seguridad

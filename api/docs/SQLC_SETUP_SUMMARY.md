@@ -28,7 +28,7 @@ Configuración completada para SQLC y PostgreSQL en el proyecto "Can You Buy Me"
 ## Stack Actual
 
 ```
-Frontend (Flutter Web)
+Frontend (Astro + React)
          ↓ (gRPC-Web)
     HTTP Server (port 8070)
     gRPC Server (port 50051)

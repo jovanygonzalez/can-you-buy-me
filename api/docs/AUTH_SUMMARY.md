@@ -128,7 +128,7 @@ github.com/improbable-eng/grpc-web - gRPC-Web sin Envoy
 ## 🔄 Flujo Completo
 
 ```
-1. Cliente Flutter → POST /auth/Register (gRPC-Web)
+1. Cliente web → POST /auth/Register (gRPC-Web)
    {email: "user@example.com", name: "User", password: "secret"}
    ↓
 2. AuthHandler.Register()
@@ -139,7 +139,7 @@ github.com/improbable-eng/grpc-web - gRPC-Web sin Envoy
 3. Servidor → RegisterResponse
    {userId: 1, email: "user@example.com", message: "..."}
 
-4. Cliente Flutter → POST /auth/Login (gRPC-Web)
+4. Cliente web → POST /auth/Login (gRPC-Web)
    {email: "user@example.com", password: "secret"}
    ↓
 5. AuthHandler.Login()

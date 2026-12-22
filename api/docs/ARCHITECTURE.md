@@ -4,8 +4,8 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                        FRONTEND (Flutter Web)                │
-│                     http://localhost:3000                    │
+│                   FRONTEND (Astro + React)                  │
+│                    http://localhost:4321                    │
 └────────────────────────────┬────────────────────────────────┘
                              │
                   gRPC-Web (HTTP/1.1)
@@ -48,7 +48,7 @@
 
 ```
 1. Usuario hace una puja
-   Flutter Web
+   Pantalla de pujas (React)
    │
    └─→ gRPC-Web: PlaceBid(auction_id=1, bid_amount=100)
        │
@@ -67,7 +67,7 @@
    └─→ Retornar PlaceBidResponse(success=true)
        │
        ▼
-   Flutter Web (todas las instancias)
+   Navegadores (todos los conectados)
    │
    └─→ WebSocket listener a NATS
        └─→ Reciben evento: {user_id, bid_amount, timestamp}
@@ -77,7 +77,7 @@
    │
    ├─→ UPDATE auctions SET status='closed' WHERE id=1
    ├─→ Publish("auctions.1.closed", {winner_id, final_price})
-   └─→ Flutter cierra el formulario de pujas
+   └─→ La pantalla de pujas cierra el formulario de pujas
 ```
 
 ## Componentes Principales
@@ -136,7 +136,7 @@ service PaymentService {
 
 Implementado en: `internal/handlers/payment.go`
 - Crea (idempotente) un Stripe Customer y un Setup Intent
-- Retorna `client_secret` para que Flutter confirme la tarjeta con Stripe.js
+- Retorna `client_secret` para que el frontend confirme la tarjeta con Stripe.js
 - Solo se registra si `STRIPE_API_KEY` está configurada (degradación elegante)
 
 #### Webhook de Stripe ✓ (implementado, HTTP no gRPC)
@@ -200,9 +200,9 @@ natsClient.PublishBid(ctx, auctionID, data, msgID)  // → auction.<id>.bids
 - **Audit consumer** (`internal/messaging/audit_consumer.go`): Pull Consumer durable
   `audit-postgres` que drena las pujas a Postgres con `stream_seq` (orden cronológico
   autoritativo), idempotente por `stream_seq UNIQUE`.
-- **Clientes (Flutter Web)**: se conectan por **NATS Core sobre WebSocket** (`:8443`,
+- **Clientes (navegadores)**: se conectan por **NATS Core sobre WebSocket** (`:8443`,
   ver `api/containers/nats-server.conf`), NO crean consumers JetStream — fan-out
-  ultraligero a miles de clientes. (Cliente Dart = siguiente fase.)
+  ultraligero a miles de clientes. (Cliente NATS en React = siguiente fase.)
 - **Seguridad prod (pendiente)**: TLS + auth de subjects (clientes solo suscriben).
 
 ### Stripe ✓ (implementado — Setup Intents)

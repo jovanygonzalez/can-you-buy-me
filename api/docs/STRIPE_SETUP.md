@@ -307,7 +307,7 @@ Configura cuando necesites probar pago.
 2. ✅ Iniciar servidor y ver "Stripe connection verified"
 3. ✅ `InitializeStripePayment` endpoint (implementado)
 4. ✅ Webhook `/webhooks/stripe` recibe `setup_intent.succeeded` (Fase 1)
-5. ⏳ Setup Intent UI en Flutter
+5. ⏳ Setup Intent UI en React
 6. ⏳ `ConfirmPaymentMethod` / actualizar `has_active_payment_method` (Fase 2)
 7. ⏳ ChargeWinner endpoint (futuro)
 

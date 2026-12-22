@@ -57,7 +57,7 @@ services:
     ports:
       - "4222:4222"      # NATS client port (backend Go)
       - "8222:8222"      # NATS monitoring/metrics
-      - "8443:8443"      # NATS WebSocket (Flutter Web)
+      - "8443:8443"      # NATS WebSocket (navegadores)
     volumes:
       - nats_data:/data
       - ./nats-server.conf:/etc/nats/nats-server.conf:ro

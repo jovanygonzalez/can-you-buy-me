@@ -240,7 +240,7 @@ El usuario NO PUEDE PUJAR hasta que:
 1. **`InitializeStripePayment` endpoint**
    - Crea Stripe Customer
    - Crea Setup Intent
-   - Retorna client_secret para Flutter
+   - Retorna client_secret para el frontend
 
 2. **`ConfirmPaymentMethod` endpoint**
    - Confirma que payment method se guardó
