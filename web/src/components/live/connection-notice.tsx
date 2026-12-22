@@ -1,0 +1,24 @@
+import { Wifi, WifiOff } from "lucide-react";
+
+import { StatusStrip } from "@/components/live/status-strip";
+
+interface ConnectionNoticeProps {
+  status: "reconnecting" | "restored";
+}
+
+/** Reemplaza la franja de estado del card mientras no hay conexión en vivo. */
+export function ConnectionNotice({ status }: ConnectionNoticeProps) {
+  const lost = status === "reconnecting";
+  return (
+    <div role="status">
+      <StatusStrip
+        icon={lost ? WifiOff : Wifi}
+        tone={lost ? "neutral" : "success"}
+      >
+        {lost
+          ? "Reconectando. El precio puede haber cambiado"
+          : "Conexión de vuelta. Precio al día"}
+      </StatusStrip>
+    </div>
+  );
+}

@@ -1,0 +1,28 @@
+/* Card del catálogo (ver drop-card.tsx). Un drop en vivo lleva el borde Filo
+   quieto: solo gira en el card donde se puede pujar. */
+.drop-card:focus-visible {
+  outline: 3px solid var(--color-cybm-ink);
+  outline-offset: 5px;
+}
+.drop-card-media {
+  border: 4px solid transparent;
+}
+.drop-card[data-status="live"] .drop-card-media {
+  background:
+    linear-gradient(var(--color-cybm-mist), var(--color-cybm-mist)) padding-box,
+    conic-gradient(
+        from 40deg,
+        var(--pieza-1),
+        var(--pieza-2),
+        var(--pieza-3),
+        var(--color-cybm-surface),
+        var(--pieza-3),
+        var(--pieza-4),
+        var(--pieza-2),
+        var(--pieza-1)
+      )
+      border-box;
+}
+.drop-card[data-status="closed"] .drop-card-media img {
+  opacity: 0.55;
+}

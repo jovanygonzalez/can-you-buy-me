@@ -134,7 +134,7 @@ export default function GoogleLoginButton() {
         <p className="text-sm text-muted-foreground">Iniciando sesión…</p>
       )}
       {state.kind === "error" && (
-        <p className="text-sm text-cybm-danger">❌ {state.message}</p>
+        <p role="alert" className="text-sm text-cybm-danger">{state.message}</p>
       )}
     </div>
   );

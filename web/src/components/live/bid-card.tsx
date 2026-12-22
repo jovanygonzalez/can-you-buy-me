@@ -2,21 +2,19 @@ import { CircleCheck, Eye, TrendingUp, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import type { Phase, Standing } from "@/components/live/bid-card-frame";
+import { StatusStrip, type StripTone } from "@/components/live/status-strip";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CLOSED_AT, CLOSES_AT, type Bid } from "@/lib/mock/live";
 import {
   FINAL_WINDOW_SECONDS,
   type LiveAuction,
 } from "@/lib/mock/use-mock-auction";
+import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const RAISES = [100, 200, 500];
 const VISIBLE_BIDS = 3;
 const HOUR = 3600;
-
-function formatPrice(amount: number): string {
-  return `$${amount.toLocaleString("es-MX")}`;
-}
 
 function formatClock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -220,16 +218,10 @@ function CardHeader({
   );
 }
 
-const STRIPS: Record<Standing, { icon: LucideIcon; className: string }> = {
-  neutral: { icon: Eye, className: "bg-cybm-mist text-cybm-ink" },
-  winning: {
-    icon: CircleCheck,
-    className: "bg-cybm-success-soft text-cybm-success",
-  },
-  outbid: {
-    icon: TrendingUp,
-    className: "bg-cybm-danger-soft text-cybm-danger",
-  },
+const STRIPS: Record<Standing, { icon: LucideIcon; tone: StripTone }> = {
+  neutral: { icon: Eye, tone: "neutral" },
+  winning: { icon: CircleCheck, tone: "success" },
+  outbid: { icon: TrendingUp, tone: "danger" },
 };
 
 function StandingStrip({
@@ -243,7 +235,6 @@ function StandingStrip({
 }) {
   // Al cerrar solo importa si ganaste; "te superaron" ya no es accionable.
   const strip = STRIPS[closed && standing === "outbid" ? "neutral" : standing];
-  const Icon = strip.icon;
 
   let text = `Postor ${leader.bidder} va ganando`;
   if (standing === "winning") {
@@ -255,15 +246,9 @@ function StandingStrip({
   }
 
   return (
-    <p
-      className={cn(
-        "flex items-center gap-2.5 rounded-cybm px-3.5 py-[11px] text-base leading-[22px] font-semibold",
-        strip.className,
-      )}
-    >
-      <Icon aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.7} />
+    <StatusStrip icon={strip.icon} tone={strip.tone}>
       {text}
-    </p>
+    </StatusStrip>
   );
 }
 

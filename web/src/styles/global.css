@@ -28,6 +28,7 @@
   --color-cybm-surface: #ffffff;        /* cards, panels */
   --color-cybm-mist: #f4f4f1;           /* behind photos, neutral strips — "Niebla" */
   --color-cybm-border: #e2e2dd;         /* hairlines, dividers — "Línea" */
+  --color-cybm-border-strong: #858881;  /* outline of inputs and outline buttons (3.6:1) */
 
   /* -- Text --------------------------------------------------------------- */
   --color-cybm-ink: #20231f;            /* primary text — "Tinta" */
@@ -116,7 +117,7 @@
   --accent-foreground: var(--color-cybm-ink);
   --destructive: var(--color-cybm-danger);
   --border: var(--color-cybm-border);
-  --input: var(--color-cybm-border);
+  --input: var(--color-cybm-border-strong);
   --ring: var(--color-cybm-primary);
   --radius: var(--radius-cybm);
 
