@@ -18,8 +18,7 @@ Every screen is an Astro page; what varies is how much React it contains.
 | Account + card | `/account` | Layout | Profile, Stripe card form | 1 | Pending |
 | Terms / privacy | `/terminos`, `/privacidad` | Everything | — | Before public launch | Pending |
 | Drop catalog | `/drops` | Almost everything | Countdown | 2 | Pending |
-| Drop detail | `/drops/[id]` | Photos, copy, link preview | Countdown, "Enter" button | 2 | Pending |
-| Live bidding | `/live?id=123` | Host page only | Entire screen | 2 | Pending |
+| Drop detail + live bidding | `/drops/[id]` | Photos, story, spec sheet, link preview | Bid card, turntable | 2 | Mock at `/drops/7` (no backend) |
 | How it works / FAQ | `/como-funciona` | Everything | — | Optional | Pending |
 
 `/health` also exists as a technical page to check the backend connection.
@@ -33,9 +32,9 @@ There is no checkout in the MVP: users save a card before bidding, and the winne
 - **Static output.** Pages are generated at build time and served from S3. No Node server.
 - **Never bake live data into HTML.** Current price and auction status are fetched in the browser.
 - **Catalog changes require a rebuild.** Acceptable while drops are loaded manually.
-- **`/live` uses a query parameter**, not `/live/[id]`: a dynamic route in static output needs every ID at build time. `/drops/[id]` does use one, through `getStaticPaths()`, because it needs its own HTML for SEO and link previews.
-- **Hydration:** `client:load` for forms, `client:visible` or `client:idle` for secondary details, `client:only="react"` for the bid screen.
-- **State across islands:** islands are separate React trees, so React context does not cross them. Session goes through `lib/auth.ts`. Keep the bid screen as a single island.
+- **Bidding happens on `/drops/[id]`**, there is no separate `/live` page. The route is generated through `getStaticPaths()` because each drop needs its own HTML for SEO and link previews, so a new drop needs a rebuild.
+- **Hydration:** `client:load` for forms, `client:visible` or `client:idle` for secondary details, `client:only="react"` for the bid card.
+- **State across islands:** islands are separate React trees, so React context does not cross them. Session goes through `lib/auth.ts`. Keep the bid card as a single island.
 
 ---
 
@@ -52,10 +51,11 @@ can-you-buy-me/
         ├── layouts/              # Shared layout
         ├── components/           # React islands and Astro components
         │   ├── ui/               # shadcn/ui primitives
-        │   └── live/             # Live bid screen (Phase 2, to be created)
+        │   └── live/             # Bid card, its six styles, turntable, fireworks
         ├── lib/
         │   ├── auth.ts           # JWT in localStorage
         │   ├── grpc/             # gen/, transport, interceptors, clients
+        │   ├── mock/             # Simulated drop and auction (remove when the backend is wired)
         │   ├── stripe.ts         # Phase 1, to be created
         │   └── nats.ts           # Phase 2, to be created
         └── styles/global.css     # Tailwind theme + design tokens (single source)
@@ -105,16 +105,29 @@ cd web && npm run proto:gen    # proto/ → web/src/lib/grpc/gen
 
 1. Login obtains a JWT from `AuthService`; `lib/auth.ts` stores it in `localStorage` (`cybm_jwt`).
 2. The auth interceptor adds `Authorization: Bearer <jwt>` to every call.
-3. Protected screens (`/account`, `/live`) redirect to `/login?next=<path>` when there is no token. Validate that `next` is a relative path on this site, to avoid open redirects.
+3. `/account` redirects to `/login?next=<path>` when there is no token. `/drops/[id]` is public; placing a bid without a token does the same redirect (not in the mock yet). Validate that `next` is a relative path on this site, to avoid open redirects.
 
 The token is readable from JS by design, so an XSS hole would expose it. Keep the TTL short; refresh tokens are post-MVP.
 
 ---
 
-## 7. Live bid screen (Phase 2)
+## 7. Live bidding on `/drops/[id]` (Phase 2)
+
+### Current state: mock
+
+`/drops/7` simulates everything in the browser: no gRPC, NATS, or Stripe. `lib/mock/use-mock-auction.ts` returns a `LiveAuction`; the hook that talks to the backend should return the same shape, so the components don't change.
+
+| URL parameter | Values |
+|---|---|
+| `momento` | `falta-mucho`, `ultima-hora` (default), `ultimos-2-minutos`, `cerrada`, `ganaste` |
+| `estilo` | `filo` (default), `textura`, `simple`, `aura`, `asomada`, `vitrina` |
+
+The mock assumes rules the backend does not implement yet: a bid in the last 2 minutes resets the clock to 2:00, and each drop has a card style and a color palette.
+
+### Target
 
 ```
-/live?id=123
+/drops/123
   ├─ connect:  NATS WebSocket → subscribe to auction.123.bids and auction.123.control
   ├─ load:     auctionClient.getAuction() → initial price and status
   └─ write:    auctionClient.placeBid() → ack or rejection
@@ -133,7 +146,7 @@ The token is readable from JS by design, so an XSS hole would expose it. Keep th
 
 1. Finish auth end to end (login exists; register pending).
 2. `/account` with the Stripe SetupIntent form.
-3. `/drops` and `/drops/[id]`.
-4. `/live`: snapshot + `placeBid`, then the NATS subscription.
+3. `/drops` catalog (`/drops/[id]` exists as a mock).
+4. Live bidding on `/drops/[id]`: replace the mock with snapshot + `placeBid`, then the NATS subscription.
 5. Load test with 1000+ concurrent bids, watching the UI as well as the backend.
 6. Deploy: S3 + CloudFront, `api.` and `nats.` subdomains, NATS TLS + auth.

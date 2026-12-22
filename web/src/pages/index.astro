@@ -1,11 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 ---
 
 <Layout title="Can You Buy Me — drops en vivo">
 	<main class="mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center gap-6 px-6 text-center">
-		<span class="rounded-cybm bg-cybm-accent/15 px-3 py-1 text-sm font-medium text-cybm-accent">
+		<span class="rounded-cybm bg-cybm-mist px-3 py-1 text-sm font-medium text-cybm-ink">
 			Drop en vivo · MVP
 		</span>
 		<h1 class="font-display text-5xl font-bold tracking-tight">Can You Buy Me</h1>
@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 
 		<!-- shadcn React island, themed from the cybm tokens -->
 		<div class="flex gap-3">
-			<Button client:load size="lg">Entrar a la subasta</Button>
+			<a href="/drops/7" class={buttonVariants({ size: 'lg' })}>Entrar a la subasta</a>
 			<Button client:load size="lg" variant="outline">Ver catálogo</Button>
 		</div>
 	</main>

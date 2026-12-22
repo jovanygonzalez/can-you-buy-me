@@ -1,4 +1,7 @@
 ---
+import { Image } from "astro:assets";
+
+import mascara from "@/assets/drops/mascara-maya/giro-04.webp";
 import Layout from "@/layouts/Layout.astro";
 import GoogleLoginButton from "@/components/google-login-button.tsx";
 ---
@@ -38,24 +41,22 @@ import GoogleLoginButton from "@/components/google-login-button.tsx";
       </div>
     </div>
 
-    <!-- Columna derecha: panel de marca.
-         Para usar una imagen real, reemplaza este <div> por:
-         <img src="/tu-imagen.jpg" alt="" class="absolute inset-0 h-full w-full object-cover" />
-         dentro de un contenedor `relative`. -->
-    <div
-      class="relative hidden overflow-hidden lg:block"
-      style="background: radial-gradient(120% 120% at 80% 20%, #e11d48 0%, #16161d 55%, #0b0b0f 100%);"
-    >
-      <div class="absolute inset-0 flex flex-col justify-end gap-3 p-12">
-        <p
-          class="text-sm font-medium tracking-wide text-cybm-accent uppercase"
-        >
-          Drops en vivo
-        </p>
-        <h2 class="max-w-md text-3xl font-bold text-balance text-cybm-ink">
+    <!-- Columna derecha: panel de marca, el color lo pone la pieza. -->
+    <div class="hidden flex-col justify-between gap-8 bg-cybm-mist p-12 lg:flex">
+      <div class="flex min-h-0 flex-1 items-center justify-center">
+        <Image
+          src={mascara}
+          alt="Máscara de estilo maya con mosaico verde"
+          loading="eager"
+          class="h-auto max-h-[60vh] w-auto max-w-full object-contain"
+        />
+      </div>
+      <div class="flex flex-col gap-3">
+        <p class="text-sm font-semibold">Drops en vivo</p>
+        <h2 class="max-w-md text-3xl font-bold tracking-tight text-balance">
           Puja en tiempo real por piezas de edición limitada.
         </h2>
-        <p class="max-w-md text-sm text-cybm-ink/70">
+        <p class="max-w-md text-sm text-cybm-muted">
           Miles de personas, una sola oportunidad. Conecta tu cuenta y prepárate
           para el próximo drop.
         </p>

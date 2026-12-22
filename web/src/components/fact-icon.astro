@@ -1,0 +1,36 @@
+---
+import { Package } from 'lucide-react';
+
+import type { FactIcon } from '@/lib/mock/drops';
+
+interface Props {
+	name: FactIcon;
+}
+
+const { name } = Astro.props;
+
+// Trazos propios del diseño, sin equivalente en lucide.
+const paths: Partial<Record<FactIcon, string>> = {
+	handmade: 'M6 21H18M8 21V16M16 21V16M5 16H19V11L12 4L5 11Z',
+	size: 'M4 4V20H20M4 14L14 4M10 4H14V8M8 20V17M12 20V17M16 20V17',
+};
+---
+
+{
+	paths[name] ? (
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 24 24"
+			class="size-7 shrink-0"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.6"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+		>
+			<path d={paths[name]} />
+		</svg>
+	) : (
+		<Package aria-hidden="true" className="size-7 shrink-0" strokeWidth={1.6} />
+	)
+}

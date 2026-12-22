@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/hanken-grotesk";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -12,7 +12,7 @@
    - Tailwind v4 reads this @theme block and emits both the utilities
      (bg-cybm-primary, text-cybm-ink, font-display, rounded-cybm ...) and the
      matching CSS variables (--color-cybm-primary, ...).
-   - Astro pages and React islands (including the /live bid screen) all use
+   - Astro pages and React islands (including the bid card on /drops/[id]) all use
      these tokens. Never define colors/type/spacing anywhere else.
    - When we adopt a template, fold its palette INTO this block — do not let raw
      hex values spread across markup. (See CLAUDE.md Red Flag #8.)
@@ -20,29 +20,36 @@
 
 @theme {
   /* -- Brand / interactive ------------------------------------------------ */
-  --color-cybm-primary: #e11d48;        /* primary action (bid, CTA) */
+  --color-cybm-primary: #20231f;        /* primary action (bid, CTA) — "Tinta" */
   --color-cybm-primary-ink: #ffffff;    /* text/icon on primary */
-  --color-cybm-accent: #f59e0b;         /* highlights, "drop live" badges */
 
   /* -- Surfaces ----------------------------------------------------------- */
-  --color-cybm-bg: #0b0b0f;             /* page background */
-  --color-cybm-surface: #16161d;        /* cards, panels */
-  --color-cybm-border: #2a2a35;         /* hairlines, dividers */
+  --color-cybm-bg: #ffffff;             /* page background — "Blanco" */
+  --color-cybm-surface: #ffffff;        /* cards, panels */
+  --color-cybm-mist: #f4f4f1;           /* behind photos, neutral strips — "Niebla" */
+  --color-cybm-border: #e2e2dd;         /* hairlines, dividers — "Línea" */
 
   /* -- Text --------------------------------------------------------------- */
-  --color-cybm-ink: #f5f5f7;            /* primary text */
-  --color-cybm-muted: #9b9ba6;          /* secondary text */
+  --color-cybm-ink: #20231f;            /* primary text — "Tinta" */
+  --color-cybm-muted: #62655f;          /* secondary text — "Gris" */
+  --color-cybm-idle: #a5a8a1;           /* inactive dot (auction closed) */
 
   /* -- Feedback ----------------------------------------------------------- */
-  --color-cybm-success: #22c55e;        /* bid accepted */
-  --color-cybm-danger: #ef4444;         /* outbid / error */
+  --color-cybm-success: #1c6444;        /* winning / bid accepted */
+  --color-cybm-success-soft: #e8f2eb;
+  --color-cybm-danger: #97400f;         /* outbid / error */
+  --color-cybm-danger-soft: #fbeee4;
 
-  /* -- Typography (Geist is installed via @fontsource-variable/geist) ------ */
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  /* -- Typography (installed via @fontsource-variable/hanken-grotesk) ----- */
+  --font-sans: "Hanken Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Hanken Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
 
   /* -- Shape -------------------------------------------------------------- */
   --radius-cybm: 0.75rem;
+  --radius-cybm-cta: 0.875rem;          /* main action button */
+  --radius-cybm-card: 1.25rem;          /* bid card, small photos */
+  --radius-cybm-media: 1.5rem;          /* large photos */
+  --shadow-cybm-card: 0 1px 2px rgb(32 35 31 / 0.05), 0 12px 32px rgb(32 35 31 / 0.09);
 }
 
 @theme inline {
@@ -101,12 +108,12 @@
   --popover-foreground: var(--color-cybm-ink);
   --primary: var(--color-cybm-primary);
   --primary-foreground: var(--color-cybm-primary-ink);
-  --secondary: var(--color-cybm-surface);
+  --secondary: var(--color-cybm-mist);
   --secondary-foreground: var(--color-cybm-ink);
-  --muted: var(--color-cybm-surface);
+  --muted: var(--color-cybm-mist);
   --muted-foreground: var(--color-cybm-muted);
-  --accent: var(--color-cybm-accent);
-  --accent-foreground: var(--color-cybm-bg);
+  --accent: var(--color-cybm-mist);
+  --accent-foreground: var(--color-cybm-ink);
   --destructive: var(--color-cybm-danger);
   --border: var(--color-cybm-border);
   --input: var(--color-cybm-border);
@@ -123,10 +130,47 @@
   --sidebar-foreground: var(--color-cybm-ink);
   --sidebar-primary: var(--color-cybm-primary);
   --sidebar-primary-foreground: var(--color-cybm-primary-ink);
-  --sidebar-accent: var(--color-cybm-accent);
-  --sidebar-accent-foreground: var(--color-cybm-bg);
+  --sidebar-accent: var(--color-cybm-mist);
+  --sidebar-accent-foreground: var(--color-cybm-ink);
   --sidebar-border: var(--color-cybm-border);
   --sidebar-ring: var(--color-cybm-primary);
+}
+
+/* Product palettes: the page is neutral, the piece brings the colour. Set
+   data-paleta on a container; the bid card styles read --pieza-1..4
+   (1 = darkest, safe behind white text; 3 = lightest). */
+[data-paleta="mascara"] {
+  --pieza-1: #12402f;
+  --pieza-2: #2f8a63;
+  --pieza-3: #8ccba8;
+  --pieza-4: #2b7f86;
+}
+[data-paleta="moto"] {
+  --pieza-1: #5a1512;
+  --pieza-2: #c43a2b;
+  --pieza-3: #f0a590;
+  --pieza-4: #3a3a3f;
+}
+[data-paleta="tenis"] {
+  --pieza-1: #7a3a06;
+  --pieza-2: #e8862e;
+  --pieza-3: #f8ce9b;
+  --pieza-4: #3b6ea8;
+}
+[data-paleta="pintura"] {
+  --pieza-1: #1e2f5c;
+  --pieza-2: #4a6fc0;
+  --pieza-3: #b5c7ee;
+  --pieza-4: #d9a441;
+}
+
+/* Fireworks shown when you win (read from canvas code in fireworks.tsx) */
+:root {
+  --fiesta-noche: #071a14;
+  --fiesta-1: #7fe0b0;
+  --fiesta-2: #f2cf7e;
+  --fiesta-3: #58cfc6;
+  --fiesta-4: #d6f5e3;
 }
 
 @layer base {
@@ -134,7 +178,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground lining-nums tabular-nums;
   }
   html {
     @apply font-sans;

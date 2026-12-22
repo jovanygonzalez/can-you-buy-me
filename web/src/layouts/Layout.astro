@@ -3,12 +3,13 @@ import '../styles/global.css';
 
 interface Props {
 	title?: string;
+	description?: string;
 }
 
-const { title = 'Can You Buy Me' } = Astro.props;
+const { title = 'Can You Buy Me', description } = Astro.props;
 ---
 
-<html lang="es">
+<html lang="es-MX">
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -16,6 +17,7 @@ const { title = 'Can You Buy Me' } = Astro.props;
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
+		{description && <meta name="description" content={description} />}
 	</head>
 	<body class="min-h-screen bg-cybm-bg font-sans text-cybm-ink antialiased">
 		<slot />

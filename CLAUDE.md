@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 The following technologies are mandated and must be used:
 
 - **Frontend (pages):** Astro (static output) owns every route, the shared layout, and SEO. Landing, catalog/drop pages, and legal pages are almost pure Astro: near-zero JS, indexable, fast first load.
-- **Frontend (interactivity):** React islands inside Astro pages (shadcn/ui + Tailwind) — login/register forms, Stripe card form, countdowns, and the **live bid screen** (`/live`), which is a full-screen React island mounted with `client:only="react"`.
+- **Frontend (interactivity):** React islands inside Astro pages (shadcn/ui + Tailwind) — login/register forms, Stripe card form, countdowns, and the **live bid card** on `/drops/[id]`, a React island mounted with `client:only="react"` next to the static story of the piece.
 - **Frontend contract:** TS stubs are generated from `proto/v1/*.proto` with `protoc-gen-es` (`npm run proto:gen` in `/web`). The `.proto` is the single source of truth; models are never hand-duplicated. Session is a JWT in `localStorage`, accessed only through `/web/src/lib/auth.ts`.
 - **Backend:** Go (microservices or modular monolith)
 - **Client→Server (Writes):** gRPC-Web (bids sent directly from the browser to the Go backend)
@@ -135,12 +135,13 @@ Once the MVP validates the market:
 
 ### Code Organization (Frontend — `/web/`)
 ```
-/web/src/pages/              # File-based routes: index, login, register, account, drops/[id], live
+/web/src/pages/              # File-based routes: index, login, register, account, drops/[id]
 /web/src/layouts/            # Shared Astro layout (head, SEO, global styles)
 /web/src/components/         # React islands (forms, countdowns) and Astro components
 /web/src/components/ui/      # shadcn/ui primitives
-/web/src/components/live/    # Live bid screen (React) — to be created in Phase 2
+/web/src/components/live/    # Bid card (six styles), turntable, fireworks
 /web/src/lib/grpc/           # Generated TS stubs (gen/), transport, interceptors, typed clients
+/web/src/lib/mock/           # Simulated drop + auction behind /drops/7 (no backend yet)
 /web/src/lib/auth.ts         # JWT read/write in localStorage
 /web/src/lib/nats.ts         # NATS WebSocket subscription — to be created in Phase 2
 /web/src/lib/stripe.ts       # Stripe.js Elements + SetupIntent flow — to be created in Phase 1

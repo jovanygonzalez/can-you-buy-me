@@ -1,0 +1,19 @@
+---
+// Las páginas que todavía no existen quedan en "#".
+const links = [
+	{ label: 'Subastas', href: '#' },
+	{ label: 'Cómo funciona', href: '#' },
+	{ label: 'Mi cuenta', href: '#' },
+];
+---
+
+<header class="border-b border-cybm-border">
+	<div class="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-8 py-3.5">
+		<a href="/" class="text-[22px] leading-[27px] font-[650] tracking-[-0.02em]">Can You Buy Me</a>
+		<nav aria-label="Principal" class="flex gap-7 font-medium">
+			{links.map(({ label, href }) => (
+				<a href={href} class="flex h-11 items-center hover:text-cybm-muted">{label}</a>
+			))}
+		</nav>
+	</div>
+</header>

@@ -1,0 +1,282 @@
+/* Estilos del card de puja (ver bid-card-frame.tsx).
+   Colores, radios y sombras salen de los tokens de global.css. */
+
+@property --filo-giro {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 40deg;
+}
+
+.bid-frame {
+  --bid-cta: var(--color-cybm-ink);
+  position: sticky;
+  top: 28px;
+  flex: 0 0 384px;
+  min-width: 0;
+}
+
+/* Sobre el cielo de los fuegos artificiales (z-index 20) */
+.bid-frame[data-celebrating] {
+  z-index: 21;
+}
+
+.bid-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--color-cybm-border);
+  border-radius: var(--radius-cybm-card);
+  background: var(--color-cybm-surface);
+  box-shadow: var(--shadow-cybm-card);
+}
+
+.bid-frame[data-celebrating] .bid-card {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.2),
+    0 0 90px color-mix(in srgb, var(--pieza-3) 55%, transparent);
+}
+
+.bid-frame:is([data-estilo="textura"], [data-estilo="asomada"], [data-estilo="vitrina"]) {
+  --bid-cta: var(--pieza-1);
+}
+
+/* -- Filo: el borde gira con los colores de la pieza ---------------------- */
+[data-estilo="filo"] .bid-card {
+  border: 4px solid transparent;
+  border-radius: calc(var(--radius-cybm-card) + 2px);
+  background:
+    linear-gradient(var(--color-cybm-surface), var(--color-cybm-surface)) padding-box,
+    conic-gradient(
+        from var(--filo-giro),
+        var(--pieza-1),
+        var(--pieza-2),
+        var(--pieza-3),
+        var(--color-cybm-surface),
+        var(--pieza-3),
+        var(--pieza-4),
+        var(--pieza-2),
+        var(--pieza-1)
+      )
+      border-box;
+  animation: filo-gira 9s linear infinite;
+  transition: box-shadow 0.3s ease;
+}
+[data-estilo="filo"][data-phase="final"] .bid-card {
+  animation-duration: 2.8s;
+}
+[data-estilo="filo"][data-phase="closed"] .bid-card {
+  animation-play-state: paused;
+}
+[data-estilo="filo"][data-pulsing] .bid-card {
+  box-shadow:
+    0 0 0 10px color-mix(in srgb, var(--pieza-3) 45%, transparent),
+    var(--shadow-cybm-card);
+}
+@keyframes filo-gira {
+  to {
+    --filo-giro: 400deg;
+  }
+}
+
+/* -- Textura: un acercamiento recorre la franja; cada puja la hace brillar - */
+.bid-textura {
+  position: relative;
+  height: 96px;
+  overflow: hidden;
+}
+.bid-textura img {
+  position: absolute;
+  top: -330px;
+  left: -40px;
+  width: 760px;
+  max-width: none;
+  height: auto;
+  animation: textura-pasea 18s ease-in-out infinite alternate;
+}
+.bid-textura span {
+  position: absolute;
+  inset: -40px auto -40px 0;
+  width: 90px;
+  background: rgb(255 255 255 / 0.55);
+  filter: blur(14px);
+  transform: translateX(-160px) rotate(18deg);
+}
+[data-pulsing] .bid-textura span {
+  transform: translateX(480px) rotate(18deg);
+  transition: transform 0.7s ease-in;
+}
+@keyframes textura-pasea {
+  to {
+    transform: translate(-50px, -40px);
+  }
+}
+
+/* -- Aura: manchas de color detrás de un card translúcido ----------------- */
+[data-estilo="aura"] .bid-card {
+  border-color: rgb(255 255 255 / 0.9);
+  background: color-mix(in srgb, var(--color-cybm-surface) 80%, transparent);
+  backdrop-filter: blur(24px);
+}
+.bid-aura {
+  position: absolute;
+  inset: -50px -48px auto;
+  height: 640px;
+  opacity: 0.65;
+  transition:
+    transform 0.7s ease,
+    opacity 0.7s ease;
+}
+[data-pulsing] .bid-aura {
+  opacity: 1;
+  transform: scale(1.12);
+}
+.bid-aura span {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(38px);
+}
+.bid-aura span:nth-child(1) {
+  top: 20px;
+  left: 120px;
+  width: 290px;
+  height: 290px;
+  background: var(--pieza-2);
+  animation: aura-1 9s ease-in-out infinite;
+}
+.bid-aura span:nth-child(2) {
+  top: 200px;
+  left: 40px;
+  width: 250px;
+  height: 250px;
+  background: var(--pieza-3);
+  animation: aura-2 11s ease-in-out infinite;
+}
+.bid-aura span:nth-child(3) {
+  top: 340px;
+  left: 150px;
+  width: 250px;
+  height: 250px;
+  background: var(--pieza-4);
+  animation: aura-3 13s ease-in-out infinite;
+}
+@keyframes aura-1 {
+  33% {
+    transform: translate(48px, 64px) scale(1.06);
+  }
+  66% {
+    transform: translate(-56px, 30px) scale(0.94);
+  }
+}
+@keyframes aura-2 {
+  33% {
+    transform: translate(-22px, -76px) scale(1.1);
+  }
+  66% {
+    transform: translate(20px, 66px) scale(0.96);
+  }
+}
+@keyframes aura-3 {
+  33% {
+    transform: translate(-78px, -14px) scale(0.95);
+  }
+  66% {
+    transform: translate(56px, -64px) scale(1.08);
+  }
+}
+
+/* -- Asomada: la pieza se asoma por arriba y salta con cada puja ---------- */
+.bid-frame[data-estilo="asomada"] {
+  top: 150px;
+  margin-top: 126px;
+}
+.bid-asomada {
+  position: absolute;
+  top: -126px;
+  left: 97px;
+  width: 190px;
+  height: auto;
+  transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+[data-pulsing] .bid-asomada {
+  transform: translateY(-18px);
+}
+
+/* -- Vitrina: la pieza gira en la esquina con una luz detrás -------------- */
+.bid-vitrina-luz {
+  position: absolute;
+  top: -96px;
+  right: -70px;
+  width: 330px;
+  height: 330px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--pieza-3) 0%, transparent 68%);
+  opacity: 0.5;
+  transition:
+    opacity 0.6s ease,
+    transform 0.8s ease;
+  animation: vitrina-respira 7s ease-in-out infinite alternate;
+}
+[data-pulsing] .bid-vitrina-luz {
+  opacity: 0.95;
+  transform: scale(1.18);
+  animation: none;
+}
+.bid-vitrina-pieza {
+  position: absolute;
+  top: 15px;
+  right: 5px;
+  width: 120px;
+  height: 141px;
+  background-size: 1200px 1410px;
+}
+@keyframes vitrina-respira {
+  from {
+    opacity: 0.38;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+/* -- Pantallas bajas: solo las dos pujas más recientes -------------------- */
+@media (max-height: 700px) {
+  .bid-history li:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+/* -- Móvil: el card se fija abajo y lo decorativo de afuera desaparece ---- */
+@media (max-width: 900px) {
+  .bid-frame,
+  .bid-frame[data-estilo="asomada"] {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    margin: 0;
+  }
+  .bid-frame .bid-card {
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  [data-estilo="aura"] .bid-card {
+    background: var(--color-cybm-surface);
+  }
+  .bid-textura {
+    height: 14px;
+  }
+  .bid-aura,
+  .bid-asomada,
+  .bid-history {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bid-frame,
+  .bid-frame * {
+    animation: none !important;
+    transition: none !important;
+  }
+  [data-pulsing] .bid-textura span {
+    transform: translateX(-160px) rotate(18deg);
+  }
+}

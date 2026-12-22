@@ -1,0 +1,24 @@
+/** Estilos del card de puja. El subastador elige uno por drop. */
+export const CARD_STYLES = [
+  "filo",
+  "textura",
+  "simple",
+  "aura",
+  "asomada",
+  "vitrina",
+] as const;
+
+export type CardStyle = (typeof CARD_STYLES)[number];
+
+/** Paletas de producto definidas en global.css ([data-paleta]). */
+export type Palette = "mascara" | "moto" | "tenis" | "pintura";
+
+/** Imágenes de la pieza que usan algunos estilos. Son URLs ya resueltas. */
+export interface CardArt {
+  /** Textura: acercamiento que recorre la franja superior. */
+  texture: string;
+  /** Asomada: la pieza sobre el card; cambia de ángulo según cómo vas. */
+  peek: { neutral: string; winning: string; outbid: string };
+  /** Vitrina: hoja de 10 columnas con la pieza en giro. */
+  sprite: string;
+}
