@@ -43,7 +43,7 @@ gRPC-Web tiene una debilidad genuina:
 
 Esta es *la* queja clásica de gRPC-Web. **Pero la arquitectura de este proyecto la esquiva:** el stream de pujas en tiempo real **no va por gRPC-Web** — va por **WebSocket → NATS** (CLAUDE.md: *reads/real-time = WebSocket + NATS*). Por gRPC-Web solo viajan **escrituras unary**:
 
-- `Login`, `Register` → unary
+- `LoginWithProvider` → unary
 - `PlaceBid` → unary (mandas la puja, recibes ack)
 - `SetupIntent` de Stripe → unary
 

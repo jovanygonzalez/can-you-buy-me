@@ -1,133 +1,96 @@
-// Package messaging encapsula la integración con NATS JetStream:
-// el bus de tiempo real de pujas y el libro de auditoría inmutable.
+// Package messaging avisa a los navegadores por NATS Core.
+//
+// NATS solo transmite: no guarda ni decide nada. Un aviso perdido se recupera
+// con la repetición periódica del estado (ver internal/auction/closer.go).
 package messaging
 
 import (
-	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/nats-io/nats.go"
-	"github.com/nats-io/nats.go/jetstream"
+
+	"github.com/can-you-buy-me/internal/auction"
 )
 
-const (
-	// StreamName es el stream que captura todas las pujas y eventos de control.
-	StreamName = "AUCTION_BIDS"
-	// KVBucket guarda el precio máximo vigente por subasta (autoridad de validación).
-	KVBucket = "auction_state"
-)
-
-// BidEvent es el envelope que se publica en auction.<id>.bids.
-// El frontend lo recibe por WebSocket y el audit consumer lo persiste en Postgres.
-type BidEvent struct {
-	BidID     string  `json:"bid_id"`     // UUID — idempotencia (Nats-Msg-Id)
-	AuctionID int32   `json:"auction_id"`
-	UserID    int32   `json:"user_id"`
-	Amount    float64 `json:"amount"`
-	CreatedAt int64   `json:"created_at"` // unix millis (referencia; el orden real lo da la secuencia del stream)
+// StateEvent es el mensaje de auction.<id>.state. Lleva el estado completo, así
+// que basta con el más reciente (mayor version).
+type StateEvent struct {
+	AuctionID       int32   `json:"auction_id"`
+	Status          string  `json:"status"`
+	HighestBid      float64 `json:"highest_bid"`       // 0 = sin pujas
+	HighestBidderID int32   `json:"highest_bidder_id"` // al cerrar, quien ganó
+	MinNextBid      float64 `json:"min_next_bid"`
+	Currency        string  `json:"currency"`
+	ClosesAt        int64   `json:"closes_at"`  // unix millis
+	ServerNow       int64   `json:"server_now"` // unix millis
+	Version         int64   `json:"version"`
 }
 
-// HighestState es el valor guardado en el KV para el precio máximo de una subasta.
-type HighestState struct {
-	Amount float64 `json:"amount"`
-	UserID int32   `json:"user_id"`
-	BidID  string  `json:"bid_id"`
-}
-
-// Client envuelve la conexión NATS, el contexto JetStream y el bucket KV.
+// Client publica el estado de las subastas.
 type Client struct {
 	nc *nats.Conn
-	js jetstream.JetStream
-	kv jetstream.KeyValue
 }
 
-// New conecta a NATS y crea el contexto JetStream.
+// New prepara la conexión. Si NATS no está disponible sigue intentando en
+// segundo plano: sin avisos en vivo las pujas todavía funcionan.
 func New(natsURL string) (*Client, error) {
 	nc, err := nats.Connect(natsURL,
 		nats.Name("auction-api"),
+		nats.RetryOnFailedConnect(true),
 		nats.MaxReconnects(-1),
 		nats.ReconnectWait(2*time.Second),
+		// Sin conexión se descartan los avisos: al volver ya serían viejos.
+		nats.ReconnectBufSize(-1),
+		// Una contraseña equivocada tampoco debe apagar los avisos para siempre.
+		nats.IgnoreAuthErrorAbort(),
+		nats.ErrorHandler(func(_ *nats.Conn, _ *nats.Subscription, err error) {
+			slog.Error("NATS error", "error", err)
+		}),
+		nats.ConnectHandler(func(*nats.Conn) { slog.Info("NATS connected") }),
+		nats.ReconnectHandler(func(*nats.Conn) { slog.Info("NATS reconnected") }),
+		nats.DisconnectErrHandler(func(_ *nats.Conn, err error) {
+			slog.Warn("NATS disconnected, live updates paused", "error", err)
+		}),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("connect to NATS: %w", err)
 	}
-
-	js, err := jetstream.New(nc)
-	if err != nil {
-		nc.Close()
-		return nil, fmt.Errorf("create JetStream context: %w", err)
+	if !nc.IsConnected() {
+		slog.Warn("NATS not available, retrying in background (check NATS_URL user and password)", "error", nc.LastError())
 	}
-
-	return &Client{nc: nc, js: js}, nil
+	return &Client{nc: nc}, nil
 }
 
-// EnsureStream crea (o actualiza) el stream de pujas. Idempotente.
-func (c *Client) EnsureStream(ctx context.Context) error {
-	_, err := c.js.CreateOrUpdateStream(ctx, jetstream.StreamConfig{
-		Name:     StreamName,
-		Subjects: []string{"auction.*.bids", "auction.*.control"},
-		// Disco: ninguna puja se pierde si el contenedor se reinicia.
-		Storage: jetstream.FileStorage,
-		// Retiene el historial (auditoría); no borra al leer.
-		Retention: jetstream.LimitsPolicy,
-		// Si el disco se llena, descarta lo más viejo en vez de rechazar pujas nuevas.
-		Discard: jetstream.DiscardOld,
-		// Tras 48h la subasta ya se consolidó en Postgres; mantiene el disco barato.
-		MaxAge:   48 * time.Hour,
-		MaxBytes: 1 << 30, // 1 GiB
-		// Ventana de deduplicación por Nats-Msg-Id (reintentos no duplican pujas).
-		Duplicates: 2 * time.Minute,
+// StateSubject es el tema al que se suscribe el navegador.
+func StateSubject(auctionID int32) string {
+	return fmt.Sprintf("auction.%d.state", auctionID)
+}
+
+// PublishState implementa auction.Notifier.
+func (c *Client) PublishState(st auction.State) {
+	data, err := json.Marshal(StateEvent{
+		AuctionID:       st.AuctionID,
+		Status:          st.Status,
+		HighestBid:      st.HighestBid.Float(),
+		HighestBidderID: st.HighestBidder,
+		MinNextBid:      st.MinNextBid().Float(),
+		Currency:        st.Currency,
+		ClosesAt:        st.ClosesAt.UnixMilli(),
+		ServerNow:       st.Now.UnixMilli(),
+		Version:         st.Version,
 	})
-	if err != nil {
-		return fmt.Errorf("ensure stream %s: %w", StreamName, err)
+	if err == nil {
+		err = c.nc.Publish(StateSubject(st.AuctionID), data)
 	}
-	return nil
-}
-
-// EnsureKV crea (o abre) el bucket KV del precio máximo. Idempotente.
-//
-// Storage Memory es válido aquí: si el servidor colapsa, el precio real siempre
-// puede reconstruirse desde el stream en disco (la fuente de verdad).
-// Nota: el TTL de KV es por-bucket (no por-key), así que el precio se limpia al
-// cerrar la subasta (borrando la key), no por expiración individual.
-func (c *Client) EnsureKV(ctx context.Context) error {
-	kv, err := c.js.KeyValue(ctx, KVBucket)
-	if errors.Is(err, jetstream.ErrBucketNotFound) {
-		kv, err = c.js.CreateKeyValue(ctx, jetstream.KeyValueConfig{
-			Bucket:  KVBucket,
-			Storage: jetstream.MemoryStorage,
-			History: 1,
-		})
+	// La desconexión ya se registró una vez; no repetirla en cada puja.
+	if err != nil && !errors.Is(err, nats.ErrReconnectBufExceeded) {
+		slog.Warn("live update not sent", "error", err, "auction_id", st.AuctionID)
 	}
-	if err != nil {
-		return fmt.Errorf("ensure KV bucket %s: %w", KVBucket, err)
-	}
-	c.kv = kv
-	return nil
-}
-
-// KV expone el bucket del precio máximo (lo usa el handler para el CAS).
-func (c *Client) KV() jetstream.KeyValue { return c.kv }
-
-// JS expone el contexto JetStream (lo usa el audit consumer).
-func (c *Client) JS() jetstream.JetStream { return c.js }
-
-// PublishBid publica una puja validada en auction.<id>.bids.
-// msgID se usa como Nats-Msg-Id (idempotencia). Devuelve la secuencia del stream.
-func (c *Client) PublishBid(ctx context.Context, auctionID int32, data []byte, msgID string) (uint64, error) {
-	subject := fmt.Sprintf("auction.%d.bids", auctionID)
-	ack, err := c.js.Publish(ctx, subject, data, jetstream.WithMsgID(msgID))
-	if err != nil {
-		return 0, fmt.Errorf("publish to %s: %w", subject, err)
-	}
-	return ack.Sequence, nil
 }
 
 // Close cierra la conexión a NATS.
-func (c *Client) Close() {
-	if c.nc != nil {
-		c.nc.Close()
-	}
-}
+func (c *Client) Close() { c.nc.Close() }

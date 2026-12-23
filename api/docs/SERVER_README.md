@@ -7,7 +7,7 @@ Servidor gRPC-Web para la plataforma de subastas en tiempo real.
 - **Go 1.22+**
 - **protoc** (protobuf compiler)
 - **sqlc** (SQL code generator)
-- **Docker** (para PostgreSQL, Redis, NATS locales)
+- **Docker** (para PostgreSQL y NATS locales)
 
 ## Instalación
 
@@ -93,7 +93,7 @@ make build
   │   └── server.go        # Servidor gRPC + gRPC-Web (sin Envoy)
   ├── handlers/
   │   ├── health.go        # HealthService
-  │   ├── auth.go          # AuthService (Register/Login)
+  │   ├── auth.go          # AuthService (LoginWithProvider)
   │   └── payment.go       # PaymentService (InitializeStripePayment)
   ├── middleware/
   │   └── auth.go          # Interceptor JWT
@@ -114,7 +114,7 @@ make build
 
 /proto/v1/
   ├── health.proto
-  ├── auth.proto           # Auth (registro/login)
+  ├── auth.proto           # Auth (proveedores OAuth)
   ├── auction.proto        # Auction (pujas) ✓
   └── payment.proto        # Payment (Stripe Setup Intent)
 
@@ -132,19 +132,30 @@ make build
 - `Check(HealthCheckRequest) -> HealthCheckResponse` - Verificar salud del servidor
 
 ### AuthService ✓
-- `Register(RegisterRequest) -> RegisterResponse`
-- `Login(LoginRequest) -> LoginResponse`
+- `LoginWithProvider(LoginWithProviderRequest) -> LoginResponse` — cambia el `id_token` de Google por un JWT propio (ver `AUTH_IMPLEMENTATION.md`)
 
 ### PaymentService ✓
 - `InitializeStripePayment(InitializeStripePaymentRequest) -> InitializeStripePaymentResponse`
 - Webhook HTTP: `POST /webhooks/stripe` (setup_intent.succeeded)
 
 ### AuctionService ✓
-- `GetAuction(GetAuctionRequest) -> Auction` — snapshot (catálogo + precio en vivo del KV)
-- `ListAuctions(ListAuctionsRequest) -> ListAuctionsResponse`
-- `PlaceBid(PlaceBidRequest) -> PlaceBidResponse` — valida con CAS sobre NATS KV y publica en `auction.<id>.bids`
-- Pujas → Postgres de forma asíncrona vía audit consumer (`internal/messaging`)
-- Tiempo real: clientes se suscriben por NATS Core sobre WebSocket (`:8443`)
+- `GetAuction(GetAuctionRequest) -> Auction` — estado actual; no requiere sesión
+- `ListAuctions(ListAuctionsRequest) -> ListAuctionsResponse` — no requiere sesión
+- `PlaceBid(PlaceBidRequest) -> PlaceBidResponse` — valida y guarda en una transacción de Postgres
+- Reglas, reloj y cierre automático: `internal/auction` (ver `ARCHITECTURE.md`)
+- Tiempo real: los navegadores se suscriben a `auction.<id>.state` por WebSocket (`:8443`)
+
+### Operación manual (HTTP)
+Requiere `ADMIN_TOKEN` en `.env`; sin él, los endpoints no existen.
+
+```bash
+curl -X POST localhost:8070/admin/open-auction -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -d '{"auction_id": 3, "closes_at": "2026-12-24T21:00:00-06:00"}'
+curl -X POST localhost:8070/admin/extend-auction -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -d '{"auction_id": 3, "minutes": 10}'
+curl -X POST localhost:8070/admin/close-auction -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -d '{"auction_id": 3}'
+```
 
 ## Probar el servidor
 
@@ -182,8 +193,9 @@ cp .env.example .env
 - `HTTP_PORT=8070` - Puerto del servidor HTTP (gRPC-Web)
 - `DB_HOST=localhost`
 - `DB_PORT=5435`
-- `REDIS_URL=redis://localhost:6379/0`
-- `NATS_URL=nats://localhost:4222`
+- `NATS_URL=nats://backend:dev@localhost:4222`
+- `GOOGLE_CLIENT_ID=` - Sin él nadie puede entrar con Google
+- `ADMIN_TOKEN=` - Activa `/admin/*`
 
 ## Tecnología Usada
 
@@ -204,22 +216,21 @@ Web Client (React)
 - **gRPC:** Comunicación eficiente en bajo latency
 - **gRPC-Web:** Acceso desde navegador (HTTP/1.1)
 - **PostgreSQL:** Base de datos principal
-- **Redis:** Cache de catálogo
-- **NATS JetStream:** Pub/sub para pujas en tiempo real
+- **NATS Core:** Avisos en vivo a los navegadores
 
 ## Próximos Pasos (MVP)
 
 1. ✅ Estructura básica con Health Check
 2. ✅ Conectar a PostgreSQL (pgx/v5 + sqlc, ping al arranque)
-3. ✅ Implementar AuthService (Registro/Login con bcrypt + JWT)
+3. ✅ AuthService con Google (OAuth) + JWT
 4. ✅ Integración con Stripe Setup Intents (PaymentService + webhook)
-5. ✅ Implementar AuctionService (PlaceBid con CAS sobre NATS KV + GetAuction)
-6. ✅ PlaceBid publica en NATS JetStream + audit consumer → Postgres (async)
-7. ✅ Listener WebSocket de NATS habilitado (`:8443`, server-side)
+5. ✅ Motor de pujas en Postgres, con cierre automático de 2 minutos
+6. ✅ Endpoints admin para abrir, extender y cerrar
+7. ✅ Avisos en vivo por NATS Core; los navegadores solo pueden escuchar
 8. ⏳ Cliente NATS en React sobre WebSocket (suscripción a pujas)
-9. ⏳ Endpoint admin `/admin/close-auction` (publica `auction.<id>.control`)
-10. ⏳ Catálogo cacheado en Redis (hoy se lee de Postgres)
-11. ⏳ Seguridad NATS prod (TLS + auth de subjects)
+9. ⏳ Exigir tarjeta para pujar (el webhook de Stripe aún no actualiza la base)
+10. ⏳ Entrar con Apple y conectar `/login` al backend
+11. ⏳ NATS en producción: TLS y contraseña propia
 
 ## Notas de Desarrollo
 

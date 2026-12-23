@@ -1,5 +1,6 @@
 .PHONY: help proto build run clean test deps sqlc \
         db-status db-up db-down db-reset db-create db-seed install-goose \
+        test-db test-integration loadtest \
         docker-up docker-down docker-logs
 
 # Carga variables de .env (DB_URL, puertos, etc.) y las exporta a las recetas.
@@ -22,6 +23,8 @@ help:
 	@echo   make build       - Build the server binary
 	@echo   make run         - Run the server locally
 	@echo   make test        - Run tests
+	@echo   make test-integration - Run tests against auction_test in Docker
+	@echo   make loadtest    - Load test the local server
 	@echo   make clean       - Clean build artifacts
 	@echo   make db-status   - Show migration status (goose)
 	@echo   make db-up       - Apply all pending migrations
@@ -30,7 +33,7 @@ help:
 	@echo   make db-seed     - Load sample data (no-versioning)
 	@echo   make db-create NAME=name - Create a new migration file
 	@echo   make install-goose - Install goose (db migrations tool)
-	@echo   make docker-up   - Start Docker containers PostgreSQL Redis NATS
+	@echo   make docker-up   - Start Docker containers PostgreSQL NATS
 	@echo   make docker-down - Stop Docker containers
 
 # =====================================================
@@ -73,6 +76,20 @@ run: proto
 test:
 	@echo Running tests...
 	go test -v ./...
+
+# Base aparte para las pruebas del motor: nunca toca auction_db.
+TEST_DB_URL ?= postgres://root:root@localhost:5435/auction_test?sslmode=disable
+
+test-db:
+	-docker exec auction_postgres createdb -U root auction_test
+	goose -dir db/migrations postgres "$(TEST_DB_URL)" up
+
+test-integration: test-db
+	TEST_DB_URL="$(TEST_DB_URL)" go test -count=1 -v ./internal/...
+
+# Carga contra el servidor local. Uso: make loadtest ARGS="-scenario burst"
+loadtest:
+	go run ./cmd/loadtest $(ARGS)
 
 clean:
 	@echo Cleaning...
@@ -126,7 +143,6 @@ docker-up:
 	docker-compose -f containers/docker-compose.yml up -d
 	@echo Containers started
 	@echo   PostgreSQL: localhost:5435 user root password root db auction_db
-	@echo   Redis:      localhost:6379
 	@echo   NATS:       localhost:4222 monitoring http://localhost:8222
 
 docker-down:

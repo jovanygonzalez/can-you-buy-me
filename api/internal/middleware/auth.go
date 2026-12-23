@@ -24,8 +24,11 @@ func AuthInterceptor(jwtManager *security.JWTManager) grpc.UnaryServerIntercepto
 		// Métodos públicos que no requieren autenticación
 		publicMethods := map[string]bool{
 			"/auth.v1.AuthService/LoginWithProvider": true,
-			"/health.v1.HealthService/Ping":          true,
-			"/health.v1.HealthService/Check":         true,
+			// Mirar una subasta no requiere sesión; pujar sí.
+			"/auction.v1.AuctionService/GetAuction":   true,
+			"/auction.v1.AuctionService/ListAuctions": true,
+			"/health.v1.HealthService/Ping":           true,
+			"/health.v1.HealthService/Check":          true,
 		}
 
 		// Si es un método público, saltarse validación

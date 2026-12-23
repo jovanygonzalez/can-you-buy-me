@@ -2,15 +2,15 @@
 // @generated from file v1/auction.proto (package auction.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file v1/auction.proto.
  */
 export const file_v1_auction: GenFile = /*@__PURE__*/
-  fileDesc("ChB2MS9hdWN0aW9uLnByb3RvEgphdWN0aW9uLnYxIicKEUdldEF1Y3Rpb25SZXF1ZXN0EhIKCmF1Y3Rpb25faWQYASABKAUiRAoTTGlzdEF1Y3Rpb25zUmVxdWVzdBIOCgZzdGF0dXMYASABKAkSDQoFbGltaXQYAiABKAUSDgoGb2Zmc2V0GAMgASgFIkwKFExpc3RBdWN0aW9uc1Jlc3BvbnNlEiUKCGF1Y3Rpb25zGAEgAygLMhMuYXVjdGlvbi52MS5BdWN0aW9uEg0KBXRvdGFsGAIgASgFIuICCgdBdWN0aW9uEgoKAmlkGAEgASgFEg0KBXRpdGxlGAIgASgJEhAKCHN1YnRpdGxlGAMgASgJEhMKC2Rlc2NyaXB0aW9uGAQgASgJEhAKCGNhdGVnb3J5GAUgASgJEhIKCmJhc2VfcHJpY2UYBiABKAESGwoTY3VycmVudF9oaWdoZXN0X2JpZBgHIAEoARISCgppbWFnZV91cmxzGAggAygJEhUKDXRodW1ibmFpbF91cmwYCSABKAkSGQoRc2NoZWR1bGVkX2F0X3VuaXgYCiABKAMSFwoPc3RhcnRlZF9hdF91bml4GAsgASgDEhUKDWVuZGVkX2F0X3VuaXgYDCABKAMSDgoGc3RhdHVzGA0gASgJEhEKCXdpbm5lcl9pZBgOIAEoBRIZChFoaWdoZXN0X2JpZGRlcl9pZBgPIAEoBRILCgNza3UYECABKAkSEQoJY29uZGl0aW9uGBEgASgJIjkKD1BsYWNlQmlkUmVxdWVzdBISCgphdWN0aW9uX2lkGAEgASgFEhIKCmJpZF9hbW91bnQYAiABKAEiRAoQUGxhY2VCaWRSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSDgoGYmlkX2lkGAMgASgDMuwBCg5BdWN0aW9uU2VydmljZRJACgpHZXRBdWN0aW9uEh0uYXVjdGlvbi52MS5HZXRBdWN0aW9uUmVxdWVzdBoTLmF1Y3Rpb24udjEuQXVjdGlvbhJRCgxMaXN0QXVjdGlvbnMSHy5hdWN0aW9uLnYxLkxpc3RBdWN0aW9uc1JlcXVlc3QaIC5hdWN0aW9uLnYxLkxpc3RBdWN0aW9uc1Jlc3BvbnNlEkUKCFBsYWNlQmlkEhsuYXVjdGlvbi52MS5QbGFjZUJpZFJlcXVlc3QaHC5hdWN0aW9uLnYxLlBsYWNlQmlkUmVzcG9uc2VCLlosZ2l0aHViLmNvbS9jYW4teW91LWJ1eS1tZS9wa2cvZ2VuL2F1Y3Rpb24vdjFiBnByb3RvMw");
+  fileDesc("ChB2MS9hdWN0aW9uLnByb3RvEgphdWN0aW9uLnYxIicKEUdldEF1Y3Rpb25SZXF1ZXN0EhIKCmF1Y3Rpb25faWQYASABKAUiRAoTTGlzdEF1Y3Rpb25zUmVxdWVzdBIOCgZzdGF0dXMYASABKAkSDQoFbGltaXQYAiABKAUSDgoGb2Zmc2V0GAMgASgFIkwKFExpc3RBdWN0aW9uc1Jlc3BvbnNlEiUKCGF1Y3Rpb25zGAEgAygLMhMuYXVjdGlvbi52MS5BdWN0aW9uEg0KBXRvdGFsGAIgASgFIuUDCgdBdWN0aW9uEgoKAmlkGAEgASgFEg0KBXRpdGxlGAIgASgJEhAKCHN1YnRpdGxlGAMgASgJEhMKC2Rlc2NyaXB0aW9uGAQgASgJEhAKCGNhdGVnb3J5GAUgASgJEhIKCmJhc2VfcHJpY2UYBiABKAESGwoTY3VycmVudF9oaWdoZXN0X2JpZBgHIAEoARISCgppbWFnZV91cmxzGAggAygJEhUKDXRodW1ibmFpbF91cmwYCSABKAkSGQoRc2NoZWR1bGVkX2F0X3VuaXgYCiABKAMSFwoPc3RhcnRlZF9hdF91bml4GAsgASgDEhUKDWVuZGVkX2F0X3VuaXgYDCABKAMSDgoGc3RhdHVzGA0gASgJEhEKCXdpbm5lcl9pZBgOIAEoBRIZChFoaWdoZXN0X2JpZGRlcl9pZBgPIAEoBRILCgNza3UYECABKAkSEQoJY29uZGl0aW9uGBEgASgJEhkKEWNsb3Nlc19hdF91bml4X21zGBIgASgDEhoKEnNlcnZlcl9ub3dfdW5peF9tcxgTIAEoAxIPCgd2ZXJzaW9uGBQgASgDEhEKCW1pbl9yYWlzZRgVIAEoARIQCghjdXJyZW5jeRgWIAEoCRIUCgxjb3VudHJ5X2NvZGUYFyABKAkiOQoPUGxhY2VCaWRSZXF1ZXN0EhIKCmF1Y3Rpb25faWQYASABKAUSEgoKYmlkX2Ftb3VudBgCIAEoASLsAQoQUGxhY2VCaWRSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSDgoGYmlkX2lkGAMgASgDEisKCXJlamVjdGlvbhgEIAEoDjIYLmF1Y3Rpb24udjEuQmlkUmVqZWN0aW9uEhsKE2N1cnJlbnRfaGlnaGVzdF9iaWQYBSABKAESFAoMbWluX25leHRfYmlkGAYgASgBEhkKEWNsb3Nlc19hdF91bml4X21zGAcgASgDEg8KB3ZlcnNpb24YCCABKAMSGgoSc2VydmVyX25vd191bml4X21zGAkgASgDKmQKDEJpZFJlamVjdGlvbhIdChlCSURfUkVKRUNUSU9OX1VOU1BFQ0lGSUVEEAASGQoVQklEX1JFSkVDVElPTl9UT09fTE9XEAESGgoWQklEX1JFSkVDVElPTl9OT1RfT1BFThACMuwBCg5BdWN0aW9uU2VydmljZRJACgpHZXRBdWN0aW9uEh0uYXVjdGlvbi52MS5HZXRBdWN0aW9uUmVxdWVzdBoTLmF1Y3Rpb24udjEuQXVjdGlvbhJRCgxMaXN0QXVjdGlvbnMSHy5hdWN0aW9uLnYxLkxpc3RBdWN0aW9uc1JlcXVlc3QaIC5hdWN0aW9uLnYxLkxpc3RBdWN0aW9uc1Jlc3BvbnNlEkUKCFBsYWNlQmlkEhsuYXVjdGlvbi52MS5QbGFjZUJpZFJlcXVlc3QaHC5hdWN0aW9uLnYxLlBsYWNlQmlkUmVzcG9uc2VCLlosZ2l0aHViLmNvbS9jYW4teW91LWJ1eS1tZS9wa2cvZ2VuL2F1Y3Rpb24vdjFiBnByb3RvMw");
 
 /**
  * @generated from message auction.v1.GetAuctionRequest
@@ -166,6 +166,43 @@ export type Auction = Message<"auction.v1.Auction"> & {
    * @generated from field: string condition = 17;
    */
   condition: string;
+
+  /**
+   * Hora oficial de cierre. Una puja en los últimos 2 minutos la mueve.
+   * 0 = todavía no se abre.
+   *
+   * @generated from field: int64 closes_at_unix_ms = 18;
+   */
+  closesAtUnixMs: bigint;
+
+  /**
+   * Hora del servidor al responder: el reloj del teléfono puede estar mal.
+   *
+   * @generated from field: int64 server_now_unix_ms = 19;
+   */
+  serverNowUnixMs: bigint;
+
+  /**
+   * Sube con cada cambio; ignora estados con una versión menor a la que ya tienes.
+   *
+   * @generated from field: int64 version = 20;
+   */
+  version: bigint;
+
+  /**
+   * @generated from field: double min_raise = 21;
+   */
+  minRaise: number;
+
+  /**
+   * @generated from field: string currency = 22;
+   */
+  currency: string;
+
+  /**
+   * @generated from field: string country_code = 23;
+   */
+  countryCode: string;
 };
 
 /**
@@ -215,6 +252,36 @@ export type PlaceBidResponse = Message<"auction.v1.PlaceBidResponse"> & {
    * @generated from field: int64 bid_id = 3;
    */
   bidId: bigint;
+
+  /**
+   * @generated from field: auction.v1.BidRejection rejection = 4;
+   */
+  rejection: BidRejection;
+
+  /**
+   * @generated from field: double current_highest_bid = 5;
+   */
+  currentHighestBid: number;
+
+  /**
+   * @generated from field: double min_next_bid = 6;
+   */
+  minNextBid: number;
+
+  /**
+   * @generated from field: int64 closes_at_unix_ms = 7;
+   */
+  closesAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 version = 8;
+   */
+  version: bigint;
+
+  /**
+   * @generated from field: int64 server_now_unix_ms = 9;
+   */
+  serverNowUnixMs: bigint;
 };
 
 /**
@@ -223,6 +290,38 @@ export type PlaceBidResponse = Message<"auction.v1.PlaceBidResponse"> & {
  */
 export const PlaceBidResponseSchema: GenMessage<PlaceBidResponse> = /*@__PURE__*/
   messageDesc(file_v1_auction, 5);
+
+/**
+ * @generated from enum auction.v1.BidRejection
+ */
+export enum BidRejection {
+  /**
+   * la puja se aceptó
+   *
+   * @generated from enum value: BID_REJECTION_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * no alcanza min_next_bid
+   *
+   * @generated from enum value: BID_REJECTION_TOO_LOW = 1;
+   */
+  TOO_LOW = 1,
+
+  /**
+   * no se ha abierto o ya cerró
+   *
+   * @generated from enum value: BID_REJECTION_NOT_OPEN = 2;
+   */
+  NOT_OPEN = 2,
+}
+
+/**
+ * Describes the enum auction.v1.BidRejection.
+ */
+export const BidRejectionSchema: GenEnum<BidRejection> = /*@__PURE__*/
+  enumDesc(file_v1_auction, 0);
 
 /**
  * @generated from service auction.v1.AuctionService

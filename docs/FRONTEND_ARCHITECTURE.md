@@ -15,7 +15,6 @@ Every screen is an Astro page; what varies is how much React it contains.
 | Landing | `/` | Almost everything | Auction bar, rotating pieces | 1 | Mock (no backend) |
 | Login | `/login` | Layout | Google and Apple buttons | 1 | Mock (no backend) |
 | Choose alias | `/login/alias` | Layout | Alias form, bid history preview | 1 | Mock (no backend) |
-| Register | `/register` | Layout | Form | 1 | Pending |
 | Account + card | `/account` | Layout, title | Current purchase, card, delivery address, alias, sign out | 1 | Mock (no Stripe, no backend) |
 | My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Mock (no backend) |
 | Terms / privacy | `/terminos`, `/privacidad` | Everything | — | Before public launch | Pending |
@@ -111,7 +110,7 @@ can-you-buy-me/
 
 | Process | Command | URL |
 |---|---|---|
-| NATS, Redis, Postgres | `cd api && make docker-up` | NATS WS at `ws://localhost:8443` |
+| NATS, Postgres | `cd api && make docker-up` | NATS WS at `ws://localhost:8443` |
 | Backend | `cd api && make run` | `http://localhost:8070` |
 | Frontend | `cd web && npm run dev` | `http://localhost:4321` |
 
@@ -160,7 +159,7 @@ The token is readable from JS by design, so an XSS hole would expose it. Keep th
 | `direccion` | `falta` (default), `guardada`. Brazil only; the address is kept in memory |
 | `pujar` | Amount to preselect after login, e.g. `4300` |
 
-The mock assumes rules the backend does not implement yet: each bid must be at least $100 (R$ 10 in Brazil) above the current one, a bid in the last 2 minutes resets the clock to 2:00, and each drop has a card style and a color palette.
+The mock follows the same rules as the backend (`api/internal/auction/rules.go`): each bid must be at least $100 (R$ 10 in Brazil) above the current one, a bid in the last 2 minutes resets the clock to 2:00. The card style and color palette of each drop are not in the contract yet.
 
 `/drops` is also a mock. `lib/mock/lots.ts` holds the closed lots and `lib/mock/current-auction.ts` the current auction; `subasta` picks its state: `en-vivo` (default), `proxima`, `cerrada`, `sin-subasta`. It only affects the country of the page; the country switcher always shows the other one live. The catalog shows `cerrada` the same as `sin-subasta`. Page 2 onwards is generated only when there are more than `LOTS_PER_PAGE` (24) lots. Search runs in the browser over every lot, not just the visible page.
 
@@ -181,17 +180,19 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 
 ```
 /drops/123
-  ├─ connect:  NATS WebSocket → subscribe to auction.123.bids and auction.123.control
-  ├─ load:     auctionClient.getAuction() → initial price and status
+  ├─ connect:  NATS WebSocket → subscribe to auction.123.state (no credentials)
+  ├─ load:     auctionClient.getAuction() → price, status, closes_at and version (public)
   └─ write:    auctionClient.placeBid() → ack or rejection
 ```
 
 - **Subscribe first, then load the snapshot**, and never let the displayed price go down. The reverse order can miss bids that arrive between the two steps. Repeat the snapshot after every reconnect.
-- **NATS Core only.** Browsers must not create JetStream consumers (see `api/docs/nats.md`).
+- **Every message is the full state**, repeated every 5 s. Keep the one with the highest `version` and ignore the rest; the format is `StateEvent` in `api/internal/messaging/nats.go`.
+- **Use the server's clock.** Count down with `closes_at - server_now`, not the phone's time.
 - **Batch updates.** Keep incoming bids outside React state and commit at most once per animation frame, so a burst doesn't trigger a render per message.
-- **The server decides.** `placeBid` can be rejected even if the UI looked valid; show the reason and the new price.
-- **Closing:** `/admin/close-auction` and its control event are not implemented in the backend yet.
-- **Before production:** the dev NATS config has no TLS or authentication, so any client could publish fake bids. Browsers must be limited to subscribing to the auction subjects.
+- **The server decides.** `placeBid` can be rejected even if the UI looked valid: show `rejection` and offer `min_next_bid`. Repeating a bid you are already winning with returns success, so retrying after a lost connection is safe.
+- **Closing** is automatic. The closed state arrives on the same subject with `status: "closed"`; `highest_bidder_id` is the winner (0 if nobody bid).
+- **Missing from the contract:** the bid history and the public alias. Today only the bidder id is available.
+- **Before production:** NATS needs TLS and a real backend password. Browsers are already limited to subscribing.
 
 ---
 
@@ -201,5 +202,5 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 2. `/account`: replace the sample card fields with the Stripe Payment Element (SetupIntent), and store addresses in Postgres with a copy on the Stripe Customer.
 3. `/drops` catalog and closed lots: replace the mock with `ListAuctions` (final prices at build time, current auction in the browser).
 4. Live bidding on `/drops/[id]`: replace the mock with snapshot + `placeBid`, then the NATS subscription.
-5. Load test with 1000+ concurrent bids, watching the UI as well as the backend.
+5. Load test the bid screen with a burst of updates. The backend already has one (`make loadtest`).
 6. Deploy: S3 + CloudFront, `api.` and `nats.` subdomains, NATS TLS + auth.

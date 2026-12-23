@@ -85,32 +85,17 @@ INFO HTTP/gRPC-Web server listening port=8070
 
 ## 🧪 Pasos Para Probar
 
-### 1. Registrar usuario
-```bash
-grpcurl -plaintext \
-  -d '{"email":"test@example.com","name":"Test User","password":"password123"}' \
-  localhost:50051 auth.v1.AuthService/Register
-```
-
-Respuesta:
-```json
-{
-  "userId": 1,
-  "email": "test@example.com",
-  "message": "User registered successfully"
-}
-```
-
-### 2. Login para obtener JWT
+### 1. Obtener un JWT
+Entra con un `id_token` de Google (ver `AUTH_IMPLEMENTATION.md`):
 ```bash
 TOKEN=$(grpcurl -plaintext \
-  -d '{"email":"test@example.com","password":"password123"}' \
-  localhost:50051 auth.v1.AuthService/Login | jq -r '.jwtToken')
+  -d '{"provider":"google","id_token":"<id_token de Google>"}' \
+  localhost:50051 auth.v1.AuthService/LoginWithProvider | jq -r '.jwtToken')
 
 echo $TOKEN  # Verificar que tiene valor
 ```
 
-### 3. Llamar InitializeStripePayment CON JWT
+### 2. Llamar InitializeStripePayment CON JWT
 ```bash
 grpcurl -plaintext \
   -H "authorization: Bearer $TOKEN" \
@@ -127,7 +112,7 @@ Respuesta esperada:
 }
 ```
 
-### 4. Llamar SIN JWT (debe fallar)
+### 3. Llamar SIN JWT (debe fallar)
 ```bash
 grpcurl -plaintext \
   -d '{}' \

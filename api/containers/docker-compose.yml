@@ -28,28 +28,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # Redis - Caché de lectura del catálogo (info del producto en subasta)
-  redis:
-    image: redis:7-alpine
-    container_name: auction_redis
-    restart: always
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-      # Config de caché (maxmemory + política LRU). Montada solo-lectura,
-      # igual que nats-server.conf.
-      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
-    networks:
-      - auction_network
-    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  # NATS JetStream - Message bus para pujas en tiempo real
+  # NATS Core - avisos en vivo a los navegadores (no guarda datos)
   nats:
     image: nats:2-alpine
     container_name: auction_nats
@@ -59,7 +38,6 @@ services:
       - "8222:8222"      # NATS monitoring/metrics
       - "8443:8443"      # NATS WebSocket (navegadores)
     volumes:
-      - nats_data:/data
       - ./nats-server.conf:/etc/nats/nats-server.conf:ro
     networks:
       - auction_network
@@ -77,5 +55,3 @@ networks:
 
 volumes:
   postgres_data:
-  redis_data:
-  nats_data:

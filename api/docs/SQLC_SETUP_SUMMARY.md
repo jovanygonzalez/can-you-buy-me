@@ -80,7 +80,9 @@ make run
 ### Users
 - `GetUserByID(ctx, id)` - Una fila
 - `GetUserByEmail(ctx, email)` - Una fila
-- `CreateUser(ctx, email, name, password_hash)` - Inserta y retorna
+- `CreateUser(ctx, email, name, avatar_url)` - Inserta y retorna
+- `GetUserByProviderID(ctx, provider, provider_user_id)` - Usuario de una cuenta de Google
+- `CreateUserIdentity(ctx, ...)` - Vincula un proveedor a un usuario
 - `UpdateUserStripeCustomer(ctx, stripe_id, user_id)` - Update
 - `ListUsers(ctx, limit, offset)` - Múltiples filas
 - `DeactivateUser(ctx, id)` - Delete (soft)
@@ -90,14 +92,14 @@ make run
 - `ListActiveAuctions(ctx, limit, offset)` - Múltiples
 - `ListAuctionsByStatus(ctx, status, limit, offset)` - Filtrado
 - `CreateAuction(ctx, ...)` - Inserta
-- `UpdateAuctionStatus(ctx, status, id)` - Update
-- `UpdateAuctionStarted(ctx, id)` - Marca como active
-- `UpdateAuctionClosed(ctx, id, winner_id, final_price)` - Cierra
-- `UpdateCurrentHighestBid(ctx, bid, bidder_id, id)` - Actualiza puja mayor
-- `GetAuctionForBidding(ctx, id)` - Validación de puja
+- `LockAuction(ctx, id)` - Bloquea la subasta y lee la hora oficial
+- `ApplyBid(ctx, ...)` - Guarda la puja y mueve precio y reloj
+- `OpenAuction`, `MoveClosing`, `CloseAuction` - Abrir, extender y cerrar
+- `ListLiveAuctions(ctx)` / `ListAuctionsClosingBy(ctx, deadline)` - Activas y por cerrar
+
+Las de esta segunda parte solo las usa `internal/auction`, dentro de una transacción.
 
 ### Bids
-- `CreateBid(ctx, auction_id, user_id, amount, ip, user_agent)` - Inserta
 - `GetBidByID(ctx, id)` - Una fila
 - `ListBidsByAuction(ctx, auction_id, limit, offset)` - Historial
 - `GetHighestBidForAuction(ctx, auction_id)` - Mayor puja
@@ -122,7 +124,7 @@ type User struct {
     ID                     int32
     Email                  string
     Name                   string
-    PasswordHash           string
+    AvatarUrl              pgtype.Text  // VARCHAR nullable
     StripeCustomerID       pgtype.Text  // VARCHAR nullable
     StripePaymentMethodID  pgtype.Text  // VARCHAR nullable
     HasActivePaymentMethod pgtype.Bool  // BOOLEAN nullable
@@ -163,11 +165,10 @@ func NewUserHandler(database *db.DB) *UserHandler {
     }
 }
 
-func (h *UserHandler) Register(ctx context.Context, email, name, password string) (db.User, error) {
+func (h *UserHandler) CreateUser(ctx context.Context, email, name string) (db.User, error) {
     return h.queries.CreateUser(ctx, db.CreateUserParams{   // struct, no posicional
-        Email:        email,
-        Name:         name,
-        PasswordHash: password,
+        Email: email,
+        Name:  name,
     })
 }
 
@@ -202,16 +203,10 @@ slog.Info("Database connection established",
    - `db/queries/payments.sql` - Stripe payment tracking
    - `db/queries/audit_log.sql` - Event logging
 
-2. **Implementar servicios:**
-   - AuthService (Register, Login con bcrypt)
-   - AuctionService (GetAuction, ListAuctions, PlaceBid)
-   - PaymentService (Stripe integration)
-
-3. **Tests:**
-   - Unit tests para queries (con testcontainers)
+2. **Tests:**
    - Integration tests para handlers
 
-4. **Optimizaciones:**
+3. **Optimizaciones:**
    - Índices en columnas usadas frecuentemente
    - Prepared statements (sqlc maneja esto)
    - Connection pooling tuning

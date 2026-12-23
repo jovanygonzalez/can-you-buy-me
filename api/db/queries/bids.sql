@@ -1,17 +1,3 @@
--- name: CreateBid :one
-INSERT INTO bids (
-  auction_id,
-  user_id,
-  bid_amount,
-  ip_address,
-  user_agent,
-  stream_seq,
-  created_at,
-  is_valid
-)
-VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, true)
-RETURNING *;
-
 -- name: GetBidByID :one
 SELECT * FROM bids
 WHERE id = $1;
@@ -19,13 +5,13 @@ WHERE id = $1;
 -- name: ListBidsByAuction :many
 SELECT * FROM bids
 WHERE auction_id = $1
-ORDER BY created_at DESC
+ORDER BY id DESC
 LIMIT $2 OFFSET $3;
 
 -- name: GetHighestBidForAuction :one
 SELECT * FROM bids
 WHERE auction_id = $1
-ORDER BY bid_amount DESC, created_at ASC
+ORDER BY bid_amount DESC, id ASC
 LIMIT 1;
 
 -- name: ListBidsByUser :many

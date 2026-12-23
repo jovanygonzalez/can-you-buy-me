@@ -2,6 +2,8 @@
 
 Cambios realizados en la tabla de usuarios para soportar Stripe Payment Methods.
 
+> **Registro histórico.** Los esquemas de abajo son de cuando existía `password_hash`. Esa columna ya no existe: el acceso es solo con OAuth y `user_identities` guarda las formas de entrar. El esquema vigente está en `db/migrations/`, y el login en `AUTH_IMPLEMENTATION.md`.
+
 ## Cambio Realizado
 
 ### Antes (Original)
@@ -136,7 +138,7 @@ Lista usuarios activos que tienen pago configurado.
 
 ### 1. MVP Philosophy
 En el MVP **no automatizamos cobros complejos**. Para cobrar:
-1. Admin cierra subasta manualmente
+1. La subasta cierra sola tras 2 minutos sin pujas
 2. Verifica que ganador tiene `has_active_payment_method = true`
 3. Cobra manualmente desde Stripe Dashboard
 
@@ -191,21 +193,7 @@ Generará automáticamente los métodos Go.
 
 ## Compatibilidad con AuthService
 
-El AuthService actual:
-```go
-func (h *AuthHandler) Register(ctx context.Context, req *pb.RegisterRequest) {
-  // Crea usuario con:
-  // - email, name, password_hash
-  // - has_active_payment_method = FALSE (default)
-  // - stripe_customer_id = NULL
-  // - stripe_payment_method_id = NULL
-  user, err := h.queries.CreateUser(ctx, db.CreateUserParams{
-    Email:        email,
-    Name:         name,
-    PasswordHash: passwordHash,
-  })
-}
-```
+La primera vez que alguien entra con Google, `LoginWithProvider` crea al usuario con `has_active_payment_method = FALSE` y sin datos de Stripe.
 
 El usuario NO PUEDE PUJAR hasta que:
 1. Llama a `InitializeStripePayment` (futuro endpoint)

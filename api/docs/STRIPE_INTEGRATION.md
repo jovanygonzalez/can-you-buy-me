@@ -7,7 +7,7 @@ Documentación de la integración de Stripe para el MVP de "Can You Buy Me".
 ```
 Usuario web
     ↓
-1. Register / Login
+1. Entrar con Google
     ↓
 2. (Opcional) Setup Intent
     ↓ (User agrrega tarjeta)
@@ -35,7 +35,7 @@ PostgreSQL
 ```
 Usuario puja (sin cargo)
     ↓
-Admin cierra subasta manualmente
+La subasta cierra sola tras 2 minutos sin pujas
     ↓
 Admin verifica tarjeta guardada (has_active_payment_method = true)
     ↓
@@ -50,10 +50,10 @@ Usuario notificado (email manual por ahora)
 CREATE TABLE users (
   id SERIAL PRIMARY KEY,
   
-  -- Autenticación (AuthService)
+  -- Perfil (las formas de entrar viven en user_identities)
   email VARCHAR(255) NOT NULL UNIQUE,
   name VARCHAR(255) NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
+  avatar_url VARCHAR(500),
   
   -- Stripe Setup Intents
   stripe_customer_id VARCHAR(255),              -- ID creado en primer Setup Intent
@@ -103,20 +103,17 @@ LIMIT $1 OFFSET $2;
 ```
 Uso: Listar usuarios que pueden pujar.
 
-## Flujo: Registro + Setup Intent
+## Flujo: Entrar + Setup Intent
 
-### 1. Usuario se registra
+### 1. Usuario entra con Google
 ```protobuf
 // auth.proto - Ya implementado
-rpc Register(RegisterRequest) returns (RegisterResponse);
+rpc LoginWithProvider(LoginWithProviderRequest) returns (LoginResponse);
 ```
 
-Backend:
-- Valida email/name/password
-- Hashea password
-- INSERT en users (stripe_customer_id = NULL)
+La primera vez, el backend crea al usuario con `stripe_customer_id = NULL`. Ver `AUTH_IMPLEMENTATION.md`.
 
-### 2. (Después de registrar) Crear Stripe Customer
+### 2. (Después de entrar) Crear Stripe Customer
 
 **Endpoint — YA IMPLEMENTADO** (`proto/v1/payment.proto`, `internal/handlers/payment.go`):
 ```protobuf
@@ -315,7 +312,7 @@ return &ChargeWinnerResponse{
 | id | SERIAL | Primary key |
 | email | VARCHAR(255) | Email único |
 | name | VARCHAR(255) | Nombre del usuario |
-| password_hash | VARCHAR(255) | Bcrypt hash |
+| avatar_url | VARCHAR(500) | Foto del proveedor (opcional) |
 | stripe_customer_id | VARCHAR(255) | ID del cliente en Stripe |
 | stripe_payment_method_id | VARCHAR(255) | ID del payment method guardado |
 | has_active_payment_method | BOOLEAN | **NUEVO:** Flag para validación rápida sin consultar Stripe |

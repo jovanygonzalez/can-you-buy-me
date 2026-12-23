@@ -32,14 +32,19 @@ SELECT u.id, 'apple',  'apple-sub-carlos', u.email FROM users u WHERE u.email = 
 INSERT INTO user_identities (user_id, provider, provider_user_id, email_at_provider)
 SELECT u.id, 'google', 'google-sub-laura', u.email FROM users u WHERE u.email = 'laura.sanchez@example.com';
 
--- AUCTIONS (precios en pesos, DECIMAL). current_highest_bid NULL = sin pujas aún.
-INSERT INTO auctions (title, description, category, base_price, current_highest_bid, image_urls, scheduled_at, started_at, status, condition)
+-- AUCTIONS (precios en la moneda de cada subasta). current_highest_bid NULL = sin pujas aún;
+-- closes_at NULL = no se ha abierto.
+INSERT INTO auctions (title, description, category, base_price, current_highest_bid, image_urls, scheduled_at, started_at, status, condition, closes_at)
 VALUES
-    ('iPhone 15 Pro Max 256GB', 'El último iPhone con titanio y cámara de 48MP', 'electronics', 20000.00, 20500.00, 'https://example.com/iphone15.jpg', NOW() - INTERVAL '1 hour',   NOW() - INTERVAL '1 hour',   'active',    'new'),
-    ('PlayStation 5 Slim',      'Consola PS5 edición Slim con lector de discos', 'gaming',      10000.00, 10250.00, 'https://example.com/ps5.jpg',     NOW() - INTERVAL '2 hours',  NOW() - INTERVAL '2 hours',  'active',    'new'),
-    ('MacBook Pro 14 M3',       'Laptop profesional con chip M3 Pro',            'electronics', 35000.00, NULL,     'https://example.com/macbook.jpg', NOW() + INTERVAL '1 day',    NULL,                        'draft',     'new'),
-    ('Nintendo Switch OLED',    'Consola portátil con pantalla OLED',            'gaming',       7000.00,  7150.00, 'https://example.com/switch.jpg',  NOW() - INTERVAL '30 minutes', NOW() - INTERVAL '30 minutes', 'active', 'new'),
-    ('AirPods Pro 2',           'Audífonos con cancelación de ruido',            'electronics',  5000.00,  5100.00, 'https://example.com/airpods.jpg', NOW() - INTERVAL '45 minutes', NOW() - INTERVAL '45 minutes', 'active', 'new');
+    ('iPhone 15 Pro Max 256GB', 'El último iPhone con titanio y cámara de 48MP', 'electronics', 20000.00, 20500.00, 'https://example.com/iphone15.jpg', NOW() - INTERVAL '1 hour',   NOW() - INTERVAL '1 hour',   'active',    'new', NOW() + INTERVAL '2 hours'),
+    ('PlayStation 5 Slim',      'Consola PS5 edición Slim con lector de discos', 'gaming',      10000.00, 10250.00, 'https://example.com/ps5.jpg',     NOW() - INTERVAL '2 hours',  NOW() - INTERVAL '2 hours',  'active',    'new', NOW() + INTERVAL '3 hours'),
+    ('MacBook Pro 14 M3',       'Laptop profesional con chip M3 Pro',            'electronics', 35000.00, NULL,     'https://example.com/macbook.jpg', NOW() + INTERVAL '1 day',    NULL,                        'draft',     'new', NULL),
+    ('Nintendo Switch OLED',    'Consola portátil con pantalla OLED',            'gaming',       7000.00,  7150.00, 'https://example.com/switch.jpg',  NOW() - INTERVAL '30 minutes', NOW() - INTERVAL '30 minutes', 'active', 'new', NOW() + INTERVAL '1 hour'),
+    ('AirPods Pro 2',           'Audífonos con cancelación de ruido',            'electronics',  5000.00,  5100.00, 'https://example.com/airpods.jpg', NOW() - INTERVAL '45 minutes', NOW() - INTERVAL '45 minutes', 'active', 'new', NOW() + INTERVAL '10 minutes');
+
+INSERT INTO auctions (title, description, category, base_price, image_urls, scheduled_at, started_at, status, condition, closes_at, min_raise, currency, country_code)
+VALUES
+    ('Vaso de cerâmica marajoara', 'Peça feita à mão na Ilha de Marajó', 'art', 640.00, 'https://example.com/vaso.jpg', NOW() - INTERVAL '1 hour', NOW() - INTERVAL '1 hour', 'active', 'new', NOW() + INTERVAL '2 hours', 10.00, 'BRL', 'BR');
 
 -- BIDS (la puja válida más alta = current_highest_bid de la subasta)
 INSERT INTO bids (auction_id, user_id, bid_amount, created_at, is_valid)

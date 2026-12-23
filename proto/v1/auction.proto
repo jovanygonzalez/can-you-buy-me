@@ -43,6 +43,16 @@ message Auction {
   int32 highest_bidder_id = 15;
   string sku = 16;
   string condition = 17;
+  // Hora oficial de cierre. Una puja en los últimos 2 minutos la mueve.
+  // 0 = todavía no se abre.
+  int64 closes_at_unix_ms = 18;
+  // Hora del servidor al responder: el reloj del teléfono puede estar mal.
+  int64 server_now_unix_ms = 19;
+  // Sube con cada cambio; ignora estados con una versión menor a la que ya tienes.
+  int64 version = 20;
+  double min_raise = 21;
+  string currency = 22;
+  string country_code = 23;
 }
 
 message PlaceBidRequest {
@@ -50,8 +60,20 @@ message PlaceBidRequest {
   double bid_amount = 2;
 }
 
+enum BidRejection {
+  BID_REJECTION_UNSPECIFIED = 0;  // la puja se aceptó
+  BID_REJECTION_TOO_LOW = 1;      // no alcanza min_next_bid
+  BID_REJECTION_NOT_OPEN = 2;     // no se ha abierto o ya cerró
+}
+
 message PlaceBidResponse {
   bool success = 1;
   string message = 2;
   int64 bid_id = 3;
+  BidRejection rejection = 4;
+  double current_highest_bid = 5;
+  double min_next_bid = 6;
+  int64 closes_at_unix_ms = 7;
+  int64 version = 8;
+  int64 server_now_unix_ms = 9;
 }

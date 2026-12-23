@@ -13,40 +13,40 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 The following technologies are mandated and must be used:
 
 - **Frontend (pages):** Astro (static output) owns every route, the shared layout, and SEO. Landing, catalog/drop pages, and legal pages are almost pure Astro: near-zero JS, indexable, fast first load.
-- **Frontend (interactivity):** React islands inside Astro pages (shadcn/ui + Tailwind) — login/register forms, Stripe card form, countdowns, and the **live bid card** on `/drops/[id]`, a React island mounted with `client:only="react"` next to the static story of the piece.
+- **Frontend (interactivity):** React islands inside Astro pages (shadcn/ui + Tailwind) — login (OAuth providers only), Stripe card form, countdowns, and the **live bid card** on `/drops/[id]`, a React island mounted with `client:only="react"` next to the static story of the piece.
 - **Frontend contract:** TS stubs are generated from `proto/v1/*.proto` with `protoc-gen-es` (`npm run proto:gen` in `/web`). The `.proto` is the single source of truth; models are never hand-duplicated. Session is a JWT in `localStorage`, accessed only through `/web/src/lib/auth.ts`.
 - **Backend:** Go (microservices or modular monolith)
 - **Client→Server (Writes):** gRPC-Web (bids sent directly from the browser to the Go backend)
-- **Server→Client (Reads/Real-time):** WebSockets connected to NATS (browsers subscribe with NATS Core; JetStream persists the stream server-side)
-- **Read Cache:** Redis (ElastiCache) for static catalog, prevents thundering herd
-- **Primary Database:** PostgreSQL (RDS) for users, payment tracking, audit
-- **Message Bus:** NATS JetStream (single node for MVP, scales to 3+ nodes later)
-- **Infrastructure:** AWS (ECS/Fargate or EC2, S3 + CloudFront, RDS, ElastiCache)
+- **Server→Client (Reads/Real-time):** WebSockets connected to NATS Core (browsers can only subscribe, never publish)
+- **Primary Database:** PostgreSQL (RDS) — users, payments, audit, and **the only authority on bids**: price, leader and closing time change together in one transaction
+- **Live updates:** NATS Core, single node. It only broadcasts; it stores and decides nothing
+- **Not used for now:** NATS JetStream and Redis. Add them only when a measurement justifies it (see "Why Postgres decides")
+- **Infrastructure:** AWS (ECS/Fargate or EC2, S3 + CloudFront, RDS)
 
-**Why this stack:** Designed to handle microsecond-latency pub/sub to thousands of concurrent clients during drop events. NATS JetStream is the single source of truth for auction events and enables future Event Sourcing + CQRS evolution.
+**Why Postgres decides:** A bid in the last 2 minutes resets the clock to 2:00, and the auction closes after 2 minutes without bids. With 2 minutes to respond, microseconds don't matter; correctness does. Price and closing time must change atomically, and Postgres already has to store every bid. Keeping the price in NATS KV (the design until December 2026) meant two sources of truth that could disagree. Each country runs its own auction, so bids in one never wait for another. Consider JetStream if several services need to consume bids, and Redis if catalog reads overload Postgres.
 
 **Why Astro + React:** Landing and drop pages must be indexable, fast on mid-range phones over mobile data, and produce per-drop link previews (WhatsApp/Facebook crawlers generally don't run JS) — Astro gives that with static HTML. Everything interactive is React, so there is one project, one build, one language, and one set of design tokens. Flutter Web was dropped in December 2026, before any screen was built: it added a multi-MB payload, a second toolchain, and duplicated tokens/stubs for a single screen. See `docs/FRONTEND_ARCHITECTURE.md` for the screen list and integration plan. The "no REST intermediaries for real-time" rule still holds: the bid path is gRPC-Web + WebSocket→NATS, never REST.
 
 ## Development Phases (In Priority Order)
 
 ### Phase 1: Trust & Money (Critical Path)
-- User registration and authentication (JWT-based)
+- Sign-in with OAuth providers only (Google, then Apple), exchanged for our own JWT. No passwords or email sign-in
 - Stripe Setup Intents integration (validate payment method without pre-auth)
 - PostgreSQL schema for users and payment metadata
 - Minimal auth backend endpoints (gRPC)
 
 ### Phase 2: Auction Engine (Core Value)
-- Static catalog loaded into Redis (manually managed for MVP)
+- Static catalog in PostgreSQL (manually managed for MVP)
 - gRPC-Web bid handler in Go backend
-- NATS JetStream pub/sub for live bid updates
+- NATS Core broadcast for live bid updates
 - WebSocket connection from the React bid screen to NATS for real-time streams
-- Manual auction open/close via admin endpoint (e.g., `/admin/close-auction`)
+- Automatic close after 2 minutes without bids; manual open, extend and early close via `/admin/*`
 
 ### Phase 3: Infrastructure & Deployment
 - Docker containerization for Go and NATS
 - AWS ECS/Fargate or EC2 deployment
 - S3 + CloudFront for the static Astro build
-- RDS PostgreSQL and ElastiCache Redis setup
+- RDS PostgreSQL setup
 
 ### Phase 4: Peripheral (Low Priority)
 - Admin dashboard (not required for MVP)
@@ -57,9 +57,9 @@ The following technologies are mandated and must be used:
 
 The MVP deliberately relies on manual/admin operations to reduce scope:
 
-1. **Auction timing:** No auto-start/stop. Use manual endpoint to open and close auctions.
+1. **Auction timing:** Opening is manual (`/admin/open-auction` with a closing time). Closing is automatic. `/admin/extend-auction` and `/admin/close-auction` are for emergencies.
 2. **Charging:** No automatic payment capture. Admin manually processes charges via Stripe dashboard the next day.
-3. **Catalog management:** Items loaded via SQL scripts or direct Redis insertion, not an admin UI.
+3. **Catalog management:** Items loaded via SQL scripts, not an admin UI.
 4. **No complex fund retention:** Don't implement pre-auth or hold logic during bids. Just verify Stripe has a valid card on file.
 5. **Support:** Use external tools (Google Forms, mailto links) rather than custom ticketing.
 
@@ -69,30 +69,32 @@ The MVP deliberately relies on manual/admin operations to reduce scope:
 
 ### Real-Time Flow
 ```
-React bid screen → gRPC-Web → Go Backend → Validates & Publishes to NATS JetStream
-                                              ↓
-                                         Redis (Catalog Cache)
-                                              ↓
-                                         PostgreSQL (Audit/History)
-                                              ↓
-                                         NATS broadcast to all WebSocket connections
-                                              ↓
-                                         All connected clients see bid update (milliseconds)
+React bid screen → gRPC-Web → Go (one queue per auction) → PostgreSQL transaction
+                                                             lock auction → check clock and
+                                                             amount → save bid → move clock
+                                                                  ↓ after commit
+                                                             NATS Core: auction.<id>.state
+                                                                  ↓ WebSocket
+                                                             All connected clients
 ```
 
+- **The server clock is Postgres**, read after getting the lock. Past `closes_at` no bid gets in, even if the closer hasn't run yet.
+- **The closer** (`internal/auction/closer.go`) checks every second. After a restart or more than 10 s without reaching the database, it gives 2 full minutes to whatever was about to close.
+- **Lost updates heal themselves:** each message carries the full state and a `version`, and is repeated every 5 s.
+
 ### Data Flow Patterns
-- **Writes (bids, registration):** gRPC-Web → Go handler → NATS publish → PostgreSQL audit
-- **Reads (catalog, current bid):** Browser → Go → Redis cache (fast) + PostgreSQL fallback
-- **Real-time (live updates):** NATS JetStream → NATS Core over WebSocket → React bid screen
+- **Writes (bids, registration):** gRPC-Web → Go handler → PostgreSQL → NATS broadcast (bids only)
+- **Reads (catalog, current bid):** Browser → Go → PostgreSQL. `GetAuction` and `ListAuctions` are public
+- **Real-time (live updates):** NATS Core over WebSocket → React bid screen
 
 ## Future Scaling Vision (Post-MVP)
 
 Once the MVP validates the market:
 
-1. **Event Sourcing + CQRS:** Use NATS JetStream as the immutable log; separate read and write models.
+1. **Event Sourcing + CQRS:** Add NATS JetStream as an event log if several services need to consume bids.
 2. **Multi-country expansion:** Geographic routing via NATS subject partitioning across regional superclusteres.
 3. **Intelligent bidding:** Dynamic hold logic and tie-breaking automation.
-4. **Cryptographic audit:** Leverage NATS JetStream as source of truth for dispute resolution and legal compliance.
+4. **Cryptographic audit:** Tamper-evident bid history for dispute resolution and legal compliance.
 
 **Constraint:** Do not over-architect for these goals during MVP. Build foundations (clean event flow, idempotent handlers, audit trail) but avoid premature Event Sourcing framework setup.
 
@@ -103,14 +105,14 @@ Once the MVP validates the market:
 - **Manual charging:** For MVP, use Stripe dashboard to process charges. Future: automate.
 - **Documentation:** https://stripe.com/docs/payments/setup-intents
 
-### NATS JetStream
-- **Single node for MVP:** Sufficient for thousands of concurrent clients on one drop event.
-- **Subject naming:** Design subjects hierarchically (e.g., `auctions.{auctionID}.bids`) for future multi-country expansion.
-- **Persistence:** Enable JetStream durability; all bid events are audit-critical.
+### NATS Core
+- **Single node for MVP.** If it goes down, bids keep working; only live updates pause.
+- **Subject:** `auction.<id>.state`, with the full state of the auction.
+- **Permissions:** browsers connect without credentials and can only subscribe. Only the backend publishes.
 
 ### gRPC-Web
 - **Browser integration:** Use Connect-ES with `createGrpcWebTransport` (never `createConnectTransport`: the backend handler only speaks gRPC-Web); ensure TLS for production.
-- **Proto definition:** Define services early (Register, Login, PlaceBid, etc.); regenerate TS and Go stubs from proto.
+- **Proto definition:** Define services early (LoginWithProvider, PlaceBid, etc.); regenerate TS and Go stubs from proto.
 
 ## Development Guidelines
 
@@ -118,9 +120,9 @@ Once the MVP validates the market:
 ```
 /cmd/server/main.go          # Entry point
 /internal/auth/              # JWT, user validation
-/internal/auction/           # Bidding logic, NATS publishing
+/internal/auction/           # Bidding engine: rules, per-auction queue, automatic close
+/internal/messaging/         # NATS Core broadcast
 /internal/stripe/            # Stripe Setup Intent and charge handlers
-/internal/cache/             # Redis client and catalog ops
 /internal/db/                # PostgreSQL migrations and queries
 /proto/                       # .proto definitions for gRPC-Web
 /migrations/                  # SQL migration files
@@ -135,7 +137,7 @@ Once the MVP validates the market:
 
 ### Code Organization (Frontend — `/web/`)
 ```
-/web/src/pages/              # File-based routes: index, como-funciona, login, login/alias, register, account/index, account/compras, drops/index, drops/pagina/[page], drops/[id], br/drops/index, br/drops/[id]
+/web/src/pages/              # File-based routes: index, como-funciona, login, login/alias, account/index, account/compras, drops/index, drops/pagina/[page], drops/[id], br/drops/index, br/drops/[id]
 /web/src/layouts/            # Shared Astro layout (head, SEO, global styles)
 /web/src/components/         # React islands (forms, countdowns) and Astro components
 /web/src/components/ui/      # shadcn/ui primitives
@@ -165,7 +167,7 @@ Once the MVP validates the market:
 
 ### Testing
 - **Unit tests on Go:** Critical for auction logic (bid validation, tie-breaking, state transitions).
-- **Integration tests:** gRPC server + mock NATS, Redis, PostgreSQL. Simulate bid races.
+- **Integration tests:** `make test-integration` runs the engine against a real PostgreSQL (`auction_test`): bid races, close races, downtime. Mocks would hide the locking, which is what matters.
 - **React:** Focus on bid screen state (outbid, reconnect, auction closed) and UI responsiveness under bid bursts, not gRPC plumbing (mock the services).
 
 ### Secrets & Deployment
@@ -195,7 +197,7 @@ npm run proto:gen              # Regenerate TS stubs from /proto
 psql postgresql://user:pass@localhost/auction_db -f migrations/001_init.sql  # Apply migrations
 
 # Docker & Local Dev
-docker-compose up              # Start local NATS, Redis, Postgres
+docker-compose up              # Start local NATS and Postgres
 docker-compose down            # Tear down local services
 ```
 
@@ -205,7 +207,7 @@ docker-compose down            # Tear down local services
 2. **Don't implement complex payment hold logic.** Stripe Setup Intents + manual charging is sufficient for MVP.
 3. **Don't over-engineer NATS clustering.** Single node is fine. Architect for multi-node, but don't deploy it until you need it.
 4. **Don't skip audit logging.** Every bid, registration, and payment attempt must be logged with timestamp and user ID (future compliance requirement).
-5. **Test under load early.** Build a load test harness (locust, k6, or ghz) that simulates 1000+ concurrent bids. This is not "nice to have"—it's the core validation.
+5. **Test under load early.** `make loadtest` (`api/cmd/loadtest`) simulates bursts, sustained bidding on several auctions, and WebSocket viewers. Run it after touching the engine. Results in `api/docs/ARCHITECTURE.md`.
 6. **Keep static pages static.** Default to Astro; add a React island only where the page reacts to the user or to live data. Don't turn the landing or catalog into a client-rendered app — that throws away the SEO and fast load Astro is there for.
 7. **Never bake live data into HTML.** Pages are generated at build time, so current price and auction status must be fetched in the browser.
 8. **One design-token source, one origin.** Colors/typography/spacing live in `/web/src/styles/global.css` — never define them elsewhere. Serve all pages from the **same domain** so the JWT in `localStorage` is available everywhere.
@@ -215,7 +217,7 @@ docker-compose down            # Tear down local services
 - **README.md:** Business context, user flow, and full technical vision.
 - **Stripe Docs:** https://stripe.com/docs/payments/setup-intents
 - **gRPC-Web:** https://grpc.io/docs/platforms/web/
-- **NATS JetStream:** https://docs.nats.io/nats-concepts/jetstream
+- **NATS Core:** https://docs.nats.io/nats-concepts/core-nats
 - **Astro islands:** https://docs.astro.build/en/concepts/islands/
 - **React:** https://react.dev
 

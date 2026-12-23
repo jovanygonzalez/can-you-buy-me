@@ -1,6 +1,6 @@
-# Quick Start - AuthService
+# Quick Start
 
-Guía rápida para arrancar el servidor con AuthService (**ya implementado y cableado**).
+Guía rápida para arrancar el servidor y entrar con Google.
 
 ## En Orden
 
@@ -33,18 +33,12 @@ ls pkg/gen/auth/v1/          # Debe tener auth.pb.go y auth_grpc.pb.go
 ls db/sqlc/                  # Debe tener users.sql.go, models.go, db.go
 ```
 
-### 4. AuthService ya está cableado en main.go
-
-No tienes que editar nada. `cmd/server/main.go` ya registra el servicio:
-
-```go
-// Crear queries para base de datos (variable dbConn)
-queries := db.New(dbConn)
-
-// Registrar AuthService
-authHandler := handlers.NewAuthHandler(queries, jwtManager)
-authpb.RegisterAuthServiceServer(grpcServer, authHandler)
+### 4. Configurar
+```bash
+cp .env.example .env
 ```
+
+Llenar `GOOGLE_CLIENT_ID` y `JWT_SECRET`. Cómo obtenerlos: `AUTH_IMPLEMENTATION.md`.
 
 ### 5. Compilar
 ```bash
@@ -70,34 +64,19 @@ make run
 # INFO HTTP/gRPC-Web server listening port=8070
 ```
 
-### 7. Probar Register
+### 7. Probar
+
+Ver una subasta no requiere sesión:
 ```bash
-grpcurl -plaintext \
-  -d '{
-    "email": "test@example.com",
-    "name": "Test User",
-    "password": "password123"
-  }' \
-  localhost:50051 auth.v1.AuthService/Register
+grpcurl -plaintext -d '{"auction_id": 1}' \
+  localhost:50051 auction.v1.AuctionService/GetAuction
 ```
 
-Respuesta esperada:
-```json
-{
-  "userId": 1,
-  "email": "test@example.com",
-  "message": "User registered successfully"
-}
-```
-
-### 8. Probar Login
+Entrar, con un `id_token` de Google:
 ```bash
 grpcurl -plaintext \
-  -d '{
-    "email": "test@example.com",
-    "password": "password123"
-  }' \
-  localhost:50051 auth.v1.AuthService/Login
+  -d '{"provider": "google", "id_token": "<id_token de Google>"}' \
+  localhost:50051 auth.v1.AuthService/LoginWithProvider
 ```
 
 Respuesta esperada:
@@ -105,7 +84,8 @@ Respuesta esperada:
 {
   "jwtToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "userId": 1,
-  "email": "test@example.com"
+  "email": "test@example.com",
+  "isNewUser": true
 }
 ```
 
@@ -118,24 +98,22 @@ make sqlc
 ls db/sqlc/db.go
 ```
 
-### "auth.v1.AuthService/Register: code = Unavailable"
-El servidor no compiló o no arrancó. Verifica que el registro sigue presente:
-```bash
-grep -n "RegisterAuthServiceServer" cmd/server/main.go
-```
+### "code = Unavailable"
+El servidor no compiló o no arrancó. Revisa la salida de `make run`.
 
-### "user with this email already exists"
-Normal - ya registraste ese usuario. Usa otro email:
-```bash
-grpcurl -plaintext -d '{
-  "email": "test2@example.com",
-  "name": "User 2",
-  "password": "password123"
-}' localhost:50051 auth.v1.AuthService/Register
-```
+### `provider "google" is not supported`
+Falta `GOOGLE_CLIENT_ID` en `.env`. Agrégalo y reinicia el servidor.
 
-### "password must be at least 6 characters"
-Password muy corto. Usa al menos 6 caracteres.
+### "invalid id_token"
+Venció (dura una hora) o se emitió para otro Client ID. Debe ser el mismo en `api/.env` y `web/.env`.
+
+### `relation "user_identities" does not exist`
+La base se creó antes de cambiar a OAuth. Recréala; **borra los datos que tenga**:
+```bash
+make db-reset
+make db-up
+make db-seed
+```
 
 ### Error compilando
 ```bash
@@ -154,14 +132,12 @@ make build
 ✅ `cmd/server/main.go` tiene `RegisterAuthServiceServer`
 ✅ Servidor compila sin errores
 ✅ Servidor conecta a PostgreSQL
-✅ Register funciona
-✅ Login funciona
+✅ `GetAuction` responde
+✅ `LoginWithProvider` devuelve un JWT
 
 ## Próximos Pasos
 
-1. **AuctionService** - Implementar GetAuction, ListAuctions
-2. **PlaceBid** - Integrar con NATS JetStream
-3. **Validación de Pujas** - Comparar contra highest_bid
-4. **WebSocket** - Broadcast de pujas en tiempo real
+1. **Frontend** - Conectar `/drops/[id]` a `AuctionService` y a NATS
+2. **Tarjeta obligatoria** - Marcar `has_active_payment_method` desde el webhook de Stripe y exigirla en `PlaceBid`
 
 Ver `AUTH_IMPLEMENTATION.md` para detalles.

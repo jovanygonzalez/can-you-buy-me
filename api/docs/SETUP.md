@@ -108,9 +108,8 @@ make docker-up
 docker ps
 ```
 
-Debería mostrar 3 contenedores:
+Debería mostrar 2 contenedores:
 - `auction_postgres` (puerto 5435)
-- `auction_redis` (puerto 6379)
 - `auction_nats` (puerto 4222)
 
 ## Paso 7: Crear el Schema de Base de Datos
@@ -119,7 +118,7 @@ Debería mostrar 3 contenedores:
 make db-up
 
 # O manualmente:
-# docker exec -it auction_postgres psql -U root -d auction_db -f db/migrations/00001_initial_schema.sql
+# goose -dir db/migrations postgres "$DB_URL" up
 ```
 
 Verificar:
@@ -263,9 +262,31 @@ docker logs auction_postgres  # Ver logs
 Una vez que el servidor está corriendo:
 
 1. **Conectar a PostgreSQL:** Ver `internal/handlers/` para ejemplos
-2. **Implementar AuthService:** Registro y Login
+2. **Entrar con Google:** Ver `AUTH_IMPLEMENTATION.md`
 3. **Implementar AuctionService:** Listar y obtener subastas
-4. **PlaceBid:** Publicar a NATS JetStream
+4. **Pujas:** Ver "Motor de pujas" en `ARCHITECTURE.md`
 5. **Frontend web (Astro + React):** Conectarse al servidor gRPC-Web
 
 Ver `SERVER_README.md` para más detalles.
+
+## Pruebas del motor de pujas
+
+```bash
+make test               # unitarias
+make test-integration   # contra Postgres real, en la base auction_test
+```
+
+### Prueba de carga
+
+Usa `auction_test`, nunca `auction_db`. El servidor debe apuntar a esa misma base:
+
+```bash
+make test-db
+DB_NAME=auction_test go run ./cmd/server          # terminal 1
+
+make loadtest ARGS="-scenario burst"                                      # terminal 2
+make loadtest ARGS="-scenario steady -rate 200 -duration 60s"
+make loadtest ARGS="-scenario steady -auctions 4 -viewers 2000 -duration 15s"
+```
+
+Al final compara lo que respondió el servidor con lo guardado y falla si algo no cuadra.

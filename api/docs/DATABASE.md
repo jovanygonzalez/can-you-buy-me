@@ -127,7 +127,7 @@ func (q *Queries) ListAuctions(ctx context.Context, arg ListAuctionsParams) ([]A
 #### INSERT
 ```sql
 -- name: CreateUser :one
-INSERT INTO users (email, name, password_hash, created_at, updated_at)
+INSERT INTO users (email, name, avatar_url, created_at, updated_at)
 VALUES ($1, $2, $3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 RETURNING *;
 ```
@@ -135,9 +135,9 @@ RETURNING *;
 Genera (struct `CreateUserParams`, resultado **por valor**):
 ```go
 type CreateUserParams struct {
-    Email        string
-    Name         string
-    PasswordHash string
+    Email     string
+    Name      string
+    AvatarUrl pgtype.Text
 }
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) { ... }
 ```

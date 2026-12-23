@@ -34,51 +34,58 @@
             │ AuctionService   ✓  │
             └─────────┬───────────┘
                       │
-         ┌────────────┼────────────┐
-         │            │            │
-         ▼            ▼            ▼
-    ┌────────┐  ┌────────┐  ┌──────────┐
-    │  DB    │  │ Redis  │  │   NATS   │
-    │ Postgres│  │ Cache  │  │ JetStream│
-    │ :5435  │  │ :6379  │  │  :4222   │
-    └────────┘  └────────┘  └──────────┘
+         ┌────────────┴────────────┐
+         │                         │
+         ▼                         ▼
+    ┌──────────┐             ┌───────────┐
+    │ Postgres │             │ NATS Core │
+    │ (decide) │             │  (avisa)  │
+    │  :5435   │             │   :4222   │
+    └──────────┘             └───────────┘
 ```
 
-## Flujo de una Puja (MVP)
+## Motor de pujas
+
+**Regla:** una puja en los últimos 2 minutos regresa el reloj a 2:00. La subasta cierra cuando pasan 2 minutos sin pujas.
 
 ```
-1. Usuario hace una puja
-   Pantalla de pujas (React)
-   │
-   └─→ gRPC-Web: PlaceBid(auction_id=1, bid_amount=100)
-       │
-       ▼
-   Server Go
-   │
-   ├─→ Validar puja contra base de datos
-   │   └─→ PostgreSQL: SELECT current_highest_bid FROM auctions WHERE id=1
-   │
-   ├─→ Publicar en NATS JetStream
-   │   └─→ Publish("auctions.1.bids", {user_id, bid_amount, timestamp})
-   │
-   ├─→ Guardar en PostgreSQL (auditoría)
-   │   └─→ INSERT INTO bids (auction_id, user_id, bid_amount, ...)
-   │
-   └─→ Retornar PlaceBidResponse(success=true)
-       │
-       ▼
-   Navegadores (todos los conectados)
-   │
-   └─→ WebSocket listener a NATS
-       └─→ Reciben evento: {user_id, bid_amount, timestamp}
-           └─→ Actualizan UI con el precio más alto
-
-2. Admin cierra subasta manualmente (POST /admin/close-auction)
-   │
-   ├─→ UPDATE auctions SET status='closed' WHERE id=1
-   ├─→ Publish("auctions.1.closed", {winner_id, final_price})
-   └─→ La pantalla de pujas cierra el formulario de pujas
+PlaceBid (gRPC-Web)
+  │
+  ├─ Fila por subasta en Go: una conexión por subasta como máximo.
+  │  Rechaza sin tocar la base los montos ya superados.
+  │
+  ├─ Transacción en Postgres
+  │    1. Bloquea la fila de la subasta (FOR UPDATE)
+  │    2. Lee la hora DESPUÉS del bloqueo (clock_timestamp)
+  │    3. Valida que siga abierta y que alcance el mínimo
+  │    4. Guarda la puja, el nuevo precio, closes_at y version
+  │
+  └─ Después del commit: publica auction.<id>.state en NATS
 ```
+
+- **Postgres es la única autoridad.** El precio en memoria solo sirve para rechazar.
+- **Mínimo:** `base_price` para la primera puja; después, precio actual + `min_raise`.
+- **Reintentos:** repetir la puja con la que ya vas ganando responde éxito sin duplicarla.
+- **Cierre** (`internal/auction/closer.go`): revisa cada segundo, declara al ganador y lo registra en `audit_log`. Pasada `closes_at` ninguna puja entra, aunque el cierre tarde en correr.
+- **Caídas:** al arrancar, o tras 10 s sin alcanzar la base, lo que estaba por cerrar recibe 2 minutos completos.
+- **Varios países:** cada subasta tiene su fila, su moneda y su `country_code`. Una muy peleada no frena a las demás.
+
+**Límite conocido:** está pensado para una instancia de Go. Con varias, las pujas siguen siendo correctas, pero cada arranque puede dar 2 minutos extra a una subasta por cerrar.
+
+### Resultados de carga
+
+Medidos el 2026-12-23 en una laptop (Ryzen 7 7435HS, Windows, Docker Desktop), con el generador de carga en la misma máquina:
+
+| Escenario | p50 | p95 | Máx. |
+|---|---|---|---|
+| 1,000 pujas iguales a la vez | 56 ms | 72 ms | 76 ms |
+| 200 intentos/s en una subasta, 60 s | 5.8 ms | 8.5 ms | 69 ms |
+| 200 intentos/s en cada una de 4 subastas, 20 s | 4.9 ms | 7.9 ms | 14 ms |
+| Lo anterior con 2,000 espectadores, 15 s | 9 ms | 21 ms | 88 ms |
+
+En el último, desde que alguien puja hasta que lo ve un espectador: p50 78 ms, p95 134 ms. Sin errores ni inconsistencias. Cerca de la mitad de los intentos se rechazó porque otra persona ya había ofrecido ese monto; así que una subasta aceptó unas 100 pujas por segundo.
+
+Falta medir en AWS, sobre todo con decenas de miles de espectadores. Cómo repetirlo: `SETUP.md`.
 
 ## Componentes Principales
 
@@ -117,15 +124,15 @@ Implementado en: `internal/handlers/health.go`
 #### AuthService ✓ (implementado)
 ```protobuf
 service AuthService {
-  rpc Register(RegisterRequest) returns (RegisterResponse);
-  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc LoginWithProvider(LoginWithProviderRequest) returns (LoginResponse);
 }
 ```
 
 Implementado en: `internal/handlers/auth.go`
-- Bcrypt hashing (`golang.org/x/crypto/bcrypt`)
+- Solo proveedores OAuth, sin contraseñas. Google implementado; Apple pendiente
+- Valida el `id_token` (`internal/auth/verifier.go`) y busca, vincula o crea al usuario
 - JWT HS256, 24h, issuer `auction-api` (`internal/security/jwt.go`)
-- Persistencia vía sqlc + pgx/v5
+- Detalle en `AUTH_IMPLEMENTATION.md`
 
 #### PaymentService ✓ (implementado)
 ```protobuf
@@ -147,7 +154,7 @@ Implementado en: `internal/handlers/payment.go`
 
 #### Middleware de autenticación ✓
 `internal/middleware/auth.go` — `UnaryServerInterceptor` que valida el JWT
-en todos los RPC salvo los públicos (Register, Login, Health Ping/Check) e
+en todos los RPC salvo los públicos (LoginWithProvider, GetAuction, ListAuctions, Health Ping/Check) e
 inyecta `user_id`/`email` en el `context`.
 
 #### AuctionService ✓ (implementado)
@@ -160,15 +167,9 @@ service AuctionService {
 ```
 
 Implementado en: `internal/handlers/auction.go`
-- **PlaceBid**: valida monto, confirma subasta abierta (`GetAuctionForBidding`),
-  y hace **compare-and-swap sobre el KV de NATS** (`auction.<id>.highest`) — solo
-  una puja gana cada nivel de precio, aún con N instancias de Go. Al ganar,
-  publica en `auction.<id>.bids`.
-- **GetAuction**: snapshot para quien entra tarde (catálogo de Postgres + precio
-  en vivo superpuesto desde el KV).
-- **ListAuctions**: catálogo desde Postgres (futuro: cache en Redis).
-- La persistencia de pujas en Postgres es **asíncrona** vía el audit consumer
-  (ver NATS JetStream), no en el camino caliente de la puja.
+- **PlaceBid**: traduce entre gRPC y `internal/auction` (ver "Motor de pujas").
+- **GetAuction** y **ListAuctions**: estado desde Postgres, públicos. Incluyen
+  `closes_at`, la hora del servidor y `version`.
 
 ## Integración con Servicios Externos
 
@@ -180,30 +181,13 @@ queries := db.New(dbConn)       // queries type-safe generadas por sqlc (pgx/v5)
 ```
 Driver: `github.com/jackc/pgx/v5` (NO `lib/pq`). Queries generadas por sqlc en `db/sqlc/`.
 
-### Redis
-```go
-// TODO: Implementar cliente de Redis para cachear catálogo
-// redisClient := redis.NewClient(&redis.Options{Addr: "localhost:6379"})
-```
-
-### NATS JetStream ✓ (implementado — motor de pujas)
-```go
-// internal/messaging/nats.go (paquete moderno nats.go/jetstream)
-natsClient, _ := messaging.New(NATS_URL)
-natsClient.EnsureStream(ctx)  // AUCTION_BIDS: File, LimitsPolicy, DiscardOld, MaxAge 48h, dedup
-natsClient.EnsureKV(ctx)      // bucket auction_state (Memory) — precio máximo (CAS)
-natsClient.PublishBid(ctx, auctionID, data, msgID)  // → auction.<id>.bids
-```
-- **Stream `AUCTION_BIDS`** (disco): subjects `auction.*.bids` + `auction.*.control`;
-  libro de auditoría inmutable.
-- **KV `auction_state`** (memoria): autoridad del precio máximo vía compare-and-swap.
-- **Audit consumer** (`internal/messaging/audit_consumer.go`): Pull Consumer durable
-  `audit-postgres` que drena las pujas a Postgres con `stream_seq` (orden cronológico
-  autoritativo), idempotente por `stream_seq UNIQUE`.
-- **Clientes (navegadores)**: se conectan por **NATS Core sobre WebSocket** (`:8443`,
-  ver `api/containers/nats-server.conf`), NO crean consumers JetStream — fan-out
-  ultraligero a miles de clientes. (Cliente NATS en React = siguiente fase.)
-- **Seguridad prod (pendiente)**: TLS + auth de subjects (clientes solo suscriben).
+### NATS Core ✓ (implementado — avisos en vivo)
+- Solo transmite: si se cae, las pujas siguen y la conexión se reintenta sola.
+- Tema `auction.<id>.state` con el estado completo (`StateEvent` en
+  `internal/messaging/nats.go`). Se repite cada 5 s para recuperar avisos perdidos.
+- Los navegadores se conectan por WebSocket (`:8443`) sin credenciales y solo
+  pueden suscribirse. El backend usa el usuario `backend`.
+- **Pendiente para producción**: TLS y otra contraseña.
 
 ### Stripe ✓ (implementado — Setup Intents)
 ```go
@@ -220,16 +204,23 @@ cmd/server/
   └── main.go                    # Entry point + setup
 
 internal/
+  ├── auth/
+  │   └── verifier.go            # Valida el id_token de cada proveedor OAuth
   ├── grpc/
   │   └── server.go              # gRPC server factory + gRPC-Web (sin Envoy)
   ├── handlers/
   │   ├── health.go              # HealthService ✓
-  │   ├── auth.go                # AuthService ✓ (Register/Login)
+  │   ├── auth.go                # AuthService ✓ (LoginWithProvider)
   │   ├── payment.go             # PaymentService ✓ (InitializeStripePayment)
-  │   └── auction.go             # AuctionService ✓ (PlaceBid CAS + GetAuction)
+  │   ├── auction.go             # AuctionService ✓ (traduce a internal/auction)
+  │   └── admin.go               # /admin/* ✓ (abrir, extender, cerrar)
+  ├── auction/
+  │   ├── rules.go               # Mínimos, reloj de 2 minutos, dinero en centavos
+  │   ├── gate.go                # Fila por subasta
+  │   ├── service.go             # Transacciones del motor
+  │   └── closer.go              # Cierre automático y protección ante caídas
   ├── messaging/
-  │   ├── nats.go                # Cliente NATS, stream AUCTION_BIDS, KV, PublishBid
-  │   └── audit_consumer.go      # Pull Consumer durable → Postgres (async)
+  │   └── nats.go                # Avisos por NATS Core
   ├── middleware/
   │   └── auth.go                # Interceptor JWT (rutas públicas + context)
   ├── security/
@@ -270,7 +261,7 @@ api/
   └── containers/
       ├── Dockerfile             # PostgreSQL
       ├── docker-compose.yml     # Todos los servicios
-      └── nats-server.conf       # NATS: WebSocket (:8443) + JetStream
+      └── nats-server.conf       # NATS: WebSocket (:8443) y permisos
 ```
 
 ## Stack de Dependencias
@@ -284,13 +275,11 @@ main.go
 ├── github.com/improbable-eng/grpc-web    (gRPC-Web sin Envoy)
 ├── github.com/jackc/pgx/v5 (+pgxpool)    (PostgreSQL driver — NO lib/pq)
 ├── github.com/golang-jwt/jwt/v5          (JWT HS256)
-├── golang.org/x/crypto/bcrypt            (Hash de contraseñas)
+├── google.golang.org/api/idtoken         (Valida el id_token de Google)
 ├── github.com/stripe/stripe-go/v76       (Stripe Customer + SetupIntent + webhook)
-├── github.com/nats-io/nats.go (+jetstream)  (NATS: stream pujas, KV, audit consumer)
+├── github.com/nats-io/nats.go            (NATS Core: avisos en vivo)
 └── (generado) db/sqlc                    (sqlc) + pkg/gen (protoc)
 
-(En go.mod, aún SIN usar en código — wiring pendiente)
-└── github.com/redis/go-redis/v9          (Redis — catálogo, TODO)
 ```
 
 ## Graceful Shutdown
@@ -300,7 +289,7 @@ SIGINT/SIGTERM
     │
     ├─→ Parar HTTP server (timeout 10s)
     ├─→ Parar gRPC server (cerrar conexiones)
-    └─→ Cerrar recursos (DB, Redis, NATS)
+    └─→ Cerrar recursos (DB, NATS)
 ```
 
 ## Monitoreo & Debugging
@@ -327,10 +316,8 @@ INFO Health check successful
 
 ## Escalabilidad (Post-MVP)
 
-1. **Load Balancer:** Múltiples instancias de Go server
-2. **Message Queue:** NATS clustering (3+ nodos)
+1. **Load Balancer:** Múltiples instancias de Go (antes, dejar un solo cierre activo)
+2. **JetStream:** Si varios servicios necesitan consumir las pujas
 3. **Database:** PostgreSQL replication
-4. **Cache:** Redis cluster
+4. **Redis:** Si leer el catálogo carga demasiado a Postgres
 5. **Observabilidad:** OpenTelemetry, Prometheus, Jaeger
-
-Arquitectura lista para Event Sourcing + CQRS en futuro.

@@ -15,6 +15,7 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	db "github.com/can-you-buy-me/db/sqlc"
+	"github.com/can-you-buy-me/internal/auction"
 	"github.com/can-you-buy-me/internal/auth"
 	"github.com/can-you-buy-me/internal/database"
 	grpcpkg "github.com/can-you-buy-me/internal/grpc"
@@ -111,44 +112,27 @@ func main() {
 	// Crear queries para base de datos (generado por sqlc)
 	queries := db.New(dbConn)
 
-	// Conectar a NATS JetStream. Es el NÚCLEO del producto (bus de pujas en
-	// tiempo real + libro de auditoría): si no conecta, no hay negocio → fail-fast
-	// (a diferencia de Stripe, que degrada).
+	// NATS solo lleva los avisos en vivo; si se cae, las pujas siguen y la
+	// conexión se reintenta sola.
 	natsURL := getEnvOrDefault("NATS_URL", "nats://localhost:4222")
 	natsClient, err := messaging.New(natsURL)
 	if err != nil {
-		slog.Error("Failed to connect to NATS", "error", err, "url", natsURL)
+		slog.Error("Invalid NATS configuration", "error", err)
 		os.Exit(1)
 	}
 	defer natsClient.Close()
 
-	bootstrapCtx, bootstrapCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	if err := natsClient.EnsureStream(bootstrapCtx); err != nil {
-		bootstrapCancel()
-		slog.Error("Failed to ensure NATS stream", "error", err)
+	// Motor de pujas. La primera revisión va antes de recibir tráfico: si el
+	// servidor estuvo caído, da 2 minutos a lo que estaba por cerrar.
+	auctionService := auction.NewService(dbConn.Pool, natsClient)
+	closer := auction.NewCloser(auctionService)
+	closerCtx, stopCloser := context.WithCancel(context.Background())
+	defer stopCloser()
+	if err := closer.Tick(closerCtx); err != nil {
+		slog.Error("Failed to check auctions at startup (run make db-up?)", "error", err)
 		os.Exit(1)
 	}
-	if err := natsClient.EnsureKV(bootstrapCtx); err != nil {
-		bootstrapCancel()
-		slog.Error("Failed to ensure NATS KV bucket", "error", err)
-		os.Exit(1)
-	}
-	bootstrapCancel()
-	slog.Info("NATS JetStream ready",
-		"url", natsURL,
-		"stream", messaging.StreamName,
-		"kv", messaging.KVBucket,
-	)
-
-	// Arrancar el audit consumer: drena las pujas del stream a Postgres de forma
-	// asíncrona (fuera del camino caliente de la puja).
-	auditCC, err := natsClient.StartAuditConsumer(context.Background(), queries)
-	if err != nil {
-		slog.Error("Failed to start bid audit consumer", "error", err)
-		os.Exit(1)
-	}
-	defer auditCC.Stop()
-	slog.Info("Bid audit consumer started", "durable", "audit-postgres")
+	go closer.Run(closerCtx)
 
 	// Registrar servicios gRPC
 	healthHandler := handlers.NewHealthHandler()
@@ -177,8 +161,8 @@ func main() {
 		slog.Warn("Payment service disabled (Stripe not configured)")
 	}
 
-	// Registrar AuctionService (motor de pujas en tiempo real)
-	auctionHandler := handlers.NewAuctionHandler(queries, natsClient)
+	// Registrar AuctionService
+	auctionHandler := handlers.NewAuctionHandler(queries, auctionService)
 	auctionpb.RegisterAuctionServiceServer(grpcServer, auctionHandler)
 	slog.Info("Auction service registered")
 
@@ -213,6 +197,14 @@ func main() {
 	} else {
 		httpMux.HandleFunc("/webhooks/stripe", webhookHandler.Handle)
 		slog.Info("Stripe webhook endpoint registered", "path", "/webhooks/stripe")
+	}
+
+	// Operación manual de subastas (solo si hay token)
+	if adminToken := os.Getenv("ADMIN_TOKEN"); adminToken != "" {
+		handlers.NewAdminHandler(auctionService, adminToken).Register(httpMux)
+		slog.Info("Admin endpoints registered", "path", "/admin/*")
+	} else {
+		slog.Warn("ADMIN_TOKEN not set — admin endpoints disabled")
 	}
 
 	// Ruta para gRPC-Web (catch-all, debe ir al final)
