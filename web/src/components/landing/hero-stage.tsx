@@ -8,7 +8,7 @@ import {
   type Campo,
 } from "@/lib/blob-shapes";
 import type { HeroPiece } from "@/lib/landing-pieces";
-import { useCurrentAuction } from "@/lib/mock/current-auction";
+import { useCurrentAuction } from "@/lib/use-current-auction";
 import { SPRITE_SIZES, frameTransform } from "@/lib/sprite";
 import { cn } from "@/lib/utils";
 

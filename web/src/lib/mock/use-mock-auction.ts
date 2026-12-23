@@ -1,37 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { FINAL_WINDOW_SECONDS, type LiveAuction } from "@/lib/live-auction";
 import type { Country } from "@/lib/market";
 import {
   RIVAL_DELAY_MS,
   SETUPS,
   initialBids,
   secondsLeftIn,
-  type Bid,
   type Moment,
 } from "@/lib/mock/live";
-
-/** Una puja dentro de esta ventana regresa el reloj a este valor. */
-export const FINAL_WINDOW_SECONDS = 120;
+import { useTimers } from "@/lib/use-timers";
 
 const PULSE_MS = 750;
 const EXTENDED_NOTICE_MS = 4500;
 
-export interface LiveAuction {
-  /** De la más reciente a la más antigua; la primera va ganando. */
-  bids: Bid[];
-  secondsLeft: number;
-  /** Acaba de agregarse tiempo por una puja de último momento. */
-  extended: boolean;
-  /** Acaba de entrar una puja. */
-  pulsing: boolean;
-  /** Puja por un monto total; se ignora si no alcanza el mínimo. */
-  placeBid: (amount: number) => void;
-}
-
 /**
- * Subasta simulada en el navegador, sin backend. Cuando existan
- * AuctionService.PlaceBid y la suscripción a NATS, un hook que devuelva el
- * mismo LiveAuction la reemplaza sin tocar los componentes.
+ * Subasta simulada, sin backend: sirve para revisar el card en cada momento con
+ * `?momento=`, solo en desarrollo. La real es lib/use-live-auction.ts.
  */
 export function useMockAuction(
   country: Country,
@@ -48,13 +33,7 @@ export function useMockAuction(
   // Copia al día para validar una puja sin esperar al siguiente render.
   const latestBids = useRef(bids);
   const closesAt = useRef<number | null>(null);
-  const timers = useRef<Record<string, number>>({});
-
-  // Un temporizador por nombre: volver a programarlo cancela el anterior.
-  const schedule = useCallback((name: string, ms: number, run: () => void) => {
-    window.clearTimeout(timers.current[name]);
-    timers.current[name] = window.setTimeout(run, ms);
-  }, []);
+  const schedule = useTimers();
 
   useEffect(() => {
     closesAt.current = Date.now() + secondsLeftIn(country, moment) * 1000;
@@ -62,11 +41,7 @@ export function useMockAuction(
       const ms = (closesAt.current ?? 0) - Date.now();
       setSecondsLeft(Math.max(0, Math.ceil(ms / 1000)));
     }, 200);
-    const pending = timers.current;
-    return () => {
-      window.clearInterval(tick);
-      Object.values(pending).forEach((id) => window.clearTimeout(id));
-    };
+    return () => window.clearInterval(tick);
   }, [country, moment]);
 
   /** Registra una puja; devuelve false si ya cerró o el monto no alcanza. */
@@ -105,5 +80,23 @@ export function useMockAuction(
     [accept, minRaise, rival, schedule],
   );
 
-  return { bids, secondsLeft, extended, pulsing, placeBid };
+  const leader = bids[0].bidder ?? "me";
+  const hasBid = bids.some((bid) => bid.bidder === null);
+  return {
+    status: secondsLeft > 0 ? "open" : "closed",
+    price: bids[0].amount,
+    leader,
+    standing: leader === "me" ? "winning" : hasBid ? "outbid" : "neutral",
+    minRaise,
+    opensAt: null,
+    closesAt: new Date(closesAt.current ?? Date.now() + secondsLeft * 1000),
+    secondsLeft,
+    extended,
+    pulsing,
+    connection: "live",
+    sending: false,
+    rejection: null,
+    bids,
+    placeBid,
+  };
 }

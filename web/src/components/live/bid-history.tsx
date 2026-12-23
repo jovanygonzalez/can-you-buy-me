@@ -5,7 +5,7 @@ import { BidRow } from "@/components/live/bid-row";
 import { useMarket } from "@/components/market-context";
 import { Button } from "@/components/ui/button";
 import { formatTimeAgo } from "@/lib/format";
-import type { Bid } from "@/lib/mock/live";
+import type { Bid } from "@/lib/live-auction";
 
 const VISIBLE_BIDS = 3;
 /** Con menos gente el número desanima en vez de animar. */

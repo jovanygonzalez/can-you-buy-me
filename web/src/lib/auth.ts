@@ -18,6 +18,7 @@ const PROVIDER_KEY = "cybm_provider";
 export const MOCK_TOKEN = "mock";
 
 interface Claims {
+  user_id?: number;
   email?: string;
   /** Vencimiento, en segundos. */
   exp?: number;
@@ -72,6 +73,12 @@ export function getProvider(): Provider {
   return window.localStorage.getItem(PROVIDER_KEY) === "apple"
     ? "apple"
     : "google";
+}
+
+/** Id de la cuenta, que también es su número de postor; null igual que el correo. */
+export function getUserId(): number | null {
+  const token = getToken();
+  return (token && readClaims(token)?.user_id) || null;
 }
 
 /** Correo de la cuenta; null sin sesión o con la simulada. */

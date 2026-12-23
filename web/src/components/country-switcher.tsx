@@ -5,9 +5,9 @@ import { useRef, useState } from "react";
 import { MarketProvider, useMarket } from "@/components/market-context";
 import { Sheet } from "@/components/sheet";
 import { buttonVariants } from "@/components/ui/button";
-import { formatClock, formatWeekdayTime } from "@/lib/format";
+import { formatClosing, formatWeekdayTime } from "@/lib/format";
 import { marketPath, markets, type Country } from "@/lib/market";
-import { useCurrentAuction } from "@/lib/mock/current-auction";
+import { useCurrentAuction } from "@/lib/use-current-auction";
 import { cn } from "@/lib/utils";
 
 export interface CountryOption {
@@ -111,7 +111,8 @@ function CountryLink({ country, piece, photo }: CountryOption) {
   const { country: pageCountry, market, t } = useMarket();
   const auction = useCurrentAuction(country, pageCountry);
   const current = country === pageCountry;
-  const open = auction.status === "live" || auction.status === "upcoming";
+  // Si no se pudo leer, no se sabe: se muestra la pieza sin decir su hora.
+  const over = auction.status === "none" || auction.status === "closed";
 
   return (
     <a
@@ -122,7 +123,7 @@ function CountryLink({ country, piece, photo }: CountryOption) {
         current && "bg-cybm-mist",
       )}
     >
-      {open && (
+      {!over && (
         <span
           className={cn(
             "size-16 shrink-0 rounded-cybm p-1.5",
@@ -136,13 +137,19 @@ function CountryLink({ country, piece, photo }: CountryOption) {
         <span className="text-lg leading-6 font-semibold">
           {markets[country].name}
         </span>
-        {open && <span>{piece}</span>}
-        <span className="text-cybm-muted">
+        {!over && <span>{piece}</span>}
+        <span className="min-h-[21px] text-cybm-muted">
           {auction.status === "live" &&
-            `${t.status.closesIn} ${formatClock(auction.secondsLeft)}`}
+            formatClosing(
+              auction.closesAt,
+              auction.secondsLeft,
+              t.status,
+              market,
+            )}
           {auction.status === "upcoming" &&
+            auction.opensAt &&
             formatWeekdayTime(auction.opensAt, market)}
-          {!open && t.catalog.noneTitle}
+          {over && t.catalog.noneTitle}
         </span>
       </span>
       {current && (

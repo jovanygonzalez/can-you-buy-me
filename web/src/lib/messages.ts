@@ -22,7 +22,9 @@ const es = {
     upcoming: "Próxima",
     closed: "Cerrada",
     closesIn: "Cierra en",
-    closesToday: (time: string) => `Cierra hoy, ${time}`,
+    closesToday: "Cierra hoy",
+    closesOn: (date: string) => `Cierra ${date}`,
+    opensOn: (date: string) => `Abre ${date}`,
     endedAt: (time: string) => `Terminó a las ${time}`,
   },
   catalog: {
@@ -63,6 +65,7 @@ const es = {
   bid: {
     card: "Pujas",
     spinning: "La pieza en giro",
+    opening: "Precio de salida",
     current: "Puja actual",
     final: "Precio final",
     winning: "Vas ganando",
@@ -72,6 +75,9 @@ const es = {
     wonBy: (bidder: number) => `Ganó Postor ${bidder}`,
     bidder: (bidder: number) => `Postor ${bidder}`,
     you: "Tú",
+    notOpen: "Todavía no se puede pujar",
+    noBids: "Todavía no hay pujas",
+    endedWithoutBids: "Terminó sin pujas",
     afterWin: "Cobraremos a tu tarjeta y te avisaremos del envío",
     afterLoss: "Gracias por participar. No se cobró nada a tu tarjeta",
     extended: "Se agregó tiempo por una nueva puja",
@@ -96,6 +102,30 @@ const es = {
     showAll: (count: number) => `Ver las ${count} pujas`,
     showLess: "Ver menos",
     history: "Pujas, de la más reciente a la primera",
+  },
+  connection: {
+    loading: "Cargando el precio",
+    failed: "No pudimos cargar el precio. Seguimos intentando",
+    lost: "Reconectando. El precio puede haber cambiado",
+    restored: "Conexión de vuelta. Precio al día",
+  },
+  rejected: {
+    outpaced: {
+      title: "Alguien pujó antes que tú",
+      detail: (price: string) => `Tu puja no entró. Ahora va en ${price}.`,
+    },
+    closed: {
+      title: "La subasta no está abierta",
+      detail: () => "Tu puja no entró y no se cobró nada.",
+    },
+    session: {
+      title: "Tu sesión terminó",
+      detail: () => "Tu puja no entró. Puja otra vez para volver a entrar.",
+    },
+    failed: {
+      title: "No pudimos confirmar tu puja",
+      detail: () => "Revisa si vas ganando antes de intentar otra vez.",
+    },
   },
   address: {
     title: "Esta pieza se entrega en México",
@@ -129,7 +159,9 @@ const pt: Messages = {
     upcoming: "Próximo",
     closed: "Encerrado",
     closesIn: "Encerra em",
-    closesToday: (time) => `Encerra hoje, ${time}`,
+    closesToday: "Encerra hoje",
+    closesOn: (date) => `Encerra ${date}`,
+    opensOn: (date) => `Abre ${date}`,
     endedAt: (time) => `Terminou às ${time}`,
   },
   catalog: {
@@ -169,6 +201,7 @@ const pt: Messages = {
   bid: {
     card: "Lances",
     spinning: "A peça girando",
+    opening: "Lance inicial",
     current: "Lance atual",
     final: "Preço final",
     winning: "Você está ganhando",
@@ -178,6 +211,9 @@ const pt: Messages = {
     wonBy: (bidder) => `Participante ${bidder} ganhou`,
     bidder: (bidder) => `Participante ${bidder}`,
     you: "Você",
+    notOpen: "Ainda não é possível dar lances",
+    noBids: "Ainda não há lances",
+    endedWithoutBids: "Terminou sem lances",
     afterWin: "Vamos cobrar no seu cartão e avisar sobre o envio",
     afterLoss: "Obrigado por participar. Nada foi cobrado no seu cartão",
     extended: "O tempo aumentou por causa de um novo lance",
@@ -202,6 +238,30 @@ const pt: Messages = {
     showAll: (count) => `Ver os ${count} lances`,
     showLess: "Ver menos",
     history: "Lances, do mais recente ao primeiro",
+  },
+  connection: {
+    loading: "Carregando o preço",
+    failed: "Não foi possível carregar o preço. Continuamos tentando",
+    lost: "Reconectando. O preço pode ter mudado",
+    restored: "Conexão de volta. Preço atualizado",
+  },
+  rejected: {
+    outpaced: {
+      title: "Alguém deu um lance antes de você",
+      detail: (price) => `Seu lance não entrou. Agora está em ${price}.`,
+    },
+    closed: {
+      title: "O leilão não está aberto",
+      detail: () => "Seu lance não entrou e nada foi cobrado.",
+    },
+    session: {
+      title: "Sua sessão terminou",
+      detail: () => "Seu lance não entrou. Dê o lance de novo para entrar.",
+    },
+    failed: {
+      title: "Não foi possível confirmar seu lance",
+      detail: () => "Veja se você está ganhando antes de tentar de novo.",
+    },
   },
   address: {
     title: "Esta peça é entregue no Brasil",

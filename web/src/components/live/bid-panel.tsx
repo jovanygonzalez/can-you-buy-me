@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { BidCard } from "@/components/live/bid-card";
-import {
-  BidCardFrame,
-  type Phase,
-  type Standing,
-} from "@/components/live/bid-card-frame";
+import { BidCardFrame, type Phase } from "@/components/live/bid-card-frame";
 import {
   CARD_STYLES,
   PLAIN_STYLES,
@@ -13,55 +9,99 @@ import {
   type CardStyle,
   type Palette,
 } from "@/components/live/card-style";
-import { MarketProvider } from "@/components/market-context";
 import { Fireworks } from "@/components/live/fireworks";
+import { MarketProvider, useMarket } from "@/components/market-context";
+import { FINAL_WINDOW_SECONDS, type LiveAuction } from "@/lib/live-auction";
 import type { Country } from "@/lib/market";
-import { DEFAULT_MOMENT, MOMENTS, type Bid } from "@/lib/mock/live";
-import {
-  FINAL_WINDOW_SECONDS,
-  useMockAuction,
-} from "@/lib/mock/use-mock-auction";
+import { DEFAULT_MOMENT, MOMENTS } from "@/lib/mock/live";
+import { useMockAuction } from "@/lib/mock/use-mock-auction";
 import { readParam } from "@/lib/url-param";
+import { useLiveAuction } from "@/lib/use-live-auction";
 
-interface BidPanelProps {
-  country: Country;
-  /** Estilo elegido por el subastador; `?estilo=` lo cambia en el mock. */
+interface CardLook {
   estilo: CardStyle;
   palette: Palette;
   art?: CardArt;
 }
 
-function phaseOf(secondsLeft: number): Phase {
-  if (secondsLeft <= 0) return "closed";
-  return secondsLeft <= FINAL_WINDOW_SECONDS ? "final" : "open";
+interface BidPanelProps extends CardLook {
+  auctionId: number;
+  country: Country;
 }
 
-function standingOf(bids: Bid[]): Standing {
-  if (bids[0].bidder === null) return "winning";
-  return bids.some((bid) => bid.bidder === null) ? "outbid" : "neutral";
+function phaseOf({ status, secondsLeft }: LiveAuction): Phase {
+  if (status !== "open") return status;
+  // En 0:00 sigue abierta hasta que el servidor declare el cierre.
+  return secondsLeft <= FINAL_WINDOW_SECONDS ? "final" : "open";
 }
 
 /**
  * Isla de puja de /drops/[id]. Se monta con client:only porque el precio y el
- * estado solo existen en el navegador.
+ * estado solo existen en el navegador. En desarrollo, `?momento=` muestra una
+ * subasta simulada y `?estilo=` cambia el estilo elegido por el subastador.
  */
 export default function BidPanel({
+  auctionId,
   country,
   estilo,
   palette,
   art,
 }: BidPanelProps) {
-  const [moment] = useState(() =>
-    readParam("momento", MOMENTS, DEFAULT_MOMENT),
-  );
   const [cardStyle] = useState(() =>
     readParam<CardStyle>("estilo", art ? CARD_STYLES : PLAIN_STYLES, estilo),
   );
-  const [celebrating, setCelebrating] = useState(false);
+  const look = { estilo: cardStyle, palette, art };
+  const simulated =
+    import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).has("momento");
 
-  const auction = useMockAuction(country, moment);
-  const phase = phaseOf(auction.secondsLeft);
-  const standing = standingOf(auction.bids);
+  return (
+    <MarketProvider country={country}>
+      {simulated ? (
+        <SimulatedPanel country={country} {...look} />
+      ) : (
+        <LivePanel auctionId={auctionId} {...look} />
+      )}
+    </MarketProvider>
+  );
+}
+
+function SimulatedPanel({ country, ...look }: CardLook & { country: Country }) {
+  const [moment] = useState(() =>
+    readParam("momento", MOMENTS, DEFAULT_MOMENT),
+  );
+  return <AuctionPanel auction={useMockAuction(country, moment)} {...look} />;
+}
+
+function LivePanel({ auctionId, ...look }: CardLook & { auctionId: number }) {
+  const { t } = useMarket();
+  const { auction, failed } = useLiveAuction(auctionId);
+  if (auction) return <AuctionPanel auction={auction} {...look} />;
+  return (
+    <BidCardFrame
+      {...look}
+      phase="upcoming"
+      standing="neutral"
+      pulsing={false}
+      celebrating={false}
+    >
+      <p
+        role="status"
+        className="flex min-h-[320px] items-center justify-center p-6 text-center text-cybm-muted max-[900px]:min-h-28"
+      >
+        {failed ? t.connection.failed : t.connection.loading}
+      </p>
+    </BidCardFrame>
+  );
+}
+
+function AuctionPanel({
+  auction,
+  ...look
+}: CardLook & { auction: LiveAuction }) {
+  const [celebrating, setCelebrating] = useState(false);
+  const phase = phaseOf(auction);
+  const { standing, pulsing } = auction;
 
   // Solo se celebra si el cierre ocurre con la página abierta.
   const previousPhase = useRef(phase);
@@ -72,24 +112,21 @@ export default function BidPanel({
   }, [phase, standing]);
 
   return (
-    <MarketProvider country={country}>
+    <>
       <BidCardFrame
-        estilo={cardStyle}
-        palette={palette}
-        art={art}
+        {...look}
         phase={phase}
         standing={standing}
-        pulsing={auction.pulsing}
+        pulsing={pulsing}
         celebrating={celebrating}
       >
         <BidCard
           auction={auction}
           phase={phase}
-          standing={standing}
-          stackedHeader={cardStyle === "vitrina"}
+          stackedHeader={look.estilo === "vitrina"}
         />
       </BidCardFrame>
       {celebrating && <Fireworks onDone={() => setCelebrating(false)} />}
-    </MarketProvider>
+    </>
   );
 }

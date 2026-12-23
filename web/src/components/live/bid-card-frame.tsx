@@ -6,11 +6,11 @@ import type {
   CardStyle,
   Palette,
 } from "@/components/live/card-style";
+import type { Standing } from "@/lib/live-auction";
 
 import "./bid-card.css";
 
-export type Phase = "open" | "final" | "closed";
-export type Standing = "neutral" | "winning" | "outbid";
+export type Phase = "upcoming" | "open" | "final" | "closed";
 
 interface BidCardFrameProps {
   estilo: CardStyle;

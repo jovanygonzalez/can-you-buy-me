@@ -120,7 +120,7 @@ const notes = [
 		</main>
 
 		<!-- Precio y estado solo existen en el navegador: nada de eso va en el HTML. -->
-		<BidPanel client:only="react" country={country} estilo={card.style} palette={card.palette} art={art}>
+		<BidPanel client:only="react" auctionId={piece.id} country={country} estilo={card.style} palette={card.palette} art={art}>
 			<div
 				slot="fallback"
 				class="h-[560px] w-96 shrink-0 rounded-cybm-card border border-cybm-border shadow-cybm-card max-[900px]:hidden"

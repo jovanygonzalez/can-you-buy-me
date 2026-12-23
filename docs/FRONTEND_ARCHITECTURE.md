@@ -12,17 +12,17 @@ Every screen is an Astro page; what varies is how much React it contains.
 
 | Screen | Route | Astro | React | Phase | Status |
 |---|---|---|---|---|---|
-| Landing | `/` | Almost everything | Auction bar, rotating pieces | 1 | Mock (no backend) |
+| Landing | `/` | Almost everything | Auction bar, rotating pieces | 1 | Auction bar is live; "Avísame" and sold lots are a mock |
 | Login | `/login` | Layout | Google and Apple buttons | 1 | Mock (no backend) |
 | Choose alias | `/login/alias` | Layout | Alias form, bid history preview | 1 | Mock (no backend) |
 | Account + card | `/account` | Layout, title | Current purchase, card, delivery address, alias, sign out | 1 | Mock (no Stripe, no backend) |
 | My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Mock (no backend) |
 | Terms / privacy | `/terminos`, `/privacidad` | Everything | — | Before public launch | Pending |
-| Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Mock (no backend) |
-| Drop detail + live bidding | `/drops/[id]` | Photos, story, spec sheet, link preview | Bid card, turntable | 2 | Mock at `/drops/7` (no backend) |
+| Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Current auction is live; past lots are a mock |
+| Drop detail + live bidding | `/drops/[id]` | Photos, story, spec sheet, link preview | Bid card, turntable | 2 | Price, clock and bids are live; bid history pending |
 | Closed lot | `/drops/[id]` | Photos, story, spec sheet, final price | Bid history, link to the current auction | 2 | Mock at `/drops/1` to `/drops/6` (no backend) |
-| Brazil catalog | `/br/drops` (`/br` redirects here) | Layout, title | Current auction | 2 | Mock (no backend) |
-| Brazil drop | `/br/drops/[id]` | Photo, spec sheet, link preview | Bid card, address form | 2 | Mock at `/br/drops/8` (no backend) |
+| Brazil catalog | `/br/drops` (`/br` redirects here) | Layout, title | Current auction | 2 | Live |
+| Brazil drop | `/br/drops/[id]` | Photo, spec sheet, link preview | Bid card, address form | 2 | Price, clock and bids are live; address is a mock |
 | How it works / FAQ | `/como-funciona` | Everything | — | Optional | Done; 5 answers pending |
 
 `/health` also exists as a technical page to check the backend connection.
@@ -89,7 +89,12 @@ can-you-buy-me/
         │   ├── grpc/             # gen/, transport, interceptors, clients
         │   ├── mock/             # Simulated auction, results of closed lots and purchases (remove when the backend is wired)
         │   ├── stripe.ts         # Phase 1, to be created
-        │   └── nats.ts           # Phase 2, to be created
+        │   ├── nats.ts           # NATS subscription
+        │   ├── live-auction.ts   # LiveAuction: what the bid card shows
+        │   ├── auction-feed.ts   # GetAuction + NATS, shared by all islands of a page
+        │   ├── use-live-auction.ts     # Bid card: feed + PlaceBid
+        │   ├── use-current-auction.ts  # Landing, catalog and country switcher
+        │   └── current-auction-ids.ts  # Which auction each country has now
         └── styles/global.css     # Tailwind theme + design tokens (single source)
 ```
 
@@ -117,7 +122,7 @@ can-you-buy-me/
 | Backend | `cd api && make run` | `http://localhost:8070` |
 | Frontend | `cd web && npm run dev` | `http://localhost:4321` |
 
-The backend URL is configured with `PUBLIC_GRPC_BASE_URL` (see `web/.env.example`).
+The backend and NATS URLs are configured with `PUBLIC_GRPC_BASE_URL` and `PUBLIC_NATS_WS_URL` (see `web/.env.example`).
 
 ---
 
@@ -127,7 +132,7 @@ The backend URL is configured with `PUBLIC_GRPC_BASE_URL` (see `web/.env.example
 cd web && npm run proto:gen    # proto/ → web/src/lib/grpc/gen
 ```
 
-- Clients live in `lib/grpc/clients.ts`, one line per service, all sharing the transport and JWT interceptor. `healthClient` and `authClient` exist; `paymentClient` and `auctionClient` are pending.
+- Clients live in `lib/grpc/clients.ts`, one line per service, all sharing the transport and JWT interceptor. `healthClient`, `authClient` and `auctionClient` exist; `paymentClient` and `accountClient` are pending.
 - Always use `createGrpcWebTransport`. See `GRPC_WEB_COMPATIBILITY.md`.
 - Never edit generated files.
 
@@ -151,20 +156,20 @@ The token is readable from JS by design, so an XSS hole would expose it. Keep th
 
 ## 7. Live bidding on `/drops/[id]` (Phase 2)
 
-### Current state: mock
+### Current state
 
-`/drops/7` and `/br/drops/8` simulate everything in the browser: no gRPC, NATS, or Stripe. `lib/mock/use-mock-auction.ts` returns a `LiveAuction`; the hook that talks to the backend should return the same shape, so the components don't change.
+`/drops/7` and `/br/drops/8` show the real auction (`lib/auction-feed.ts` and `lib/use-live-auction.ts`), so they need the backend and NATS running. In development, `momento` replaces it with a simulated one (`lib/mock/use-mock-auction.ts`) to review the card at each point of the auction; production ignores it. Both hooks return a `LiveAuction`. Bidding needs a real session: the backend rejects the simulated sign-in.
 
 | URL parameter | Values |
 |---|---|
-| `momento` | `falta-mucho`, `ultima-hora` (default), `ultimos-2-minutos`, `cerrada`, `ganaste` |
+| `momento` | Development only. `falta-mucho`, `ultima-hora`, `ultimos-2-minutos`, `cerrada`, `ganaste` |
 | `estilo` | `filo` (default), `textura`, `simple`, `aura`, `asomada`, `vitrina`. Pieces without `card.art` (the vase) only take `filo`, `simple`, `aura` |
 | `direccion` | `falta` (default), `guardada`. Brazil only; the address is kept in memory |
 | `pujar` | Amount to preselect after login, e.g. `4300` |
 
 The mock follows the same rules as the backend (`api/internal/auction/rules.go`): each bid must be at least $100 (R$ 10 in Brazil) above the current one, a bid in the last 2 minutes resets the clock to 2:00. The card style and color palette of each piece are in its `pieza.yaml`.
 
-`/drops` is also a mock. `lib/mock/lots.ts` holds the results of the closed lots, `lib/mock/drops.ts` which piece is up in each country, and `lib/mock/current-auction.ts` the state of the current auction; `subasta` picks its state: `en-vivo` (default), `proxima`, `cerrada`, `sin-subasta`. It only affects the country of the page; the country switcher always shows the other one live. The catalog shows `cerrada` the same as `sin-subasta`. Page 2 onwards is generated only when there are more than `LOTS_PER_PAGE` (24) lots. Search runs in the browser over every lot, not just the visible page.
+The landing, the catalog and the country switcher read the same auction (`lib/use-current-auction.ts`). `lib/current-auction-ids.ts` says which one each country has now; it is edited by hand when a new piece is published. The results of the closed lots are still a mock (`lib/mock/lots.ts`). In development, `subasta` simulates the state of the current auction (`lib/mock/current-auction.ts`): `en-vivo`, `proxima`, `cerrada`, `sin-subasta`. It only affects the country of the page; the country switcher shows the other one live. The catalog shows `cerrada` the same as `sin-subasta`. Page 2 onwards is generated only when there are more than `LOTS_PER_PAGE` (24) lots. Search runs in the browser over every lot, not just the visible page.
 
 The landing (`/`) reads the same current auction and `subasta` parameter in its top bar. "Avísame" is simulated: it confirms but saves no email. "Vender mi pieza" and "Contacto" use `PUBLIC_CONTACT_EMAIL`; without it they point to `#vender`. The five hero pieces are illustrative (`lib/landing-pieces.ts`), and picking one sets `data-campo` on the page, which recolors it.
 
@@ -179,7 +184,7 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 - If the bank declines the charge, the winner pays through a Stripe Payment Link. Pending: how long the piece is held.
 - Since nobody confirms the total, the shipping cost must be visible before bidding. Pending on `/drops/[id]`.
 
-### Target
+### How it works
 
 ```
 /drops/123
@@ -188,13 +193,13 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
   └─ write:    auctionClient.placeBid() → ack or rejection
 ```
 
-- **Subscribe first, then load the snapshot**, and never let the displayed price go down. The reverse order can miss bids that arrive between the two steps. Repeat the snapshot after every reconnect.
+- **Subscribe first, then load the snapshot**, and never let the displayed price go down. The reverse order can miss bids that arrive between the two steps. The snapshot is repeated after 7–10 s without messages and when the tab becomes visible again; after 15 s without news from either source the card says it is reconnecting.
 - **Every message is the full state**, repeated every 5 s. Keep the one with the highest `version` and ignore the rest; the format is `StateEvent` in `api/internal/messaging/nats.go`.
 - **Use the server's clock.** Count down with `closes_at - server_now`, not the phone's time.
 - **Batch updates.** Keep incoming bids outside React state and commit at most once per animation frame, so a burst doesn't trigger a render per message.
 - **The server decides.** `placeBid` can be rejected even if the UI looked valid: show `rejection` and offer `min_next_bid`. Repeating a bid you are already winning with returns success, so retrying after a lost connection is safe.
-- **Closing** is automatic. The closed state arrives on the same subject with `status: "closed"`; `highest_bidder_id` is the winner (0 if nobody bid).
-- **Missing from the contract:** the bid history, and the alias of each bidder. Today only the bidder id is available.
+- **Closing** is automatic. At 0:00 the card waits for the server instead of declaring a winner. The closed state arrives on the same subject with `status: "closed"`; `highest_bidder_id` is the winner (0 if nobody bid).
+- **Missing from the contract:** the bid history, and the alias of each bidder. Today only the bidder id is available, so the card hides the history and, after a reload, cannot tell that you were outbid.
 - **Before production:** NATS needs TLS and a real backend password. Browsers are already limited to subscribing.
 
 ---
@@ -203,7 +208,7 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 
 1. Finish auth end to end: connect the login mock to `LoginWithProvider`, add Apple, and connect `/login/alias` to `AccountService.SetAlias`.
 2. `/account`: replace the sample card fields with the Stripe Payment Element (SetupIntent), and connect the address and alias to `AccountService`. Pending: copy the address to the Stripe Customer.
-3. `/drops` catalog and closed lots: replace the mock with `ListAuctions` (final prices at build time, current auction in the browser), and check that every auction has its folder in `src/content/pieces`.
-4. Live bidding on `/drops/[id]`: replace the mock with snapshot + `placeBid`, then the NATS subscription.
+3. `/drops` catalog and closed lots: replace the mock with `ListAuctions` (final prices at build time), and check that every auction has its folder in `src/content/pieces`.
+4. Live bidding on `/drops/[id]`: add the bid history to the contract and the card.
 5. Load test the bid screen with a burst of updates. The backend already has one (`make loadtest`).
 6. Deploy: S3 + CloudFront, `api.` and `nats.` subdomains, NATS TLS + auth.

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 
-import { defaultCountry, type Country } from "@/lib/market";
+import type { Country } from "@/lib/market";
 import { DEFAULT_MOMENT, initialBids, secondsLeftIn } from "@/lib/mock/live";
 import { readParam } from "@/lib/url-param";
+import type { CurrentAuctionState } from "@/lib/use-current-auction";
 
 /** Estados del catálogo y la landing que se pueden ver con `?subasta=`. */
 const STATES = ["en-vivo", "proxima", "cerrada", "sin-subasta"] as const;
@@ -11,19 +12,6 @@ const OPENING = { weekday: 4, hour: 20 };
 
 /** Los relojes parten de aquí para que coincidan aunque se monten después. */
 const PAGE_LOADED_AT = Date.now();
-
-export type CurrentAuctionState =
-  | {
-      status: "live";
-      amount: number;
-      /** Postor que va ganando; `null` si eres tú. */
-      bidder: number | null;
-      secondsLeft: number;
-    }
-  | { status: "upcoming"; opensAt: Date; secondsLeft: number }
-  /** Recién terminada, mientras no se anuncia la siguiente. */
-  | { status: "closed"; finalPrice: number; bidder: number | null }
-  | { status: "none" };
 
 /** El próximo jueves a las 8:00 p.m. */
 function nextOpening(): number {
@@ -36,22 +24,23 @@ function nextOpening(): number {
 }
 
 /**
- * Subasta en curso o siguiente, simulada. Solo se monta en el navegador: el
- * precio y el estado nunca van en el HTML. Coincide con lo que abre la página
- * de la pieza. `?subasta=` cambia el país de la página, no los demás.
+ * Subasta en curso o siguiente, simulada: solo en desarrollo y con `?subasta=`,
+ * que cambia el país de la página, no los demás. La real es
+ * lib/use-current-auction.ts.
  */
-export function useCurrentAuction(
-  country: Country = defaultCountry,
-  pageCountry: Country = country,
+export function useMockCurrentAuction(
+  country: Country,
+  pageCountry: Country,
 ): CurrentAuctionState {
   const [state] = useState(() =>
     country === pageCountry
       ? readParam("subasta", STATES, "en-vivo")
       : "en-vivo",
   );
-  const [{ amount, bidder }] = useState(
+  const [{ amount, bidder: number }] = useState(
     () => initialBids(country, DEFAULT_MOMENT)[0],
   );
+  const bidder = number ?? "me";
   const [target] = useState(() =>
     state === "proxima"
       ? nextOpening()
@@ -74,5 +63,5 @@ export function useCurrentAuction(
   }
   return state === "cerrada" || secondsLeft === 0
     ? { status: "closed", finalPrice: amount, bidder }
-    : { status: "live", amount, bidder, secondsLeft };
+    : { status: "live", amount, bidder, closesAt: new Date(target), secondsLeft };
 }

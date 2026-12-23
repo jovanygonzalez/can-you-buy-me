@@ -1,42 +1,20 @@
 import { CircleAlert, TrendingUp } from "lucide-react";
 
 import { StatusStrip } from "@/components/live/status-strip";
+import { useMarket } from "@/components/market-context";
 import { formatPrice } from "@/lib/format";
-
-type RejectionReason = "outpaced" | "closed" | "no-card";
+import type { RejectionReason } from "@/lib/live-auction";
 
 interface BidRejectedProps {
   reason: RejectionReason;
   /** Precio actual según el servidor. */
-  amount?: number;
-}
-
-function messageFor(reason: RejectionReason, amount?: number) {
-  switch (reason) {
-    case "outpaced":
-      return {
-        title: "Alguien pujó antes que tú",
-        detail:
-          amount === undefined
-            ? "Tu puja no entró."
-            : `Tu puja no entró. Ahora va en ${formatPrice(amount)}.`,
-      };
-    case "closed":
-      return {
-        title: "La subasta ya cerró",
-        detail: "Tu puja llegó después del cierre y no se cobró nada.",
-      };
-    case "no-card":
-      return {
-        title: "Falta tu tarjeta",
-        detail: "Agrega una tarjeta en Mi cuenta y vuelve a pujar.",
-      };
-  }
+  amount: number;
 }
 
 /** El servidor rechazó una puja que en pantalla parecía válida. */
 export function BidRejected({ reason, amount }: BidRejectedProps) {
-  const { title, detail } = messageFor(reason, amount);
+  const { market, t } = useMarket();
+  const { title, detail } = t.rejected[reason];
   return (
     <div role="alert">
       <StatusStrip
@@ -44,7 +22,9 @@ export function BidRejected({ reason, amount }: BidRejectedProps) {
         tone="danger"
       >
         <p>{title}</p>
-        <p className="text-[15px] leading-[21px] font-normal">{detail}</p>
+        <p className="text-[15px] leading-[21px] font-normal">
+          {detail(formatPrice(amount, market))}
+        </p>
       </StatusStrip>
     </div>
   );

@@ -1,17 +1,10 @@
+import type { Bid } from "@/lib/live-auction";
 import type { Country } from "@/lib/market";
 
 /**
  * Estado "en vivo" simulado. Va separado de drops.ts a propósito: el precio y
  * las pujas nunca deben llegar al HTML estático, solo al navegador.
  */
-
-export interface Bid {
-  /** Número de postor; `null` si la puja es tuya. */
-  bidder: number | null;
-  amount: number;
-  /** Momento de la puja, en ms desde epoch. */
-  placedAt: number;
-}
 
 /** Momentos de la subasta que se pueden ver con `?momento=`. */
 export const MOMENTS = [
@@ -40,8 +33,6 @@ interface AuctionSetup {
   openingAmount: number;
   /** Lo mínimo que debe subir cada puja. */
   minRaise: number;
-  /** Montos rápidos del card. */
-  raises: number[];
   totalBids: number;
   /** Quienes siguen peleando la pieza al final. */
   lastBidders: number[];
@@ -49,8 +40,6 @@ interface AuctionSetup {
   rival: number;
   /** Segundos que faltan en el momento inicial. */
   secondsLeft: number;
-  closesAt: string;
-  closedAt: string;
 }
 
 /** Subasta simulada de cada país, con montos en su moneda. */
@@ -58,24 +47,18 @@ export const SETUPS: Record<Country, AuctionSetup> = {
   MX: {
     openingAmount: 3000,
     minRaise: 100,
-    raises: [100, 200, 500],
     totalBids: 87,
     lastBidders: [7, 118, 52, 118],
     rival: 52,
     secondsLeft: SECONDS_LEFT[DEFAULT_MOMENT],
-    closesAt: "9:00 p.m.",
-    closedAt: "9:04 p.m.",
   },
   BR: {
     openingAmount: 640,
     minRaise: 10,
-    raises: [10, 20, 50],
     totalBids: 60,
     lastBidders: [31, 64, 19, 64],
     rival: 19,
     secondsLeft: 1115,
-    closesAt: "20:00",
-    closedAt: "20:04",
   },
 };
 

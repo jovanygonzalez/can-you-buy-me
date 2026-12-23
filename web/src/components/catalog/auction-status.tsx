@@ -1,6 +1,6 @@
 import { useMarket } from "@/components/market-context";
-import { formatClock, formatWeekdayTime } from "@/lib/format";
-import type { CurrentAuctionState } from "@/lib/mock/current-auction";
+import { formatClosing, formatWeekdayTime } from "@/lib/format";
+import type { CurrentAuctionState } from "@/lib/use-current-auction";
 import { cn } from "@/lib/utils";
 
 type ActiveAuction = Extract<
@@ -26,8 +26,8 @@ export function AuctionStatus({ auction }: { auction: ActiveAuction }) {
       </span>
       <span className="text-cybm-muted">
         {live
-          ? `${t.status.closesIn} ${formatClock(auction.secondsLeft)}`
-          : formatWeekdayTime(auction.opensAt, market)}
+          ? formatClosing(auction.closesAt, auction.secondsLeft, t.status, market)
+          : auction.opensAt && formatWeekdayTime(auction.opensAt, market)}
       </span>
     </span>
   );

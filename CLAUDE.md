@@ -154,13 +154,18 @@ Once the MVP validates the market:
 /web/src/content/pieces/     # One folder per piece: pieza.yaml + photos. The number in the folder name is the auction id
 /web/src/content.config.ts   # Schema of pieza.yaml; an invalid piece stops the build
 /web/src/lib/pieces.ts       # Reads the pieces at build time: getPieces(), getPiece(id)
-/web/src/lib/mock/           # Simulated auction (/drops/7, /br/drops/8), results of closed lots (/drops), purchases (/account/compras), account (/account); no backend yet. session.ts: alias, and sign-in for providers without a client ID (dev only)
+/web/src/lib/mock/           # Simulated bid card and current auction (`?momento=`, `?subasta=`, dev only), results of closed lots (/drops), purchases (/account/compras), account (/account); no backend yet. session.ts: alias, and sign-in for providers without a client ID (dev only)
 /web/src/lib/auth.ts         # Session in localStorage: JWT, provider, expiry
 /web/src/lib/providers/      # Google and Apple sign-in: each returns an id_token
 /web/src/lib/next-path.ts    # Return path after login (same-origin only) and pending bid amount
 /web/src/lib/market.ts       # Path, currency, number format and language per country (MX, BR) — SINGLE source
 /web/src/lib/messages.ts     # Texts in Spanish and Portuguese for pages that exist in both countries
-/web/src/lib/nats.ts         # NATS WebSocket subscription — to be created in Phase 2
+/web/src/lib/nats.ts         # NATS WebSocket subscription
+/web/src/lib/live-auction.ts # LiveAuction: what the bid card shows, real or simulated
+/web/src/lib/auction-feed.ts # State of an auction (GetAuction + NATS), shared by all islands of a page
+/web/src/lib/use-live-auction.ts # Bid card: feed + PlaceBid
+/web/src/lib/use-current-auction.ts # Landing, catalog and country switcher
+/web/src/lib/current-auction-ids.ts # Which auction each country has now — edit when publishing a new piece
 /web/src/lib/stripe.ts       # Stripe.js Elements + SetupIntent flow — to be created in Phase 1
 /web/src/styles/global.css   # Tailwind theme + design tokens — SINGLE source
 ```

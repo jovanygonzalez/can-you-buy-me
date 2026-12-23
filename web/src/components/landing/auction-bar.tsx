@@ -2,12 +2,13 @@ import { useState, type FormEvent } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatClock, formatPrice, formatWeekdayTime } from "@/lib/format";
-import { defaultMarket } from "@/lib/market";
+import { closingParts, formatPrice, formatWeekdayTime } from "@/lib/format";
+import { defaultCountry, defaultMarket } from "@/lib/market";
+import { messages } from "@/lib/messages";
 import {
   useCurrentAuction,
   type CurrentAuctionState,
-} from "@/lib/mock/current-auction";
+} from "@/lib/use-current-auction";
 import { cn } from "@/lib/utils";
 
 interface AuctionBarProps {
@@ -17,7 +18,10 @@ interface AuctionBarProps {
   photo: string;
 }
 
-type VisibleAuction = Exclude<CurrentAuctionState, { status: "none" }>;
+type VisibleAuction = Extract<
+  CurrentAuctionState,
+  { status: "live" | "upcoming" | "closed" }
+>;
 
 const PILL = "rounded-full text-[17px] font-semibold";
 
@@ -27,13 +31,14 @@ const GROUND: Record<VisibleAuction["status"], string> = {
   closed: "bg-(--campo-3)",
 };
 
-const bidderName = (bidder: number | null) =>
-  bidder === null ? "tú" : `el postor ${bidder}`;
-
 /** Estado de la subasta actual, arriba del inicio de la landing. */
 export default function AuctionBar({ href, title, photo }: AuctionBarProps) {
   const auction = useCurrentAuction();
-  if (auction.status === "none") return null;
+  // Mismo alto que el fallback de index.astro, para que nada salte.
+  if (auction.status === "loading") {
+    return <div className="h-[82px] max-[640px]:h-[236px]" />;
+  }
+  if (auction.status === "none" || auction.status === "failed") return null;
 
   return (
     <div
@@ -74,7 +79,10 @@ function Headline({
   const heading = {
     live: `En vivo: ${piece}`,
     upcoming: `Próxima subasta: ${piece}`,
-    closed: `Ya tiene dueño: ${piece}`,
+    closed:
+      auction.status === "closed" && auction.bidder === null
+        ? `Terminó sin pujas: ${piece}`
+        : `Ya tiene dueño: ${piece}`,
   }[auction.status];
 
   return (
@@ -91,20 +99,22 @@ function Headline({
       {auction.status === "live" && (
         <span>
           {auction.bidder === null
-            ? "Vas ganando"
-            : `Va ganando ${bidderName(auction.bidder)}`}
+            ? "Todavía no hay pujas"
+            : auction.bidder === "me"
+              ? "Vas ganando"
+              : `Va ganando el postor ${auction.bidder}`}
         </span>
       )}
-      {auction.status === "upcoming" && (
+      {auction.status === "upcoming" && auction.opensAt && (
         <span className="text-cybm-muted">
           Abre el {formatWeekdayTime(auction.opensAt).toLowerCase()}
         </span>
       )}
-      {auction.status === "closed" && (
+      {auction.status === "closed" && auction.bidder !== null && (
         <span>
-          {auction.bidder === null
+          {auction.bidder === "me"
             ? "Ganaste tú."
-            : `Ganó ${bidderName(auction.bidder)}. Llegaste tarde.`}
+            : `Ganó el postor ${auction.bidder}. Llegaste tarde.`}
         </span>
       )}
     </div>
@@ -113,10 +123,11 @@ function Headline({
 
 function Details({ auction, href }: { auction: VisibleAuction; href: string }) {
   if (auction.status === "upcoming") {
-    return <OpeningClock seconds={auction.secondsLeft} />;
+    return auction.opensAt && <OpeningClock seconds={auction.secondsLeft} />;
   }
 
   if (auction.status === "closed") {
+    if (auction.bidder === null) return null;
     return (
       <div className="flex flex-col max-[640px]:w-full">
         <span className="text-sm leading-[18px]">Precio final</span>
@@ -130,10 +141,17 @@ function Details({ auction, href }: { auction: VisibleAuction; href: string }) {
     );
   }
 
+  const closing = closingParts(
+    auction.closesAt,
+    auction.secondsLeft,
+    messages[defaultCountry].status,
+  );
   return (
     <div className="flex flex-wrap items-center gap-x-8 gap-y-3 max-[640px]:w-full max-[640px]:justify-between">
       <div className="flex flex-col">
-        <span className="text-sm leading-[18px]">Puja actual</span>
+        <span className="text-sm leading-[18px]">
+          {auction.bidder === null ? "Precio de salida" : "Puja actual"}
+        </span>
         <span className="flex items-baseline gap-1.5">
           <span className="min-w-24 text-[38px] leading-10 font-bold tracking-[-0.03em]">
             {formatPrice(auction.amount)}
@@ -146,9 +164,9 @@ function Details({ auction, href }: { auction: VisibleAuction; href: string }) {
         aria-label="Tiempo para que cierre la subasta"
         className="flex flex-col"
       >
-        <span className="text-sm leading-[18px]">Cierra en</span>
+        <span className="text-sm leading-[18px]">{closing.label}</span>
         <span className="min-w-[72px] text-[26px] leading-10 font-bold tracking-[-0.02em]">
-          {formatClock(auction.secondsLeft)}
+          {closing.value}
         </span>
       </div>
       <a

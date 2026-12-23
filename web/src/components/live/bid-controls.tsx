@@ -5,18 +5,27 @@ import { BidNote, type Note } from "@/components/live/bid-note";
 import { useMarket } from "@/components/market-context";
 import { Button } from "@/components/ui/button";
 import { formatNumber, formatPrice } from "@/lib/format";
-import { SETUPS } from "@/lib/mock/live";
 import { MAX_BID_DIGITS, readPendingBid } from "@/lib/next-path";
 import { cn } from "@/lib/utils";
 
 /** Desde este múltiplo de la puja actual se pide confirmar (¿un cero de más?). */
 const CONFIRM_FROM = 3;
 
+/** Montos rápidos, en múltiplos de la subida mínima. */
+const RAISE_STEPS = [1, 2, 5];
+/** Sin pujas también se puede ofrecer el precio de salida. */
+const OPENING_STEPS = [0, 1, 2];
+
 type Mode = "quick" | "custom" | "confirm";
 
 interface BidControlsProps {
+  /** La puja más alta o, si no hay ninguna, el precio de salida. */
   currentAmount: number;
+  hasBids: boolean;
+  minRaise: number;
   winning: boolean;
+  /** Hay una puja esperando respuesta. */
+  sending: boolean;
   /** Nota del momento de la subasta; el monto libre muestra la suya. */
   note: Note | null;
   placeBid: (amount: number) => void;
@@ -25,12 +34,16 @@ interface BidControlsProps {
 /** Montos rápidos, monto libre y confirmación de montos muy altos. */
 export function BidControls({
   currentAmount,
+  hasBids,
+  minRaise,
   winning,
+  sending,
   note,
   placeBid,
 }: BidControlsProps) {
-  const { country, market, t } = useMarket();
-  const { minRaise, raises } = SETUPS[country];
+  const { market, t } = useMarket();
+  const steps = hasBids ? RAISE_STEPS : OPENING_STEPS;
+  const raises = steps.map((step) => step * minRaise);
   const price = (value: number) => formatPrice(value, market);
 
   // Al volver de entrar: el monto rápido elegido o, si no era uno, el campo libre.
@@ -39,13 +52,15 @@ export function BidControls({
   const pendingCustom = pending !== null && pendingRaise === undefined;
 
   const [mode, setMode] = useState<Mode>(pendingCustom ? "custom" : "quick");
-  const [raise, setRaise] = useState(pendingRaise ?? raises[0]);
+  const [chosenRaise, setRaise] = useState(pendingRaise ?? raises[0]);
+  // Con la primera puja cambian los montos rápidos.
+  const raise = raises.includes(chosenRaise) ? chosenRaise : raises[0];
   const [typed, setTyped] = useState(pendingCustom ? pending : 0);
   // Al volver del monto libre el foco regresa a "Otro", no al inicio de la página.
   const [returning, setReturning] = useState(pendingCustom);
   const noteId = useId();
 
-  const minimum = currentAmount + minRaise;
+  const minimum = hasBids ? currentAmount + minRaise : currentAmount;
   const custom = mode === "custom";
   const amount = custom ? typed : currentAmount + raise;
   const tooLow = custom && typed < minimum;
@@ -57,7 +72,7 @@ export function BidControls({
   }
 
   function submit() {
-    if (tooLow) return;
+    if (tooLow || sending) return;
     if (custom && typed >= currentAmount * CONFIRM_FROM) {
       setMode("confirm");
       return;
@@ -182,7 +197,7 @@ export function BidControls({
               onClick={() => setRaise(value)}
               className="h-12 flex-1 rounded-(--radius-cybm) px-0 text-base font-semibold aria-pressed:border-cybm-ink aria-pressed:inset-ring aria-pressed:inset-ring-cybm-ink"
             >
-              + {price(value)}
+              {value === 0 ? price(currentAmount) : `+ ${price(value)}`}
             </Button>
           ))}
           <Button
@@ -197,7 +212,7 @@ export function BidControls({
       )}
       <Button
         size="xl"
-        aria-disabled={tooLow}
+        aria-disabled={tooLow || sending}
         onClick={submit}
         className="w-full bg-(--bid-cta) hover:bg-(--bid-cta)/85 aria-disabled:cursor-not-allowed aria-disabled:bg-cybm-border aria-disabled:text-cybm-muted"
       >

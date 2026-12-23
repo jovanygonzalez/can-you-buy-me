@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 
 import { AuctionStatus } from "@/components/catalog/auction-status";
-import { useCurrentAuction } from "@/lib/mock/current-auction";
+import { useCurrentAuction } from "@/lib/use-current-auction";
 
 interface CurrentAuctionLinkProps {
   href: string;
@@ -16,7 +16,8 @@ export default function CurrentAuctionLink({
   photo,
 }: CurrentAuctionLinkProps) {
   const auction = useCurrentAuction();
-  if (auction.status === "none" || auction.status === "closed") return null;
+  if (auction.status === "loading") return <div className="h-[72px]" />;
+  if (auction.status !== "live" && auction.status !== "upcoming") return null;
 
   return (
     <a

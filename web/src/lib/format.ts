@@ -24,6 +24,41 @@ export function formatClock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+/** Con más tiempo que esto se dice la hora de cierre en vez del reloj. */
+const CLOCK_FROM_SECONDS = 3600;
+
+/** "Cierra en 42:10", en dos partes para poder darles distinto tamaño. */
+export function closingParts(
+  closesAt: Date,
+  secondsLeft: number,
+  words: Messages["status"],
+  market: Market = defaultMarket,
+): { label: string; value: string; ticking: boolean } {
+  if (secondsLeft <= CLOCK_FROM_SECONDS) {
+    return {
+      label: words.closesIn,
+      value: formatClock(secondsLeft),
+      ticking: true,
+    };
+  }
+  const today = closesAt.toDateString() === new Date().toDateString();
+  return {
+    label: today
+      ? words.closesToday
+      : words.closesOn(formatShortWeekday(closesAt, market).toLowerCase()),
+    value: formatTime(closesAt, market),
+    ticking: false,
+  };
+}
+
+/** "Cierra en 42:10", "Cierra hoy, 9:00 p.m." o "Cierra jue 24 dic, 9:00 p.m." */
+export function formatClosing(
+  ...args: Parameters<typeof closingParts>
+): string {
+  const { label, value, ticking } = closingParts(...args);
+  return ticking ? `${label} ${value}` : `${label}, ${value}`;
+}
+
 /** Tiempo transcurrido en palabras: "Hace 5 min", "Ayer". */
 export function formatTimeAgo(
   timestamp: number,

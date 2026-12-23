@@ -1,3 +1,4 @@
+import { currentAuctionIds } from "@/lib/current-auction-ids";
 import type { Country } from "@/lib/market";
 import { closedResults } from "@/lib/mock/lots";
 import { getPiece, getPieces, type Piece } from "@/lib/pieces";
@@ -7,11 +8,9 @@ import { getPiece, getPieces, type Piece } from "@/lib/pieces";
  * vive en src/content/pieces, y el precio y las pujas en live.ts.
  */
 
-/** La pieza que cada país subasta ahora o la siguiente; una a la vez. */
-const CURRENT: Record<Country, number> = { MX: 7, BR: 8 };
-
+/** La pieza que cada país subasta ahora o la siguiente. */
 export const getCurrentPiece = (country: Country): Promise<Piece> =>
-  getPiece(CURRENT[country]);
+  getPiece(currentAuctionIds[country]);
 
 /** Piezas de un país que todavía no se subastan o están en subasta. */
 export async function getOpenPieces(country: Country): Promise<Piece[]> {

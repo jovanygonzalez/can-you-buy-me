@@ -5,24 +5,29 @@ import { AddressGate } from "@/components/live/address-gate";
 import { BidControls } from "@/components/live/bid-controls";
 import { BidHistory } from "@/components/live/bid-history";
 import { BidNote, type Note } from "@/components/live/bid-note";
-import type { Phase, Standing } from "@/components/live/bid-card-frame";
+import type { Phase } from "@/components/live/bid-card-frame";
+import { BidRejected } from "@/components/live/bid-rejected";
+import { ConnectionNotice } from "@/components/live/connection-notice";
 import { StatusStrip, type StripTone } from "@/components/live/status-strip";
 import { useMarket } from "@/components/market-context";
 import { buttonVariants } from "@/components/ui/button";
 import { isAuthenticated } from "@/lib/auth";
-import { SETUPS, type Bid } from "@/lib/mock/live";
+import {
+  closingParts,
+  formatPrice,
+  formatShortWeekday,
+  formatTime,
+} from "@/lib/format";
 import {
   FINAL_WINDOW_SECONDS,
   type LiveAuction,
-} from "@/lib/mock/use-mock-auction";
-import { formatClock, formatPrice } from "@/lib/format";
+  type Standing,
+} from "@/lib/live-auction";
 import { defaultCountry, marketPath, type Market } from "@/lib/market";
 import type { Messages } from "@/lib/messages";
 import { bidReturnUrl, loginPath } from "@/lib/next-path";
 import { readParam } from "@/lib/url-param";
 import { cn } from "@/lib/utils";
-
-const HOUR = 3600;
 
 /** Los precios largos bajan de tamaño para caber en una línea. */
 function priceSize(amount: number, market: Market, narrow: boolean): string {
@@ -34,7 +39,6 @@ function priceSize(amount: number, market: Market, narrow: boolean): string {
 interface BidCardProps {
   auction: LiveAuction;
   phase: Phase;
-  standing: Standing;
   /** Apila estado y reloj a la izquierda; Vitrina ocupa la esquina derecha. */
   stackedHeader: boolean;
 }
@@ -43,11 +47,10 @@ interface BidCardProps {
 export function BidCard({
   auction,
   phase,
-  standing,
   stackedHeader,
 }: BidCardProps) {
   const { country, market, t } = useMarket();
-  const { bids, secondsLeft, extended, placeBid } = auction;
+  const { price, leader, standing, connection, rejection, bids } = auction;
   // Simulado: la dirección vive en memoria, igual que las pujas.
   const [hasAddress, setHasAddress] = useState(
     () =>
@@ -55,12 +58,12 @@ export function BidCard({
       readParam("direccion", ["falta", "guardada"], "falta") === "guardada",
   );
   const controls = useRef<HTMLDivElement>(null);
-  const top = bids[0];
   const closed = phase === "closed";
+  const canBid = phase === "open" || phase === "final";
   const winning = standing === "winning";
-  const note = noteFor({ phase, winning, extended, t });
+  const note = noteFor({ phase, winning, extended: auction.extended, t });
   // Quien ya pujó tenía dirección.
-  const gated = !closed && !hasAddress && standing === "neutral";
+  const gated = canBid && !hasAddress && standing === "neutral";
 
   // Mis compras todavía solo existe para México.
   const showPurchase = winning && country === defaultCountry;
@@ -68,7 +71,7 @@ export function BidCard({
   /** Sin sesión lleva a entrar; al volver el monto queda listo, sin enviarse. */
   function bid(amount: number) {
     if (isAuthenticated()) {
-      placeBid(amount);
+      auction.placeBid(amount);
       return;
     }
     // La dirección vive en memoria: se avisa en la URL para no pedirla otra vez.
@@ -80,22 +83,26 @@ export function BidCard({
     <div className="relative flex flex-col gap-4 p-6 max-[900px]:gap-2.5 max-[900px]:p-4">
       <CardHeader
         phase={phase}
-        secondsLeft={secondsLeft}
+        auction={auction}
         stacked={stackedHeader}
       />
 
       <div>
         <p className="text-[15px] leading-[21px] text-cybm-muted">
-          {closed ? t.bid.final : t.bid.current}
+          {leader === null
+            ? t.bid.opening
+            : closed
+              ? t.bid.final
+              : t.bid.current}
         </p>
         <p className="flex items-baseline gap-2.5">
           <span
             className={cn(
               "leading-[63px] font-bold tracking-[-0.03em]",
-              priceSize(top.amount, market, stackedHeader),
+              priceSize(price, market, stackedHeader),
             )}
           >
-            {formatPrice(top.amount, market)}
+            {formatPrice(price, market)}
           </span>
           <span className="text-base text-cybm-muted">
             {market.currency}
@@ -103,13 +110,19 @@ export function BidCard({
         </p>
       </div>
 
-      {!gated && (
-        <div aria-live="polite">
-          <StandingStrip closed={closed} standing={standing} leader={top} />
-        </div>
+      {rejection ? (
+        <BidRejected reason={rejection} amount={price} />
+      ) : connection !== "live" ? (
+        <ConnectionNotice status={connection} />
+      ) : (
+        !gated && (
+          <div aria-live="polite">
+            <StandingStrip phase={phase} standing={standing} leader={leader} />
+          </div>
+        )
       )}
 
-      {!closed && (
+      {canBid && (
         <div ref={controls} tabIndex={-1} className="outline-none">
           {gated ? (
             <AddressGate
@@ -118,8 +131,11 @@ export function BidCard({
             />
           ) : (
             <BidControls
-              currentAmount={top.amount}
+              currentAmount={price}
+              hasBids={leader !== null}
+              minRaise={auction.minRaise}
               winning={winning}
+              sending={auction.sending}
               note={note}
               placeBid={bid}
             />
@@ -147,7 +163,7 @@ export function BidCard({
 
       {closed && <BidNote note={note} />}
 
-      <BidHistory bids={bids} closed={closed} />
+      {bids.length > 0 && <BidHistory bids={bids} closed={closed} />}
     </div>
   );
 }
@@ -180,17 +196,22 @@ function noteFor({
 
 function CardHeader({
   phase,
-  secondsLeft,
+  auction,
   stacked,
 }: {
   phase: Phase;
-  secondsLeft: number;
+  auction: LiveAuction;
   stacked: boolean;
 }) {
-  const { country, t } = useMarket();
-  const { closesAt, closedAt } = SETUPS[country];
+  const { market, t } = useMarket();
+  const { secondsLeft, opensAt, closesAt } = auction;
   const closed = phase === "closed";
+  const upcoming = phase === "upcoming";
   const final = phase === "final";
+  const closing =
+    !closed && !upcoming && closesAt
+      ? closingParts(closesAt, secondsLeft, t.status, market)
+      : null;
 
   return (
     <div
@@ -207,27 +228,38 @@ function CardHeader({
           aria-hidden="true"
           className={cn(
             "size-[9px] rounded-full",
-            closed ? "bg-cybm-idle" : "bg-cybm-ink",
+            closed || upcoming ? "bg-cybm-idle" : "bg-cybm-ink",
           )}
         />
-        {closed ? t.status.closed : t.status.live}
+        {closed
+          ? t.status.closed
+          : upcoming
+            ? t.status.upcoming
+            : t.status.live}
       </span>
 
       <span
         className={cn("text-cybm-muted", final && "flex items-baseline gap-2")}
       >
-        {closed && t.status.endedAt(closedAt)}
-        {!closed && secondsLeft > HOUR && t.status.closesToday(closesAt)}
-        {!closed && secondsLeft <= HOUR && (
+        {closed && closesAt && t.status.endedAt(formatTime(closesAt, market))}
+        {/* La apertura es manual: una hora que ya pasó no dice nada. */}
+        {upcoming &&
+          opensAt &&
+          opensAt.getTime() > Date.now() &&
+          t.status.opensOn(
+            `${formatShortWeekday(opensAt, market).toLowerCase()}, ${formatTime(opensAt, market)}`,
+          )}
+        {closing && !closing.ticking && `${closing.label}, ${closing.value}`}
+        {closing?.ticking && (
           <>
-            {t.status.closesIn}{" "}
+            {closing.label}{" "}
             <span
               className={cn(
                 "font-bold text-cybm-ink",
                 final && "text-[32px] leading-9 tracking-[-0.02em]",
               )}
             >
-              {formatClock(secondsLeft)}
+              {closing.value}
             </span>
           </>
         )}
@@ -258,27 +290,32 @@ const STRIPS: Record<Standing, { icon: LucideIcon; tone: StripTone }> = {
 };
 
 function StandingStrip({
-  closed,
+  phase,
   standing,
   leader,
 }: {
-  closed: boolean;
+  phase: Phase;
   standing: Standing;
-  leader: Bid;
+  leader: LiveAuction["leader"];
 }) {
   const { t } = useMarket();
+  const closed = phase === "closed";
   // Al cerrar solo importa si ganaste; "te superaron" ya no es accionable.
   const strip = STRIPS[closed && standing === "outbid" ? "neutral" : standing];
 
   let text: string;
-  if (leader.bidder === null) {
+  if (phase === "upcoming") {
+    text = t.bid.notOpen;
+  } else if (leader === null) {
+    text = closed ? t.bid.endedWithoutBids : t.bid.noBids;
+  } else if (leader === "me") {
     text = closed ? t.bid.won : t.bid.winning;
   } else if (closed) {
-    text = t.bid.wonBy(leader.bidder);
+    text = t.bid.wonBy(leader);
   } else if (standing === "outbid") {
     text = t.bid.outbid;
   } else {
-    text = t.bid.leading(leader.bidder);
+    text = t.bid.leading(leader);
   }
 
   return (

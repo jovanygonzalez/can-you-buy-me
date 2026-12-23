@@ -5,7 +5,7 @@ import type { Palette } from "@/components/live/card-style";
 import { buttonVariants } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import type { Country } from "@/lib/market";
-import { useCurrentAuction } from "@/lib/mock/current-auction";
+import { useCurrentAuction } from "@/lib/use-current-auction";
 import { cn } from "@/lib/utils";
 
 import "../piece-border.css";
@@ -39,6 +39,21 @@ function Auction({
   const { market, t } = useMarket();
   const auction = useCurrentAuction(country);
 
+  if (auction.status === "loading") {
+    // Igual que el fallback de catalog-page.astro, para que nada salte.
+    return (
+      <div className="h-[636px] min-[1012px]:h-[clamp(300px,32vw,400px)]" />
+    );
+  }
+  if (auction.status === "failed") {
+    return (
+      <section className="border-y border-cybm-border py-7">
+        <p role="status" className="leading-[25px] text-cybm-muted">
+          {t.connection.failed}
+        </p>
+      </section>
+    );
+  }
   if (auction.status === "none" || auction.status === "closed") {
     return (
       <section className="flex flex-col gap-1 border-y border-cybm-border py-7">
@@ -88,7 +103,7 @@ function Auction({
         {live ? (
           <div>
             <p className="text-[15px] leading-[21px] text-cybm-muted">
-              {t.bid.current}
+              {auction.bidder === null ? t.bid.opening : t.bid.current}
             </p>
             <p className="flex items-baseline gap-2">
               <span className="text-[60px] leading-[63px] font-bold tracking-[-0.03em]">
@@ -100,7 +115,7 @@ function Auction({
             </p>
           </div>
         ) : (
-          <Countdown seconds={auction.secondsLeft} />
+          auction.opensAt && <Countdown seconds={auction.secondsLeft} />
         )}
         <a
           href={href}
