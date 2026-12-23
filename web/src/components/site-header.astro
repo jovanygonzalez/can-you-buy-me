@@ -5,7 +5,7 @@ import CountrySwitcher, { type CountryOption } from '@/components/country-switch
 import { buttonVariants } from '@/components/ui/button';
 import { countries, defaultCountry, marketPath, markets, type Country } from '@/lib/market';
 import { messages } from '@/lib/messages';
-import { currentDrops } from '@/lib/mock/drops';
+import { getCurrentPiece } from '@/lib/mock/drops';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -43,9 +43,9 @@ const links: NavLink[] = landing
 
 const options: CountryOption[] = await Promise.all(
 	countries.map(async (id) => {
-		const { names, cover } = currentDrops[id];
+		const { title, names, cover } = await getCurrentPiece(id);
 		const photo = await getImage({ src: cover.src, width: 128, quality: 85 });
-		return { country: id, piece: names[country], photo: photo.src };
+		return { country: id, piece: names[country] ?? title, photo: photo.src };
 	})
 );
 ---

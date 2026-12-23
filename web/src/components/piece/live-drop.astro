@@ -12,14 +12,14 @@ import PieceSpecs from '@/components/piece/piece-specs.astro';
 import PieceStory from '@/components/piece/piece-story.astro';
 import { markets } from '@/lib/market';
 import { messages } from '@/lib/messages';
-import type { Drop } from '@/lib/mock/drops';
+import type { Piece } from '@/lib/pieces';
 
 interface Props {
-	drop: Drop;
+	piece: Piece;
 }
 
-const { drop } = Astro.props;
-const { country, auction, cover, facts, story, closeUps, process, specs, disclosure, turntable, card } = drop;
+const { piece } = Astro.props;
+const { country, title, subtitle, cover, facts, story, closeUps, process, specs, disclosure, turntable, card } = piece;
 
 const text = messages[country].piece;
 
@@ -34,7 +34,7 @@ const art: CardArt | undefined = card.art && {
 };
 
 const notes = [
-	{ icon: FileText, ...disclosure },
+	...(disclosure ? [{ icon: FileText, ...disclosure }] : []),
 	{
 		icon: CreditCard,
 		title: text.payTitle,
@@ -74,15 +74,15 @@ const notes = [
 					)
 				}
 				<div class="flex flex-col gap-2">
-					<h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em] text-balance">{auction.title}</h1>
-					<p class="text-[17px] leading-6 text-cybm-muted">{auction.subtitle}</p>
+					<h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em] text-balance">{title}</h1>
+					{subtitle && <p class="text-[17px] leading-6 text-cybm-muted">{subtitle}</p>}
 				</div>
-				<PieceFacts facts={facts} />
+				{facts && <PieceFacts facts={facts} />}
 			</section>
 
 			{story && <PieceStory story={story} />}
 
-			{closeUps && <PieceCloseUps title={text.closeUps} items={closeUps} />}
+			{closeUps && <PieceCloseUps {...closeUps} />}
 
 			{
 				process && (

@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file v1/auction.proto.
  */
 export const file_v1_auction: GenFile = /*@__PURE__*/
-  fileDesc("ChB2MS9hdWN0aW9uLnByb3RvEgphdWN0aW9uLnYxIicKEUdldEF1Y3Rpb25SZXF1ZXN0EhIKCmF1Y3Rpb25faWQYASABKAUiRAoTTGlzdEF1Y3Rpb25zUmVxdWVzdBIOCgZzdGF0dXMYASABKAkSDQoFbGltaXQYAiABKAUSDgoGb2Zmc2V0GAMgASgFIkwKFExpc3RBdWN0aW9uc1Jlc3BvbnNlEiUKCGF1Y3Rpb25zGAEgAygLMhMuYXVjdGlvbi52MS5BdWN0aW9uEg0KBXRvdGFsGAIgASgFIuUDCgdBdWN0aW9uEgoKAmlkGAEgASgFEg0KBXRpdGxlGAIgASgJEhAKCHN1YnRpdGxlGAMgASgJEhMKC2Rlc2NyaXB0aW9uGAQgASgJEhAKCGNhdGVnb3J5GAUgASgJEhIKCmJhc2VfcHJpY2UYBiABKAESGwoTY3VycmVudF9oaWdoZXN0X2JpZBgHIAEoARISCgppbWFnZV91cmxzGAggAygJEhUKDXRodW1ibmFpbF91cmwYCSABKAkSGQoRc2NoZWR1bGVkX2F0X3VuaXgYCiABKAMSFwoPc3RhcnRlZF9hdF91bml4GAsgASgDEhUKDWVuZGVkX2F0X3VuaXgYDCABKAMSDgoGc3RhdHVzGA0gASgJEhEKCXdpbm5lcl9pZBgOIAEoBRIZChFoaWdoZXN0X2JpZGRlcl9pZBgPIAEoBRILCgNza3UYECABKAkSEQoJY29uZGl0aW9uGBEgASgJEhkKEWNsb3Nlc19hdF91bml4X21zGBIgASgDEhoKEnNlcnZlcl9ub3dfdW5peF9tcxgTIAEoAxIPCgd2ZXJzaW9uGBQgASgDEhEKCW1pbl9yYWlzZRgVIAEoARIQCghjdXJyZW5jeRgWIAEoCRIUCgxjb3VudHJ5X2NvZGUYFyABKAkiOQoPUGxhY2VCaWRSZXF1ZXN0EhIKCmF1Y3Rpb25faWQYASABKAUSEgoKYmlkX2Ftb3VudBgCIAEoASLsAQoQUGxhY2VCaWRSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSDgoGYmlkX2lkGAMgASgDEisKCXJlamVjdGlvbhgEIAEoDjIYLmF1Y3Rpb24udjEuQmlkUmVqZWN0aW9uEhsKE2N1cnJlbnRfaGlnaGVzdF9iaWQYBSABKAESFAoMbWluX25leHRfYmlkGAYgASgBEhkKEWNsb3Nlc19hdF91bml4X21zGAcgASgDEg8KB3ZlcnNpb24YCCABKAMSGgoSc2VydmVyX25vd191bml4X21zGAkgASgDKmQKDEJpZFJlamVjdGlvbhIdChlCSURfUkVKRUNUSU9OX1VOU1BFQ0lGSUVEEAASGQoVQklEX1JFSkVDVElPTl9UT09fTE9XEAESGgoWQklEX1JFSkVDVElPTl9OT1RfT1BFThACMuwBCg5BdWN0aW9uU2VydmljZRJACgpHZXRBdWN0aW9uEh0uYXVjdGlvbi52MS5HZXRBdWN0aW9uUmVxdWVzdBoTLmF1Y3Rpb24udjEuQXVjdGlvbhJRCgxMaXN0QXVjdGlvbnMSHy5hdWN0aW9uLnYxLkxpc3RBdWN0aW9uc1JlcXVlc3QaIC5hdWN0aW9uLnYxLkxpc3RBdWN0aW9uc1Jlc3BvbnNlEkUKCFBsYWNlQmlkEhsuYXVjdGlvbi52MS5QbGFjZUJpZFJlcXVlc3QaHC5hdWN0aW9uLnYxLlBsYWNlQmlkUmVzcG9uc2VCLlosZ2l0aHViLmNvbS9jYW4teW91LWJ1eS1tZS9wa2cvZ2VuL2F1Y3Rpb24vdjFiBnByb3RvMw");
+  fileDesc("ChB2MS9hdWN0aW9uLnByb3RvEgphdWN0aW9uLnYxIicKEUdldEF1Y3Rpb25SZXF1ZXN0EhIKCmF1Y3Rpb25faWQYASABKAUiRAoTTGlzdEF1Y3Rpb25zUmVxdWVzdBIOCgZzdGF0dXMYASABKAkSDQoFbGltaXQYAiABKAUSDgoGb2Zmc2V0GAMgASgFIkwKFExpc3RBdWN0aW9uc1Jlc3BvbnNlEiUKCGF1Y3Rpb25zGAEgAygLMhMuYXVjdGlvbi52MS5BdWN0aW9uEg0KBXRvdGFsGAIgASgFItUDCgdBdWN0aW9uEgoKAmlkGAEgASgFEhIKCmJhc2VfcHJpY2UYBiABKAESGwoTY3VycmVudF9oaWdoZXN0X2JpZBgHIAEoARIZChFzY2hlZHVsZWRfYXRfdW5peBgKIAEoAxIXCg9zdGFydGVkX2F0X3VuaXgYCyABKAMSFQoNZW5kZWRfYXRfdW5peBgMIAEoAxIOCgZzdGF0dXMYDSABKAkSEQoJd2lubmVyX2lkGA4gASgFEhkKEWhpZ2hlc3RfYmlkZGVyX2lkGA8gASgFEhkKEWNsb3Nlc19hdF91bml4X21zGBIgASgDEhoKEnNlcnZlcl9ub3dfdW5peF9tcxgTIAEoAxIPCgd2ZXJzaW9uGBQgASgDEhEKCW1pbl9yYWlzZRgVIAEoARIQCghjdXJyZW5jeRgWIAEoCRIUCgxjb3VudHJ5X2NvZGUYFyABKAlKBAgCEANKBAgDEARKBAgEEAVKBAgFEAZKBAgIEAlKBAgJEApKBAgQEBFKBAgREBJSBXRpdGxlUghzdWJ0aXRsZVILZGVzY3JpcHRpb25SCGNhdGVnb3J5UgppbWFnZV91cmxzUg10aHVtYm5haWxfdXJsUgNza3VSCWNvbmRpdGlvbiI5Cg9QbGFjZUJpZFJlcXVlc3QSEgoKYXVjdGlvbl9pZBgBIAEoBRISCgpiaWRfYW1vdW50GAIgASgBIuwBChBQbGFjZUJpZFJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCRIOCgZiaWRfaWQYAyABKAMSKwoJcmVqZWN0aW9uGAQgASgOMhguYXVjdGlvbi52MS5CaWRSZWplY3Rpb24SGwoTY3VycmVudF9oaWdoZXN0X2JpZBgFIAEoARIUCgxtaW5fbmV4dF9iaWQYBiABKAESGQoRY2xvc2VzX2F0X3VuaXhfbXMYByABKAMSDwoHdmVyc2lvbhgIIAEoAxIaChJzZXJ2ZXJfbm93X3VuaXhfbXMYCSABKAMqZAoMQmlkUmVqZWN0aW9uEh0KGUJJRF9SRUpFQ1RJT05fVU5TUEVDSUZJRUQQABIZChVCSURfUkVKRUNUSU9OX1RPT19MT1cQARIaChZCSURfUkVKRUNUSU9OX05PVF9PUEVOEAIy7AEKDkF1Y3Rpb25TZXJ2aWNlEkAKCkdldEF1Y3Rpb24SHS5hdWN0aW9uLnYxLkdldEF1Y3Rpb25SZXF1ZXN0GhMuYXVjdGlvbi52MS5BdWN0aW9uElEKDExpc3RBdWN0aW9ucxIfLmF1Y3Rpb24udjEuTGlzdEF1Y3Rpb25zUmVxdWVzdBogLmF1Y3Rpb24udjEuTGlzdEF1Y3Rpb25zUmVzcG9uc2USRQoIUGxhY2VCaWQSGy5hdWN0aW9uLnYxLlBsYWNlQmlkUmVxdWVzdBocLmF1Y3Rpb24udjEuUGxhY2VCaWRSZXNwb25zZUIuWixnaXRodWIuY29tL2Nhbi15b3UtYnV5LW1lL3BrZy9nZW4vYXVjdGlvbi92MWIGcHJvdG8z");
 
 /**
  * @generated from message auction.v1.GetAuctionRequest
@@ -79,6 +79,9 @@ export const ListAuctionsResponseSchema: GenMessage<ListAuctionsResponse> = /*@_
   messageDesc(file_v1_auction, 2);
 
 /**
+ * Solo el estado de la subasta. El texto y las fotos de la pieza viven en el
+ * repositorio (web/src/content/pieces) y se unen por id.
+ *
  * @generated from message auction.v1.Auction
  */
 export type Auction = Message<"auction.v1.Auction"> & {
@@ -86,26 +89,6 @@ export type Auction = Message<"auction.v1.Auction"> & {
    * @generated from field: int32 id = 1;
    */
   id: number;
-
-  /**
-   * @generated from field: string title = 2;
-   */
-  title: string;
-
-  /**
-   * @generated from field: string subtitle = 3;
-   */
-  subtitle: string;
-
-  /**
-   * @generated from field: string description = 4;
-   */
-  description: string;
-
-  /**
-   * @generated from field: string category = 5;
-   */
-  category: string;
 
   /**
    * @generated from field: double base_price = 6;
@@ -116,16 +99,6 @@ export type Auction = Message<"auction.v1.Auction"> & {
    * @generated from field: double current_highest_bid = 7;
    */
   currentHighestBid: number;
-
-  /**
-   * @generated from field: repeated string image_urls = 8;
-   */
-  imageUrls: string[];
-
-  /**
-   * @generated from field: string thumbnail_url = 9;
-   */
-  thumbnailUrl: string;
 
   /**
    * @generated from field: int64 scheduled_at_unix = 10;
@@ -156,16 +129,6 @@ export type Auction = Message<"auction.v1.Auction"> & {
    * @generated from field: int32 highest_bidder_id = 15;
    */
   highestBidderId: number;
-
-  /**
-   * @generated from field: string sku = 16;
-   */
-  sku: string;
-
-  /**
-   * @generated from field: string condition = 17;
-   */
-  condition: string;
 
   /**
    * Hora oficial de cierre. Una puja en los últimos 2 minutos la mueve.

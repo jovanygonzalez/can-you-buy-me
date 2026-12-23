@@ -51,7 +51,6 @@ const es = {
   },
   piece: {
     turn: "Girar",
-    closeUps: "Mírala de cerca",
     specs: "Ficha de la pieza",
     before: "Antes de pujar",
     payTitle: "Solo pagas si ganas",
@@ -159,7 +158,6 @@ const pt: Messages = {
   },
   piece: {
     turn: "Girar",
-    closeUps: "Veja de perto",
     specs: "Ficha da peça",
     before: "Antes de dar um lance",
     payTitle: "Você só paga se ganhar",

@@ -4,25 +4,27 @@ import { getImage } from 'astro:assets';
 import LoginPanel, { type LoginPiece } from '@/components/login/login-panel';
 import Layout from '@/layouts/Layout.astro';
 import { countries, defaultCountry, marketPath, type Country } from '@/lib/market';
-import { currentDrops } from '@/lib/mock/drops';
+import { getCurrentPiece } from '@/lib/mock/drops';
 
 async function pieceOf(country: Country): Promise<LoginPiece> {
-	const { auction, names, cover } = currentDrops[country];
+	const { id, title, names, cover } = await getCurrentPiece(country);
+	// Esta página existe solo en español.
+	const name = names[defaultCountry] ?? title;
 	const photo = await getImage({ src: cover.src, width: 880, quality: 85 });
 	return {
-		path: marketPath(country, `/drops/${auction.id}`),
+		path: marketPath(country, `/drops/${id}`),
 		country,
-		// Esta página existe solo en español.
-		name: names[defaultCountry],
-		photo: { src: photo.src, alt: names[defaultCountry] },
+		name,
+		photo: { src: photo.src, alt: name },
 	};
 }
 
+const { story, cover } = await getCurrentPiece(defaultCountry);
 const main = await pieceOf(defaultCountry);
 const featured: LoginPiece = {
 	...main,
-	detail: currentDrops[defaultCountry].story?.title,
-	photo: { ...main.photo, alt: currentDrops[defaultCountry].cover.alt },
+	detail: story?.title,
+	photo: { ...main.photo, alt: cover.alt },
 };
 const others = await Promise.all(countries.filter((id) => id !== defaultCountry).map(pieceOf));
 ---

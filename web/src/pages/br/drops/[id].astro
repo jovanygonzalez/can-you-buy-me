@@ -2,21 +2,23 @@
 import LiveDrop from '@/components/piece/live-drop.astro';
 import SiteHeader from '@/components/site-header.astro';
 import Layout from '@/layouts/Layout.astro';
-import { dropsIn, type Drop } from '@/lib/mock/drops';
+import { getOpenPieces } from '@/lib/mock/drops';
+import type { Piece } from '@/lib/pieces';
 
-export function getStaticPaths() {
-	return dropsIn('BR').map((drop) => ({ params: { id: String(drop.auction.id) }, props: { drop } }));
+export async function getStaticPaths() {
+	const pieces = await getOpenPieces('BR');
+	return pieces.map((piece) => ({ params: { id: String(piece.id) }, props: { piece } }));
 }
 
 interface Props {
-	drop: Drop;
+	piece: Piece;
 }
 
-const { drop } = Astro.props;
-const { title, description } = drop.auction;
+const { piece } = Astro.props;
+const { title, summary, description = summary } = piece;
 ---
 
 <Layout title={`${title} — Can You Buy Me`} description={description} country="BR">
 	<SiteHeader current="auctions" country="BR" />
-	<LiveDrop drop={drop} />
+	<LiveDrop piece={piece} />
 </Layout>

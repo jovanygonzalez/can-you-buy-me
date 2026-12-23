@@ -3,24 +3,25 @@ import ClosedLot from '@/components/piece/closed-lot.astro';
 import LiveDrop from '@/components/piece/live-drop.astro';
 import SiteHeader from '@/components/site-header.astro';
 import Layout from '@/layouts/Layout.astro';
-import { dropsIn, type Drop } from '@/lib/mock/drops';
-import { closedLots, type ClosedLot as Lot } from '@/lib/mock/lots';
+import { getOpenPieces } from '@/lib/mock/drops';
+import { getClosedLots, type ClosedLot as Lot } from '@/lib/mock/lots';
+import type { Piece } from '@/lib/pieces';
 
-export function getStaticPaths() {
+export async function getStaticPaths() {
 	return [
-		...dropsIn('MX').map((drop) => ({ params: { id: String(drop.auction.id) }, props: { drop } })),
-		...closedLots.map((lot) => ({ params: { id: String(lot.auction.id) }, props: { lot } })),
+		...(await getOpenPieces('MX')).map((piece) => ({ params: { id: String(piece.id) }, props: { piece } })),
+		...(await getClosedLots()).map((lot) => ({ params: { id: String(lot.piece.id) }, props: { lot } })),
 	];
 }
 
 /** Una pieza que se puede pujar o una ya subastada. */
-type Props = { drop: Drop; lot?: never } | { lot: Lot; drop?: never };
+type Props = { piece: Piece; lot?: never } | { lot: Lot; piece?: never };
 
-const { drop, lot } = Astro.props;
-const { title, description } = (drop ?? lot).auction;
+const { piece, lot } = Astro.props;
+const { title, summary, description = summary } = piece ?? lot.piece;
 ---
 
 <Layout title={`${title} — Can You Buy Me`} description={description}>
 	<SiteHeader current="auctions" />
-	{drop ? <LiveDrop drop={drop} /> : <ClosedLot lot={lot} />}
+	{piece ? <LiveDrop piece={piece} /> : <ClosedLot lot={lot} />}
 </Layout>

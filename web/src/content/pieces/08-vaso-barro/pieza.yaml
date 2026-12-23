@@ -1,0 +1,27 @@
+country: BR
+title: Vaso de barro preto
+names:
+  MX: Jarrón de barro negro
+subtitle: Artesanato contemporâneo, peça única, condição nova
+summary: Barro polido, com uma faixa de losangos em relevo.
+category: Artesanato
+cover:
+  src: ./frente.webp
+  alt: Vaso de barro preto com uma faixa de losangos
+card:
+  palette: barro
+facts:
+  - icon: handmade
+    title: Feito à mão
+    detail: Barro polido, sem esmalte
+  - icon: display
+    title: Pronto para expor
+    detail: Fica em pé sem suporte
+specs:
+  - { label: Lote, value: "01" }
+  - { label: Material, value: Barro polido }
+  - { label: Decoração, value: Faixa de losangos em relevo }
+  - { label: Edição, value: Peça única }
+disclosure:
+  title: É uma peça decorativa
+  body: O barro polido não é impermeável. Não use com água nem com alimentos.

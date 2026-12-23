@@ -1,7 +1,7 @@
 import type { ImageMetadata } from "astro";
 
-import jarron from "@/assets/drops/jarron-barro/frente.webp";
-import mascara from "@/assets/drops/mascara-maya/giro-04.webp";
+import jarron from "@/content/pieces/04-jarron-barro/frente.webp";
+import mascara from "@/content/pieces/07-mascara-maya/giro-04.webp";
 import type { Palette } from "@/components/live/card-style";
 
 /**

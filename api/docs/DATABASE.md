@@ -44,7 +44,7 @@ db/
 | Dónde | Qué |
 |---|---|
 | Postgres (`auctions`) | Precio base, aumento mínimo, moneda, país, horarios, estado, puja más alta y ganador |
-| Repositorio (`/web`) | Título, textos, fotos y ficha de la pieza. Se publican con un despliegue |
+| Repositorio (`web/src/content/pieces`) | Título, textos, fotos y ficha de la pieza. Se publican con un despliegue |
 
 El `id` une ambas partes y es el de `/drops/<id>`. **Se escribe a mano**: Postgres no lo asigna, y olvidarlo da error. `internal_name` solo sirve para reconocer la pieza al operar; la API no lo devuelve.
 
@@ -57,7 +57,7 @@ El `id` une ambas partes y es el de `/drops/<id>`. **Se escribe a mano**: Postgr
    VALUES (10, 'Nombre de la pieza', 3000, 100, 'MXN', 'MX', '2027-01-07 20:00-06'::timestamptz);
    ```
 
-2. Desplegar la página de la pieza con el mismo `id`.
+2. Agregar la carpeta de la pieza con el mismo `id` y el mismo país, y desplegar. Guía: [`web/src/content/pieces/README.md`](../../web/src/content/pieces/README.md).
 3. Comprobar que `/drops/<id>` abre (`/br/drops/<id>` en Brasil).
 4. Abrir la subasta con `POST /admin/open-auction`.
 

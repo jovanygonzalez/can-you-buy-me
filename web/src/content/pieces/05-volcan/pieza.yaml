@@ -1,0 +1,15 @@
+country: MX
+title: Volcán al atardecer
+summary: Óleo sobre lino con marco de madera. 120 × 90 cm.
+category: Pinturas
+keywords: cuadro
+cover:
+  src: ./frente.webp
+  alt: Pintura enmarcada de un volcán nevado al atardecer
+card:
+  palette: volcan
+specs:
+  - { label: Lote, value: "05" }
+  - { label: Técnica, value: Óleo sobre lino }
+  - { label: Marco, value: Madera }
+  - { label: Medidas, value: 120 × 90 cm }

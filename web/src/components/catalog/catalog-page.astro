@@ -7,8 +7,8 @@ import Layout from '@/layouts/Layout.astro';
 import { toDropCard } from '@/lib/lot-card';
 import { defaultCountry, marketPath, type Country } from '@/lib/market';
 import { messages } from '@/lib/messages';
-import { currentDrops } from '@/lib/mock/drops';
-import { closedLots, LOTS_PER_PAGE } from '@/lib/mock/lots';
+import { getCurrentPiece } from '@/lib/mock/drops';
+import { getClosedLots, LOTS_PER_PAGE } from '@/lib/mock/lots';
 
 interface Props {
 	page: number;
@@ -17,23 +17,24 @@ interface Props {
 
 const { page, country = defaultCountry } = Astro.props;
 const { catalog, nav } = messages[country];
-const { auction, summary, cover, card } = currentDrops[country];
+const current = await getCurrentPiece(country);
+const { summary, cover, card } = current;
 
 // Todos los lotes cerrados son de México; Brasil todavía no tiene.
-const closed = country === defaultCountry ? closedLots : [];
+const closed = country === defaultCountry ? await getClosedLots() : [];
 
 const lots: SearchableLot[] = await Promise.all(
 	closed.map(async (lot) => {
 		const data = await toDropCard(lot);
-		const { title, description, category } = lot.auction;
+		const { title, summary, category, keywords } = lot.piece;
 		return {
 			...data,
-			searchText: [title, description, category, lot.keywords, 'lote', data.lot].join(' '),
+			searchText: [title, summary, category, keywords, 'lote', data.lot].join(' '),
 		};
 	})
 );
 
-const href = marketPath(country, `/drops/${auction.id}`);
+const href = marketPath(country, `/drops/${current.id}`);
 const title = page === 1 ? nav.auctions : `Piezas subastadas, página ${page}`;
 ---
 
@@ -62,7 +63,7 @@ const title = page === 1 ? nav.auctions : `Piezas subastadas, página ${page}`;
 						client:only="react"
 						country={country}
 						href={href}
-						title={auction.title}
+						title={current.title}
 						summary={summary}
 						photo={{ src: cover.src.src, alt: cover.alt }}
 						palette={card.palette}
@@ -71,7 +72,7 @@ const title = page === 1 ? nav.auctions : `Piezas subastadas, página ${page}`;
 					</CurrentAuction>
 				</div>
 			) : (
-				<CurrentAuctionLink client:only="react" href={href} title={auction.title} photo={cover.src.src}>
+				<CurrentAuctionLink client:only="react" href={href} title={current.title} photo={cover.src.src}>
 					<div slot="fallback" class="h-[72px]" />
 				</CurrentAuctionLink>
 			)

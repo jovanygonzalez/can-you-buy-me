@@ -59,7 +59,7 @@ The MVP deliberately relies on manual/admin operations to reduce scope:
 
 1. **Auction timing:** Opening is manual (`/admin/open-auction` with a closing time). Closing is automatic. `/admin/extend-auction` and `/admin/close-auction` are for emergencies.
 2. **Charging:** No automatic payment capture. Admin manually processes charges via Stripe dashboard the next day.
-3. **Catalog management:** No admin UI. The auction is inserted with SQL using an explicit `id`; the text and photos of the piece live in the repo under the same `id`. Deploy the page before opening the auction. Steps in `api/docs/DATABASE.md`.
+3. **Catalog management:** No admin UI. The auction is inserted with SQL using an explicit `id`; the text and photos of the piece live in `web/src/content/pieces/<id>-<name>/` (guide in its `README.md`). Deploy the page before opening the auction. Steps in `api/docs/DATABASE.md`.
 4. **No complex fund retention:** Don't implement pre-auth or hold logic during bids. Just verify Stripe has a valid card on file.
 5. **Support:** Use external tools (Google Forms, mailto links) rather than custom ticketing.
 
@@ -150,7 +150,10 @@ Once the MVP validates the market:
 /web/src/components/account/  # /account: card, address, alias, current purchase
 /web/src/components/purchases/ # Purchase cards, progress steps, address form (/account/compras)
 /web/src/lib/grpc/           # Generated TS stubs (gen/), transport, interceptors, typed clients
-/web/src/lib/mock/           # Simulated drop + auction (/drops/7, /br/drops/8), closed lots (/drops), purchases (/account/compras), account (/account) and session (/login); no backend yet
+/web/src/content/pieces/     # One folder per piece: pieza.yaml + photos. The number in the folder name is the auction id
+/web/src/content.config.ts   # Schema of pieza.yaml; an invalid piece stops the build
+/web/src/lib/pieces.ts       # Reads the pieces at build time: getPieces(), getPiece(id)
+/web/src/lib/mock/           # Simulated auction (/drops/7, /br/drops/8), results of closed lots (/drops), purchases (/account/compras), account (/account) and session (/login); no backend yet
 /web/src/lib/auth.ts         # JWT read/write in localStorage
 /web/src/lib/next-path.ts    # Return path after login (same-origin only) and pending bid amount
 /web/src/lib/market.ts       # Path, currency, number format and language per country (MX, BR) — SINGLE source

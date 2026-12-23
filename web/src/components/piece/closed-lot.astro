@@ -12,29 +12,30 @@ import PieceSpecs from '@/components/piece/piece-specs.astro';
 import PieceStory from '@/components/piece/piece-story.astro';
 import { formatShortDateYear, formatTime } from '@/lib/format';
 import { toDropCard } from '@/lib/lot-card';
-import { currentDrops } from '@/lib/mock/drops';
-import { closedLots, type ClosedLot } from '@/lib/mock/lots';
+import { getCurrentPiece } from '@/lib/mock/drops';
+import { getClosedLots, type ClosedLot } from '@/lib/mock/lots';
 
 interface Props {
 	lot: ClosedLot;
 }
 
 const { lot } = Astro.props;
-const currentDrop = currentDrops.MX;
-const { auction, photo, palette, finalPrice, bids, facts, story, closeUps, specs } = lot;
+const { piece, finalPrice, bids } = lot;
+const { cover, facts, story, closeUps, specs } = piece;
+const current = await getCurrentPiece('MX');
 
 // Sin pujas registradas tampoco se conoce la hora exacta del cierre.
 const date = formatShortDateYear(lot.closedAt);
 const result = {
-	palette,
+	palette: piece.card.palette,
 	finalPrice,
 	bids,
 	closedOn: bids ? `${date}, ${formatTime(lot.closedAt)}` : date,
 };
 
 const others = await Promise.all(
-	closedLots
-		.filter((other) => other !== lot)
+	(await getClosedLots())
+		.filter((other) => other.piece.id !== piece.id)
 		.slice(0, 3)
 		.map(toDropCard)
 );
@@ -52,11 +53,11 @@ const others = await Promise.all(
 		<article class="ficha">
 			<div class="flex min-w-0 flex-col gap-7 [grid-area:hero]">
 				<div class="h-[clamp(340px,44vw,560px)] rounded-cybm-media bg-cybm-mist p-[clamp(20px,3vw,40px)]">
-					<Image src={photo.src} alt={photo.alt} quality={85} loading="eager" class="size-full object-contain" />
+					<Image src={cover.src} alt={cover.alt} quality={85} loading="eager" class="size-full object-contain" />
 				</div>
 				<div class="flex flex-col gap-2">
-					<h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em] text-balance">{auction.title}</h1>
-					<p class="text-[17px] leading-6 text-cybm-muted">{auction.subtitle || auction.description}</p>
+					<h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em] text-balance">{piece.title}</h1>
+					<p class="text-[17px] leading-6 text-cybm-muted">{piece.subtitle ?? piece.summary}</p>
 				</div>
 			</div>
 
@@ -66,9 +67,9 @@ const others = await Promise.all(
 					{bids ? <ClosedResult client:load {...result} /> : <ClosedResult {...result} />}
 					<CurrentAuctionLink
 						client:only="react"
-						href={`/drops/${currentDrop.auction.id}`}
-						title={currentDrop.auction.title}
-						photo={currentDrop.cover.src.src}
+						href={`/drops/${current.id}`}
+						title={current.title}
+						photo={current.cover.src.src}
 					>
 						<div slot="fallback" class="h-[72px]"></div>
 					</CurrentAuctionLink>

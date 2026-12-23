@@ -1,0 +1,14 @@
+country: MX
+title: Jarrón de barro negro
+summary: Barro bruñido con una banda grabada de rombos.
+category: Artesanías
+keywords: cerámica
+cover:
+  src: ./frente.webp
+  alt: Jarrón de barro negro con banda grabada de rombos
+card:
+  palette: barro
+specs:
+  - { label: Lote, value: "04" }
+  - { label: Material, value: Barro bruñido }
+  - { label: Decoración, value: Banda grabada de rombos }

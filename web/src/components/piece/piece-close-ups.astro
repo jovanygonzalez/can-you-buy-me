@@ -2,13 +2,9 @@
 import { Image } from 'astro:assets';
 
 import { SECTION_HEADING } from '@/components/piece/heading';
-import type { CloseUp } from '@/lib/mock/drops';
+import type { CloseUps } from '@/lib/pieces';
 
-interface Props {
-	/** "Mírala de cerca" o "Míralo de cerca", según la pieza. */
-	title: string;
-	items: CloseUp[];
-}
+type Props = CloseUps;
 
 const { title, items } = Astro.props;
 ---

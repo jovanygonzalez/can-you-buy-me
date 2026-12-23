@@ -1,0 +1,50 @@
+country: MX
+title: Plato de talavera azul
+subtitle: Barro esmaltado, pieza única, condición nueva
+summary: Barro esmaltado y pintado a mano. 32 cm de diámetro.
+category: Artesanías
+keywords: cerámica
+cover:
+  src: ./frente.webp
+  alt: Plato de talavera con flores azules y centro ocre
+card:
+  palette: talavera
+facts:
+  - icon: painted
+    title: Pintado a mano
+    detail: Sin calca ni plantilla
+  - icon: diameter
+    title: 32 cm de diámetro
+    detail: 4 cm de fondo
+story:
+  title: Doce flores en el borde. Ninguna es igual.
+  body: >-
+    El dibujo se trazó a pincel sobre el esmalte crudo, donde no se puede borrar.
+    De lejos parece simétrico; de cerca se nota en qué flor cargó más la mano.
+  photo:
+    src: ./repisa.webp
+    alt: El plato sobre una repisa de madera, junto a unos libros y un jarrón blanco
+closeUps:
+  title: Míralo de cerca
+  items:
+    - title: La flor del centro
+      body: Ocho pétalos en dos azules alrededor de un botón ocre.
+      photo:
+        src: ./centro.webp
+        alt: Acercamiento a la flor central de ocho pétalos
+    - title: El borde
+      body: Flores y hojas alternadas, con una línea azul que cierra la orilla.
+      photo:
+        src: ./borde.webp
+        alt: Acercamiento a las flores del borde
+    - title: El fondo
+      body: Hundido, con una cadena de gotas que marca el cambio de nivel.
+      photo:
+        src: ./fondo.webp
+        alt: El plato visto de lado, con el fondo hundido
+specs:
+  - { label: Lote, value: "06" }
+  - { label: Año, value: "2026" }
+  - { label: Materiales, value: "Barro, esmalte y pigmentos minerales" }
+  - { label: Medidas, value: "32 cm de diámetro, 4 cm de fondo" }
+  - { label: Edición, value: Pieza única }

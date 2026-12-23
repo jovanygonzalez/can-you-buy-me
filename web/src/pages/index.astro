@@ -11,14 +11,14 @@ import SiteFooter from '@/components/site-footer.astro';
 import SiteHeader from '@/components/site-header.astro';
 import Layout from '@/layouts/Layout.astro';
 import { heroPieces } from '@/lib/landing-pieces';
-import { currentDrops } from '@/lib/mock/drops';
+import { getCurrentPiece } from '@/lib/mock/drops';
 
 import '@/components/landing/landing.css';
 
 const ROOT_ID = 'landing';
 
-const { auction, cover } = currentDrops.MX;
-const href = `/drops/${auction.id}`;
+const { id, title, cover } = await getCurrentPiece('MX');
+const href = `/drops/${id}`;
 const photo = await getImage({ src: cover.src, width: 160, quality: 85 });
 const pieces = await heroPieces();
 ---
@@ -36,7 +36,7 @@ const pieces = await heroPieces();
 				aria-label="Subasta destacada"
 				class="relative z-4 mx-auto max-w-[1304px] px-8 pt-[22px] max-[640px]:px-5"
 			>
-				<AuctionBar client:only="react" href={href} title={auction.title} photo={photo.src}>
+				<AuctionBar client:only="react" href={href} title={title} photo={photo.src}>
 					<div slot="fallback" class="h-[82px] max-[640px]:h-[236px]"></div>
 				</AuctionBar>
 			</section>

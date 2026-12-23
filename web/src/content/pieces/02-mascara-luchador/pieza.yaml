@@ -1,0 +1,14 @@
+country: MX
+title: Máscara de luchador
+summary: Satín magenta con aplicaciones en plata y oro.
+category: Máscaras
+keywords: lucha libre
+cover:
+  src: ./frente.webp
+  alt: Máscara de luchador magenta con ojos y boca en plata y oro
+card:
+  palette: luchador
+specs:
+  - { label: Lote, value: "02" }
+  - { label: Material, value: Satín magenta }
+  - { label: Decoración, value: Aplicaciones en plata y oro }

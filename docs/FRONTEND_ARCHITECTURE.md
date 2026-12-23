@@ -37,7 +37,7 @@ In `/como-funciona`, the questions marked `pending` in `components/how-it-works/
 
 - **Static output.** Pages are generated at build time and served from S3. No Node server.
 - **Never bake live data into HTML.** Current price and auction status are fetched in the browser. The final price of a closed lot no longer changes, so it does go in the HTML.
-- **Catalog changes require a rebuild.** Acceptable while drops are loaded manually.
+- **Catalog changes require a rebuild.** Acceptable while drops are loaded manually. Text and photos live in `src/content/pieces/<id>-<name>/`; the folder number is the auction id in Postgres. The schema (`src/content.config.ts`) stops the build if a piece is invalid. The same file serves the piece before and after closing.
 - **Bidding happens on `/drops/[id]`**, there is no separate `/live` page. The route is generated through `getStaticPaths()` because each drop needs its own HTML for SEO and link previews, so a new drop needs a rebuild.
 - **Hydration:** `client:load` for forms, `client:visible` or `client:idle` for secondary details, `client:only="react"` for the bid card.
 - **State across islands:** islands are separate React trees, so React context does not cross them. Session goes through `lib/auth.ts`. Keep the bid card as a single island.
@@ -78,13 +78,16 @@ can-you-buy-me/
         │   ├── piece/            # /drops/[id]: live drop, closed lot and shared sections
         │   ├── account/          # /account: card, address, alias, current purchase
         │   └── purchases/        # Purchase cards, progress steps, address form
+        ├── content.config.ts     # Schema of a piece
+        ├── content/pieces/       # One folder per piece: pieza.yaml + photos (see its README)
         ├── lib/
+        │   ├── pieces.ts         # Reads the pieces at build time
         │   ├── auth.ts           # JWT in localStorage
         │   ├── next-path.ts      # Return path after login, pending bid amount
         │   ├── market.ts         # Countries: path, language, currency (single source)
         │   ├── messages.ts       # Texts in Spanish and Portuguese
         │   ├── grpc/             # gen/, transport, interceptors, clients
-        │   ├── mock/             # Simulated drop, auction, closed lots and purchases (remove when the backend is wired)
+        │   ├── mock/             # Simulated auction, results of closed lots and purchases (remove when the backend is wired)
         │   ├── stripe.ts         # Phase 1, to be created
         │   └── nats.ts           # Phase 2, to be created
         └── styles/global.css     # Tailwind theme + design tokens (single source)
@@ -159,9 +162,9 @@ The token is readable from JS by design, so an XSS hole would expose it. Keep th
 | `direccion` | `falta` (default), `guardada`. Brazil only; the address is kept in memory |
 | `pujar` | Amount to preselect after login, e.g. `4300` |
 
-The mock follows the same rules as the backend (`api/internal/auction/rules.go`): each bid must be at least $100 (R$ 10 in Brazil) above the current one, a bid in the last 2 minutes resets the clock to 2:00. The card style and color palette of each drop are not in the contract yet.
+The mock follows the same rules as the backend (`api/internal/auction/rules.go`): each bid must be at least $100 (R$ 10 in Brazil) above the current one, a bid in the last 2 minutes resets the clock to 2:00. The card style and color palette of each piece are in its `pieza.yaml`.
 
-`/drops` is also a mock. `lib/mock/lots.ts` holds the closed lots and `lib/mock/current-auction.ts` the current auction; `subasta` picks its state: `en-vivo` (default), `proxima`, `cerrada`, `sin-subasta`. It only affects the country of the page; the country switcher always shows the other one live. The catalog shows `cerrada` the same as `sin-subasta`. Page 2 onwards is generated only when there are more than `LOTS_PER_PAGE` (24) lots. Search runs in the browser over every lot, not just the visible page.
+`/drops` is also a mock. `lib/mock/lots.ts` holds the results of the closed lots, `lib/mock/drops.ts` which piece is up in each country, and `lib/mock/current-auction.ts` the state of the current auction; `subasta` picks its state: `en-vivo` (default), `proxima`, `cerrada`, `sin-subasta`. It only affects the country of the page; the country switcher always shows the other one live. The catalog shows `cerrada` the same as `sin-subasta`. Page 2 onwards is generated only when there are more than `LOTS_PER_PAGE` (24) lots. Search runs in the browser over every lot, not just the visible page.
 
 The landing (`/`) reads the same current auction and `subasta` parameter in its top bar. "Avísame" is simulated: it confirms but saves no email. "Vender mi pieza" and "Contacto" use `PUBLIC_CONTACT_EMAIL`; without it they point to `#vender`. The five hero pieces are illustrative (`lib/landing-pieces.ts`), and picking one sets `data-campo` on the page, which recolors it.
 
@@ -200,7 +203,7 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 
 1. Finish auth end to end: connect the login mock to `LoginWithProvider`, add Apple, and add the alias to the contract.
 2. `/account`: replace the sample card fields with the Stripe Payment Element (SetupIntent), and store addresses in Postgres with a copy on the Stripe Customer.
-3. `/drops` catalog and closed lots: replace the mock with `ListAuctions` (final prices at build time, current auction in the browser).
+3. `/drops` catalog and closed lots: replace the mock with `ListAuctions` (final prices at build time, current auction in the browser), and check that every auction has its folder in `src/content/pieces`.
 4. Live bidding on `/drops/[id]`: replace the mock with snapshot + `placeBid`, then the NATS subscription.
 5. Load test the bid screen with a burst of updates. The backend already has one (`make loadtest`).
 6. Deploy: S3 + CloudFront, `api.` and `nats.` subdomains, NATS TLS + auth.

@@ -1,0 +1,15 @@
+country: MX
+title: Tapete de lana con grecas
+summary: Tejido en telar con lana teñida. 100 × 142 cm.
+category: Artesanías
+keywords: textil
+cover:
+  src: ./frente.webp
+  alt: Tapete rojo de lana con rombos y borde de grecas
+card:
+  palette: tapete
+specs:
+  - { label: Lote, value: "03" }
+  - { label: Material, value: Lana teñida }
+  - { label: Técnica, value: Tejido en telar }
+  - { label: Medidas, value: 100 × 142 cm }

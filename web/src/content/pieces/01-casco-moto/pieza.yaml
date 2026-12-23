@@ -1,0 +1,13 @@
+country: MX
+title: Casco abierto para moto
+summary: Franjas pintadas a mano sobre fondo turquesa.
+category: Motos
+cover:
+  src: ./frente.webp
+  alt: Casco abierto turquesa con franjas crema y naranja
+card:
+  palette: casco
+specs:
+  - { label: Lote, value: "01" }
+  - { label: Decoración, value: Franjas pintadas a mano }
+  - { label: Color, value: Turquesa }

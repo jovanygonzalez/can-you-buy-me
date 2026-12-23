@@ -18,17 +18,20 @@ export const PLAIN_STYLES = [
 export type CardStyle = (typeof CARD_STYLES)[number];
 
 /** Paletas de producto definidas en global.css ([data-paleta]). */
-export type Palette =
-  | "mascara"
-  | "moto"
-  | "tenis"
-  | "pintura"
-  | "barro"
-  | "talavera"
-  | "volcan"
-  | "tapete"
-  | "luchador"
-  | "casco";
+export const PALETTES = [
+  "mascara",
+  "moto",
+  "tenis",
+  "pintura",
+  "barro",
+  "talavera",
+  "volcan",
+  "tapete",
+  "luchador",
+  "casco",
+] as const;
+
+export type Palette = (typeof PALETTES)[number];
 
 /** Imágenes de la pieza que usan algunos estilos. Son URLs ya resueltas. */
 export interface CardArt {
