@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { useMarket } from "@/components/market-context";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,7 @@ export function BidRow({
   amount,
   mine = false,
 }: BidRowProps) {
+  const { market } = useMarket();
   return (
     <li
       className={cn(
@@ -45,7 +47,7 @@ export function BidRow({
           {time}
         </span>
       </span>
-      <span>{formatPrice(amount)}</span>
+      <span>{formatPrice(amount, market)}</span>
     </li>
   );
 }

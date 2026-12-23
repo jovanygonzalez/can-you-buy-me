@@ -12,7 +12,7 @@ import PieceSpecs from '@/components/piece/piece-specs.astro';
 import PieceStory from '@/components/piece/piece-story.astro';
 import { formatShortDateYear, formatTime } from '@/lib/format';
 import { toDropCard } from '@/lib/lot-card';
-import { currentDrop } from '@/lib/mock/drops';
+import { currentDrops } from '@/lib/mock/drops';
 import { closedLots, type ClosedLot } from '@/lib/mock/lots';
 
 interface Props {
@@ -20,6 +20,7 @@ interface Props {
 }
 
 const { lot } = Astro.props;
+const currentDrop = currentDrops.MX;
 const { auction, photo, palette, finalPrice, bids, facts, story, closeUps, specs } = lot;
 
 // Sin pujas registradas tampoco se conoce la hora exacta del cierre.

@@ -1,9 +1,12 @@
 import { useId, useState, type FormEvent, type HTMLAttributes } from "react";
 
+import { useMarket } from "@/components/market-context";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { Country } from "@/lib/market";
 import type { Address } from "@/lib/mock/purchases";
+import { cn } from "@/lib/utils";
 
 interface FieldSpec {
   name: keyof Address;
@@ -12,11 +15,17 @@ interface FieldSpec {
   placeholder?: string;
   type?: "text" | "tel";
   inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
+  /** Deja solo lo que se guarda; por defecto quita espacios a los lados. */
+  clean?: (value: string) => string;
+  /** Por defecto basta con que no esté vacío. */
+  pattern?: RegExp;
   /** Mensaje si está vacío o no cumple. */
   error: string;
 }
 
-const FIELDS: FieldSpec[] = [
+const digits = (value: string) => value.replace(/[\s()+.-]/g, "");
+
+const MX_FIELDS: FieldSpec[] = [
   {
     name: "recipient",
     label: "Quién recibe",
@@ -30,6 +39,9 @@ const FIELDS: FieldSpec[] = [
     autoComplete: "tel",
     placeholder: "10 dígitos",
     type: "tel",
+    // El autocompletado suele agregar la lada +52.
+    clean: (value) => digits(value).replace(/^52(?=\d{10}$)/, ""),
+    pattern: /^\d{10}$/,
     error: "Escribe un teléfono de 10 dígitos",
   },
   {
@@ -51,6 +63,7 @@ const FIELDS: FieldSpec[] = [
     autoComplete: "postal-code",
     placeholder: "5 dígitos",
     inputMode: "numeric",
+    pattern: /^\d{5}$/,
     error: "Escribe un código postal de 5 dígitos",
   },
   {
@@ -61,20 +74,68 @@ const FIELDS: FieldSpec[] = [
   },
 ];
 
-/** Quita espacios y guiones; el autocompletado suele agregar la lada +52. */
-function normalize(name: keyof Address, value: string): string {
-  if (name !== "phone") return value.trim();
-  const digits = value.replace(/[\s()+.-]/g, "");
-  return digits.length === 12 ? digits.replace(/^52/, "") : digits;
+const BR_FIELDS: FieldSpec[] = [
+  {
+    name: "recipient",
+    label: "Quem recebe",
+    autoComplete: "name",
+    placeholder: "Nome e sobrenome",
+    error: "Digite quem vai receber a peça",
+  },
+  {
+    name: "phone",
+    label: "Telefone",
+    autoComplete: "tel",
+    placeholder: "DDD e número",
+    type: "tel",
+    // Fijo de 10 dígitos o celular de 11; puede venir con +55.
+    clean: (value) => digits(value).replace(/^55(?=\d{10,11}$)/, ""),
+    pattern: /^\d{10,11}$/,
+    error: "Digite um telefone com DDD",
+  },
+  {
+    name: "postalCode",
+    label: "CEP",
+    autoComplete: "postal-code",
+    placeholder: "8 dígitos",
+    inputMode: "numeric",
+    clean: digits,
+    pattern: /^\d{8}$/,
+    error: "Digite um CEP de 8 dígitos",
+  },
+  {
+    name: "street",
+    label: "Rua e número",
+    autoComplete: "street-address",
+    placeholder: "Com complemento, se tiver",
+    error: "Digite a rua e o número",
+  },
+  {
+    name: "neighborhood",
+    label: "Bairro",
+    autoComplete: "address-level3",
+    error: "Digite o bairro",
+  },
+  {
+    name: "city",
+    label: "Cidade e estado",
+    autoComplete: "address-level2",
+    error: "Digite a cidade e o estado",
+  },
+];
+
+const FIELDS: Record<Country, FieldSpec[]> = { MX: MX_FIELDS, BR: BR_FIELDS };
+
+interface AddressFormProps {
+  onSave: (address: Address) => void;
+  /** Dentro de una ventana, que ya pone el título. */
+  embedded?: boolean;
 }
 
-function isValid(name: keyof Address, value: string): boolean {
-  if (name === "phone") return /^\d{10}$/.test(value);
-  if (name === "postalCode") return /^\d{5}$/.test(value);
-  return value !== "";
-}
-
-export function AddressForm({ onSave }: { onSave: (address: Address) => void }) {
+/** Dirección de entrega, con los campos del país de la isla. */
+export function AddressForm({ onSave, embedded = false }: AddressFormProps) {
+  const { country, t } = useMarket();
+  const fields = FIELDS[country];
   const id = useId();
   const [invalid, setInvalid] = useState<ReadonlySet<keyof Address>>(new Set());
 
@@ -83,15 +144,15 @@ export function AddressForm({ onSave }: { onSave: (address: Address) => void }) 
     const form = event.currentTarget;
     const data = new FormData(form);
     const address = Object.fromEntries(
-      FIELDS.map(({ name }) => [
-        name,
-        normalize(name, String(data.get(name) ?? "")),
-      ]),
+      fields.map(({ name, clean }) => {
+        const value = String(data.get(name) ?? "").trim();
+        return [name, clean ? clean(value) : value];
+      }),
     ) as Record<keyof Address, string>;
 
-    const failed = FIELDS.map(({ name }) => name).filter(
-      (name) => !isValid(name, address[name]),
-    );
+    const failed = fields
+      .filter(({ name, pattern = /./ }) => !pattern.test(address[name]))
+      .map(({ name }) => name);
     setInvalid(new Set(failed));
     if (failed.length === 0) {
       onSave(address);
@@ -109,14 +170,19 @@ export function AddressForm({ onSave }: { onSave: (address: Address) => void }) 
     <form
       noValidate
       onSubmit={submit}
-      aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-5 border-t border-cybm-border pt-7"
+      aria-labelledby={embedded ? undefined : `${id}-title`}
+      className={cn(
+        "flex flex-col gap-5",
+        !embedded && "border-t border-cybm-border pt-7",
+      )}
     >
-      <h3 id={`${id}-title`} className="text-lg leading-6 font-[650]">
-        ¿A dónde la enviamos?
-      </h3>
+      {!embedded && (
+        <h3 id={`${id}-title`} className="text-lg leading-6 font-[650]">
+          {t.address.question}
+        </h3>
+      )}
       <div className="grid grid-cols-2 items-start gap-4 max-[640px]:grid-cols-1">
-        {FIELDS.map(({ name, label, error, ...input }) => {
+        {fields.map(({ name, label, error, clean, pattern, ...input }) => {
           const failed = invalid.has(name);
           const inputId = `${id}-${name}`;
           return (
@@ -150,7 +216,7 @@ export function AddressForm({ onSave }: { onSave: (address: Address) => void }) 
         })}
       </div>
       <Button type="submit" size="xl" className="self-start px-6">
-        Guardar dirección
+        {t.address.save}
       </Button>
     </form>
   );

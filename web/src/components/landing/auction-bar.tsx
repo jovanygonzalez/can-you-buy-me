@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatClock, formatPrice } from "@/lib/format";
+import { formatClock, formatPrice, formatWeekdayTime } from "@/lib/format";
 import { defaultMarket } from "@/lib/market";
 import {
   useCurrentAuction,
@@ -97,7 +97,7 @@ function Headline({
       )}
       {auction.status === "upcoming" && (
         <span className="text-cybm-muted">
-          Abre el {auction.opensAt.toLowerCase()}
+          Abre el {formatWeekdayTime(auction.opensAt).toLowerCase()}
         </span>
       )}
       {auction.status === "closed" && (

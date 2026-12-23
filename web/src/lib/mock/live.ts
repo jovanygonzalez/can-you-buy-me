@@ -1,3 +1,5 @@
+import type { Country } from "@/lib/market";
+
 /**
  * Estado "en vivo" simulado. Va separado de drops.ts a propósito: el precio y
  * las pujas nunca deben llegar al HTML estático, solo al navegador.
@@ -25,7 +27,7 @@ export type Moment = (typeof MOMENTS)[number];
 export const DEFAULT_MOMENT: Moment = "ultima-hora";
 
 /** Segundos que faltan para el cierre al abrir la página en cada momento. */
-export const SECONDS_LEFT: Record<Moment, number> = {
+const SECONDS_LEFT: Record<Moment, number> = {
   "falta-mucho": 11520,
   "ultima-hora": 2530,
   "ultimos-2-minutos": 75,
@@ -34,38 +36,81 @@ export const SECONDS_LEFT: Record<Moment, number> = {
   ganaste: 3,
 };
 
-/** Lo mínimo que debe subir cada puja. */
-export const MIN_RAISE = 100;
+interface AuctionSetup {
+  openingAmount: number;
+  /** Lo mínimo que debe subir cada puja. */
+  minRaise: number;
+  /** Montos rápidos del card. */
+  raises: number[];
+  totalBids: number;
+  /** Quienes siguen peleando la pieza al final. */
+  lastBidders: number[];
+  /** Quien te supera a los pocos segundos. */
+  rival: number;
+  /** Segundos que faltan en el momento inicial. */
+  secondsLeft: number;
+  closesAt: string;
+  closedAt: string;
+}
 
-const OPENING_AMOUNT = 3000;
-const TOTAL_BIDS = 87;
+/** Subasta simulada de cada país, con montos en su moneda. */
+export const SETUPS: Record<Country, AuctionSetup> = {
+  MX: {
+    openingAmount: 3000,
+    minRaise: 100,
+    raises: [100, 200, 500],
+    totalBids: 87,
+    lastBidders: [7, 118, 52, 118],
+    rival: 52,
+    secondsLeft: SECONDS_LEFT[DEFAULT_MOMENT],
+    closesAt: "9:00 p.m.",
+    closedAt: "9:04 p.m.",
+  },
+  BR: {
+    openingAmount: 640,
+    minRaise: 10,
+    raises: [10, 20, 50],
+    totalBids: 60,
+    lastBidders: [31, 64, 19, 64],
+    rival: 19,
+    secondsLeft: 1115,
+    closesAt: "20:00",
+    closedAt: "20:04",
+  },
+};
+
+export function secondsLeftIn(country: Country, moment: Moment): number {
+  return moment === DEFAULT_MOMENT
+    ? SETUPS[country].secondsLeft
+    : SECONDS_LEFT[moment];
+}
+
 const BIDDERS = [
   7, 31, 52, 118, 64, 12, 203, 88, 45, 150, 19, 97, 176, 33, 71, 140, 5, 112,
   26, 189, 58, 133, 81,
 ];
-/** Quienes siguen peleando la pieza al final. */
-const LAST_BIDDERS = [7, 118, 52, 118];
 
 /**
  * Historial inventado pero siempre igual: unos dos días de pujas, cada vez más
  * seguidas. De la más reciente a la más antigua.
  */
-function bidHistory(now: number): Bid[] {
+function bidHistory(country: Country, now: number): Bid[] {
+  const { openingAmount, minRaise, totalBids, lastBidders } = SETUPS[country];
   const bids: Bid[] = [];
-  let amount = OPENING_AMOUNT;
+  let amount = openingAmount;
   let seed = 11;
   const random = () => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
 
-  for (let i = 0; i < TOTAL_BIDS; i++) {
-    const remaining = TOTAL_BIDS - 1 - i;
+  for (let i = 0; i < totalBids; i++) {
+    const remaining = totalBids - 1 - i;
     let bidder: number;
     if (i < BIDDERS.length) {
       bidder = BIDDERS[i];
-    } else if (remaining < LAST_BIDDERS.length) {
-      bidder = LAST_BIDDERS[LAST_BIDDERS.length - 1 - remaining];
+    } else if (remaining < lastBidders.length) {
+      bidder = lastBidders[lastBidders.length - 1 - remaining];
     } else {
       // Hacia el final solo quedan los primeros siete.
       const active = i > 55 ? 7 : BIDDERS.length;
@@ -75,10 +120,10 @@ function bidHistory(now: number): Bid[] {
     if (bidder === bids[0]?.bidder) {
       bidder = BIDDERS[(BIDDERS.indexOf(bidder) + 1) % BIDDERS.length];
     }
-    if (i > 0) amount += i % 10 === 5 && i < 80 ? 2 * MIN_RAISE : MIN_RAISE;
+    if (i > 0) amount += i % 10 === 5 && i < 80 ? 2 * minRaise : minRaise;
 
     const age =
-      (remaining / (TOTAL_BIDS - 1)) ** 1.7 * 171_000_000 +
+      (remaining / (totalBids - 1)) ** 1.7 * 171_000_000 +
       remaining * 55_000 +
       40_000;
     bids.unshift({ bidder, amount, placedAt: Math.round(now - age) });
@@ -86,16 +131,19 @@ function bidHistory(now: number): Bid[] {
   return bids;
 }
 
-export function initialBids(moment: Moment): Bid[] {
+export function initialBids(country: Country, moment: Moment): Bid[] {
   const now = Date.now();
-  const bids = bidHistory(now);
+  const bids = bidHistory(country, now);
   if (moment !== "ganaste") return bids;
   return [
-    { bidder: null, amount: bids[0].amount + MIN_RAISE, placedAt: now },
+    {
+      bidder: null,
+      amount: bids[0].amount + SETUPS[country].minRaise,
+      placedAt: now,
+    },
     ...bids,
   ];
 }
 
-export const RIVAL = { bidder: 52, raise: 100, delayMs: 5000 };
-export const CLOSES_AT = "9:00 p.m.";
-export const CLOSED_AT = "9:04 p.m.";
+/** Lo que tarda el rival en superar tu puja. */
+export const RIVAL_DELAY_MS = 5000;

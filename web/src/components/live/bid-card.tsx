@@ -1,25 +1,30 @@
 import { CircleCheck, Eye, TrendingUp, type LucideIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
+import { AddressGate } from "@/components/live/address-gate";
 import { BidControls } from "@/components/live/bid-controls";
 import { BidHistory } from "@/components/live/bid-history";
 import { BidNote, type Note } from "@/components/live/bid-note";
 import type { Phase, Standing } from "@/components/live/bid-card-frame";
 import { StatusStrip, type StripTone } from "@/components/live/status-strip";
+import { useMarket } from "@/components/market-context";
 import { buttonVariants } from "@/components/ui/button";
-import { CLOSED_AT, CLOSES_AT, type Bid } from "@/lib/mock/live";
+import { SETUPS, type Bid } from "@/lib/mock/live";
 import {
   FINAL_WINDOW_SECONDS,
   type LiveAuction,
 } from "@/lib/mock/use-mock-auction";
 import { formatClock, formatPrice } from "@/lib/format";
-import { defaultMarket } from "@/lib/market";
+import { defaultCountry, marketPath, type Market } from "@/lib/market";
+import type { Messages } from "@/lib/messages";
+import { readParam } from "@/lib/url-param";
 import { cn } from "@/lib/utils";
 
 const HOUR = 3600;
 
 /** Los precios largos bajan de tamaño para caber en una línea. */
-function priceSize(amount: number, narrow: boolean): string {
-  const size = narrow ? amount * 10 : amount;
+function priceSize(amount: number, market: Market, narrow: boolean): string {
+  const size = narrow || market.symbol.length > 1 ? amount * 10 : amount;
   if (size >= 1_000_000) return "text-[44px]";
   return size >= 100_000 ? "text-[52px]" : "text-[60px]";
 }
@@ -39,11 +44,24 @@ export function BidCard({
   standing,
   stackedHeader,
 }: BidCardProps) {
+  const { country, market, t } = useMarket();
   const { bids, secondsLeft, extended, placeBid } = auction;
+  // Simulado: la dirección vive en memoria, igual que las pujas.
+  const [hasAddress, setHasAddress] = useState(
+    () =>
+      !market.addressToBid ||
+      readParam("direccion", ["falta", "guardada"], "falta") === "guardada",
+  );
+  const controls = useRef<HTMLDivElement>(null);
   const top = bids[0];
   const closed = phase === "closed";
   const winning = standing === "winning";
-  const note = noteFor({ phase, winning, extended });
+  const note = noteFor({ phase, winning, extended, t });
+  // Quien ya pujó tenía dirección.
+  const gated = !closed && !hasAddress && standing === "neutral";
+
+  // Mis compras todavía solo existe para México.
+  const showPurchase = winning && country === defaultCountry;
 
   return (
     <div className="relative flex flex-col gap-4 p-6 max-[900px]:gap-2.5 max-[900px]:p-4">
@@ -55,47 +73,62 @@ export function BidCard({
 
       <div>
         <p className="text-[15px] leading-[21px] text-cybm-muted">
-          {closed ? "Precio final" : "Puja actual"}
+          {closed ? t.bid.final : t.bid.current}
         </p>
         <p className="flex items-baseline gap-2.5">
           <span
             className={cn(
               "leading-[63px] font-bold tracking-[-0.03em]",
-              priceSize(top.amount, stackedHeader),
+              priceSize(top.amount, market, stackedHeader),
             )}
           >
-            {formatPrice(top.amount)}
+            {formatPrice(top.amount, market)}
           </span>
           <span className="text-base text-cybm-muted">
-            {defaultMarket.currency}
+            {market.currency}
           </span>
         </p>
       </div>
 
-      <div aria-live="polite">
-        <StandingStrip closed={closed} standing={standing} leader={top} />
-      </div>
+      {!gated && (
+        <div aria-live="polite">
+          <StandingStrip closed={closed} standing={standing} leader={top} />
+        </div>
+      )}
 
       {!closed && (
-        <BidControls
-          currentAmount={top.amount}
-          winning={winning}
-          note={note}
-          placeBid={placeBid}
-        />
+        <div ref={controls} tabIndex={-1} className="outline-none">
+          {gated ? (
+            <AddressGate
+              onSaved={() => setHasAddress(true)}
+              onClosed={() => controls.current?.focus()}
+            />
+          ) : (
+            <BidControls
+              currentAmount={top.amount}
+              winning={winning}
+              note={note}
+              placeBid={placeBid}
+            />
+          )}
+        </div>
       )}
       {closed && (
         <a
-          href={winning ? "/account/compras?etapa=falta-direccion" : "/drops"}
+          href={
+            showPurchase
+              ? "/account/compras?etapa=falta-direccion"
+              : marketPath(country, "/drops")
+          }
           className={cn(
             buttonVariants({
               size: "xl",
-              variant: winning ? "default" : "outline",
+              variant: showPurchase ? "default" : "outline",
             }),
-            !winning && "border-cybm-ink",
+            !showPurchase && "border-cybm-ink",
           )}
         >
-          {winning ? "Ver mi compra" : "Ver próximas subastas"}
+          {showPurchase ? t.bid.myPurchase : t.bid.upcoming}
         </a>
       )}
 
@@ -110,24 +143,24 @@ function noteFor({
   phase,
   winning,
   extended,
+  t,
 }: {
   phase: Phase;
   winning: boolean;
   extended: boolean;
+  t: Messages;
 }): Note | null {
   if (phase === "closed") {
     return {
-      text: winning
-        ? "Te escribiremos para confirmar el cobro y la entrega"
-        : "Gracias por participar. No se cobró nada a tu tarjeta",
+      text: winning ? t.bid.afterWin : t.bid.afterLoss,
       tone: "muted",
     };
   }
   if (extended) {
-    return { text: "Se agregó tiempo por una nueva puja", tone: "success" };
+    return { text: t.bid.extended, tone: "success" };
   }
   if (phase === "final") {
-    return { text: "Cada nueva puja regresa el reloj a 2:00", tone: "muted" };
+    return { text: t.bid.finalMinutes, tone: "muted" };
   }
   return null;
 }
@@ -141,6 +174,8 @@ function CardHeader({
   secondsLeft: number;
   stacked: boolean;
 }) {
+  const { country, t } = useMarket();
+  const { closesAt, closedAt } = SETUPS[country];
   const closed = phase === "closed";
   const final = phase === "final";
 
@@ -162,17 +197,17 @@ function CardHeader({
             closed ? "bg-cybm-idle" : "bg-cybm-ink",
           )}
         />
-        {closed ? "Cerrada" : "En vivo"}
+        {closed ? t.status.closed : t.status.live}
       </span>
 
       <span
         className={cn("text-cybm-muted", final && "flex items-baseline gap-2")}
       >
-        {closed && `Terminó a las ${CLOSED_AT}`}
-        {!closed && secondsLeft > HOUR && `Cierra hoy, ${CLOSES_AT}`}
+        {closed && t.status.endedAt(closedAt)}
+        {!closed && secondsLeft > HOUR && t.status.closesToday(closesAt)}
         {!closed && secondsLeft <= HOUR && (
           <>
-            Cierra en{" "}
+            {t.status.closesIn}{" "}
             <span
               className={cn(
                 "font-bold text-cybm-ink",
@@ -218,16 +253,19 @@ function StandingStrip({
   standing: Standing;
   leader: Bid;
 }) {
+  const { t } = useMarket();
   // Al cerrar solo importa si ganaste; "te superaron" ya no es accionable.
   const strip = STRIPS[closed && standing === "outbid" ? "neutral" : standing];
 
-  let text = `Postor ${leader.bidder} va ganando`;
-  if (standing === "winning") {
-    text = closed ? "Ganaste esta pieza" : "Vas ganando";
+  let text: string;
+  if (leader.bidder === null) {
+    text = closed ? t.bid.won : t.bid.winning;
   } else if (closed) {
-    text = `Ganó Postor ${leader.bidder}`;
+    text = t.bid.wonBy(leader.bidder);
   } else if (standing === "outbid") {
-    text = "Te superaron";
+    text = t.bid.outbid;
+  } else {
+    text = t.bid.leading(leader.bidder);
   }
 
   return (

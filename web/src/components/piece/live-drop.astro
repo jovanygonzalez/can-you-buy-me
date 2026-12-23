@@ -10,6 +10,8 @@ import PieceCloseUps from '@/components/piece/piece-close-ups.astro';
 import PieceFacts from '@/components/piece/piece-facts.astro';
 import PieceSpecs from '@/components/piece/piece-specs.astro';
 import PieceStory from '@/components/piece/piece-story.astro';
+import { markets } from '@/lib/market';
+import { messages } from '@/lib/messages';
 import type { Drop } from '@/lib/mock/drops';
 
 interface Props {
@@ -17,16 +19,17 @@ interface Props {
 }
 
 const { drop } = Astro.props;
-const { auction, facts, story, closeUps, process, specs, disclosure, turntable, card } = drop;
+const { country, auction, cover, facts, story, closeUps, process, specs, disclosure, turntable, card } = drop;
 
-const frames = turntable.frames.map((frame) => frame.src);
-const art: CardArt = {
-	texture: card.texture.src,
-	sprite: card.sprite.src,
+const text = messages[country].piece;
+
+const art: CardArt | undefined = card.art && {
+	texture: card.art.texture.src,
+	sprite: card.art.sprite.src,
 	peek: {
-		neutral: frames[card.peek.neutral],
-		winning: frames[card.peek.winning],
-		outbid: frames[card.peek.outbid],
+		neutral: card.art.peek.neutral.src,
+		winning: card.art.peek.winning.src,
+		outbid: card.art.peek.outbid.src,
 	},
 };
 
@@ -34,23 +37,42 @@ const notes = [
 	{ icon: FileText, ...disclosure },
 	{
 		icon: CreditCard,
-		title: 'Solo pagas si ganas',
-		body: 'Guardamos tu tarjeta para validar tu puja. El cobro se hace después del cierre.',
+		title: text.payTitle,
+		body: text.payBody,
 	},
 	{
 		icon: TrendingUp,
-		title: 'Tu puja es un compromiso',
-		body: 'Si nadie la supera, la pieza es tuya al precio que ofreciste.',
+		title: text.commitTitle,
+		body: text.commitBody,
 	},
 ];
 ---
 
-<!-- El espacio inferior en móvil deja libre el card fijo. -->
-<div class="overflow-x-clip max-[900px]:pb-[340px]">
+<!-- El espacio inferior en móvil deja libre el card fijo, más alto si pide dirección. -->
+<div
+	class:list={[
+		'overflow-x-clip',
+		markets[country].addressToBid ? 'max-[900px]:pb-[430px]' : 'max-[900px]:pb-[340px]',
+	]}
+>
 	<div class="mx-auto flex max-w-[1240px] items-start gap-12 px-8 pt-7 pb-20 max-[900px]:px-4">
 		<main class="flex min-w-0 flex-1 flex-col gap-[88px]">
 			<section class="flex flex-col gap-7">
-				<PieceTurntable client:load frames={frames} start={turntable.start} alt={turntable.alt} />
+				{
+					turntable ? (
+						<PieceTurntable
+							client:load
+							country={country}
+							frames={turntable.frames.map((frame) => frame.src)}
+							start={turntable.start}
+							alt={turntable.alt}
+						/>
+					) : (
+						<div class="h-[clamp(340px,44vw,600px)] max-[640px]:h-[260px] rounded-cybm-media bg-cybm-mist p-[clamp(20px,3vw,40px)]">
+							<Image src={cover.src} alt={cover.alt} quality={85} loading="eager" class="size-full object-contain" />
+						</div>
+					)
+				}
 				<div class="flex flex-col gap-2">
 					<h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em] text-balance">{auction.title}</h1>
 					<p class="text-[17px] leading-6 text-cybm-muted">{auction.subtitle}</p>
@@ -58,29 +80,33 @@ const notes = [
 				<PieceFacts facts={facts} />
 			</section>
 
-			<PieceStory story={story} />
+			{story && <PieceStory story={story} />}
 
-			<PieceCloseUps title="Mírala de cerca" items={closeUps} />
+			{closeUps && <PieceCloseUps title={text.closeUps} items={closeUps} />}
 
-			<section class="flex flex-wrap items-center gap-x-10 gap-y-8">
-				<Image
-					src={process.photo.src}
-					alt={process.photo.alt}
-					quality={85}
-					class="aspect-square w-80 min-w-0 flex-[1_1_320px] rounded-cybm-media bg-cybm-mist object-cover"
-				/>
-				<div class="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
-					<h2 class={SECTION_HEADING}>{process.title}</h2>
-					{process.paragraphs.map((text) => (
-						<p class="leading-[25px] text-pretty text-cybm-muted">{text}</p>
-					))}
-				</div>
-			</section>
+			{
+				process && (
+					<section class="flex flex-wrap items-center gap-x-10 gap-y-8">
+						<Image
+							src={process.photo.src}
+							alt={process.photo.alt}
+							quality={85}
+							class="aspect-square w-80 min-w-0 flex-[1_1_320px] rounded-cybm-media bg-cybm-mist object-cover"
+						/>
+						<div class="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+							<h2 class={SECTION_HEADING}>{process.title}</h2>
+							{process.paragraphs.map((text) => (
+								<p class="leading-[25px] text-pretty text-cybm-muted">{text}</p>
+							))}
+						</div>
+					</section>
+				)
+			}
 
-			<PieceSpecs specs={specs} />
+			<PieceSpecs specs={specs} country={country} />
 
 			<section class="flex flex-col gap-6">
-				<h2 class={SECTION_HEADING}>Antes de pujar</h2>
+				<h2 class={SECTION_HEADING}>{text.before}</h2>
 				{notes.map(({ icon: Icon, title, body }) => (
 					<div class="flex items-start gap-4">
 						<Icon aria-hidden="true" className="size-7 shrink-0" strokeWidth={1.6} />
@@ -94,7 +120,7 @@ const notes = [
 		</main>
 
 		<!-- Precio y estado solo existen en el navegador: nada de eso va en el HTML. -->
-		<BidPanel client:only="react" estilo={card.style} palette={card.palette} art={art}>
+		<BidPanel client:only="react" country={country} estilo={card.style} palette={card.palette} art={art}>
 			<div
 				slot="fallback"
 				class="h-[560px] w-96 shrink-0 rounded-cybm-card border border-cybm-border shadow-cybm-card max-[900px]:hidden"

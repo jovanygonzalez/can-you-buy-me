@@ -1,4 +1,5 @@
 import { defaultMarket, type Market } from "@/lib/market";
+import type { Messages } from "@/lib/messages";
 
 // Sin país, todos los formatos usan el de México.
 
@@ -24,14 +25,17 @@ export function formatClock(seconds: number): string {
 }
 
 /** Tiempo transcurrido en palabras: "Hace 5 min", "Ayer". */
-export function formatTimeAgo(timestamp: number): string {
+export function formatTimeAgo(
+  timestamp: number,
+  words: Messages["timeAgo"],
+): string {
   const minutes = Math.floor((Date.now() - timestamp) / 60_000);
-  if (minutes < 1) return "Hace un momento";
-  if (minutes < 60) return `Hace ${minutes} min`;
+  if (minutes < 1) return words.now;
+  if (minutes < 60) return words.minutes(minutes);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `Hace ${hours} h`;
+  if (hours < 24) return words.hours(hours);
   const days = Math.floor(hours / 24);
-  return days === 1 ? "Ayer" : `Hace ${days} días`;
+  return days === 1 ? words.yesterday : words.days(days);
 }
 
 /** Nombre del mes o del día en el idioma del país, sin punto final. */
@@ -74,6 +78,15 @@ export function formatShortWeekday(
 ): string {
   const weekday = dateName(date, { weekday: "short" }, market);
   return `${weekday[0].toUpperCase()}${weekday.slice(1)} ${formatShortDate(date, market)}`;
+}
+
+/** "Jueves, 8:00 p.m." */
+export function formatWeekdayTime(
+  date: Date,
+  market: Market = defaultMarket,
+): string {
+  const weekday = dateName(date, { weekday: "long" }, market);
+  return `${weekday[0].toUpperCase()}${weekday.slice(1)}, ${formatTime(date, market)}`;
 }
 
 /** "2 de diciembre" */

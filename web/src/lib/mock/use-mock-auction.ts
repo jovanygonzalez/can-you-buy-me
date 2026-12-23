@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { Country } from "@/lib/market";
 import {
-  MIN_RAISE,
-  RIVAL,
-  SECONDS_LEFT,
+  RIVAL_DELAY_MS,
+  SETUPS,
   initialBids,
+  secondsLeftIn,
   type Bid,
   type Moment,
 } from "@/lib/mock/live";
@@ -32,9 +33,15 @@ export interface LiveAuction {
  * AuctionService.PlaceBid y la suscripción a NATS, un hook que devuelva el
  * mismo LiveAuction la reemplaza sin tocar los componentes.
  */
-export function useMockAuction(moment: Moment): LiveAuction {
-  const [bids, setBids] = useState(() => initialBids(moment));
-  const [secondsLeft, setSecondsLeft] = useState(SECONDS_LEFT[moment]);
+export function useMockAuction(
+  country: Country,
+  moment: Moment,
+): LiveAuction {
+  const { minRaise, rival } = SETUPS[country];
+  const [bids, setBids] = useState(() => initialBids(country, moment));
+  const [secondsLeft, setSecondsLeft] = useState(() =>
+    secondsLeftIn(country, moment),
+  );
   const [extended, setExtended] = useState(false);
   const [pulsing, setPulsing] = useState(false);
 
@@ -50,7 +57,7 @@ export function useMockAuction(moment: Moment): LiveAuction {
   }, []);
 
   useEffect(() => {
-    closesAt.current = Date.now() + SECONDS_LEFT[moment] * 1000;
+    closesAt.current = Date.now() + secondsLeftIn(country, moment) * 1000;
     const tick = window.setInterval(() => {
       const ms = (closesAt.current ?? 0) - Date.now();
       setSecondsLeft(Math.max(0, Math.ceil(ms / 1000)));
@@ -60,14 +67,14 @@ export function useMockAuction(moment: Moment): LiveAuction {
       window.clearInterval(tick);
       Object.values(pending).forEach((id) => window.clearTimeout(id));
     };
-  }, [moment]);
+  }, [country, moment]);
 
   /** Registra una puja; devuelve false si ya cerró o el monto no alcanza. */
   const accept = useCallback(
     (bidder: number | null, amount: number): boolean => {
       const msLeft = (closesAt.current ?? 0) - Date.now();
       if (msLeft <= 0) return false;
-      if (amount < latestBids.current[0].amount + MIN_RAISE) return false;
+      if (amount < latestBids.current[0].amount + minRaise) return false;
 
       latestBids.current = [
         { bidder, amount, placedAt: Date.now() },
@@ -85,17 +92,17 @@ export function useMockAuction(moment: Moment): LiveAuction {
       }
       return true;
     },
-    [schedule],
+    [minRaise, schedule],
   );
 
   const placeBid = useCallback(
     (amount: number) => {
       if (!accept(null, amount)) return;
-      schedule("rival", RIVAL.delayMs, () => {
-        accept(RIVAL.bidder, latestBids.current[0].amount + RIVAL.raise);
+      schedule("rival", RIVAL_DELAY_MS, () => {
+        accept(rival, latestBids.current[0].amount + minRaise);
       });
     },
-    [accept, schedule],
+    [accept, minRaise, rival, schedule],
   );
 
   return { bids, secondsLeft, extended, pulsing, placeBid };

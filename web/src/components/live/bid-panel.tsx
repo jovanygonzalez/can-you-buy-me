@@ -8,11 +8,14 @@ import {
 } from "@/components/live/bid-card-frame";
 import {
   CARD_STYLES,
+  PLAIN_STYLES,
   type CardArt,
   type CardStyle,
   type Palette,
 } from "@/components/live/card-style";
+import { MarketProvider } from "@/components/market-context";
 import { Fireworks } from "@/components/live/fireworks";
+import type { Country } from "@/lib/market";
 import { DEFAULT_MOMENT, MOMENTS, type Bid } from "@/lib/mock/live";
 import {
   FINAL_WINDOW_SECONDS,
@@ -21,10 +24,11 @@ import {
 import { readParam } from "@/lib/url-param";
 
 interface BidPanelProps {
+  country: Country;
   /** Estilo elegido por el subastador; `?estilo=` lo cambia en el mock. */
   estilo: CardStyle;
   palette: Palette;
-  art: CardArt;
+  art?: CardArt;
 }
 
 function phaseOf(secondsLeft: number): Phase {
@@ -41,14 +45,21 @@ function standingOf(bids: Bid[]): Standing {
  * Isla de puja de /drops/[id]. Se monta con client:only porque el precio y el
  * estado solo existen en el navegador.
  */
-export default function BidPanel({ estilo, palette, art }: BidPanelProps) {
+export default function BidPanel({
+  country,
+  estilo,
+  palette,
+  art,
+}: BidPanelProps) {
   const [moment] = useState(() =>
     readParam("momento", MOMENTS, DEFAULT_MOMENT),
   );
-  const [cardStyle] = useState(() => readParam("estilo", CARD_STYLES, estilo));
+  const [cardStyle] = useState(() =>
+    readParam<CardStyle>("estilo", art ? CARD_STYLES : PLAIN_STYLES, estilo),
+  );
   const [celebrating, setCelebrating] = useState(false);
 
-  const auction = useMockAuction(moment);
+  const auction = useMockAuction(country, moment);
   const phase = phaseOf(auction.secondsLeft);
   const standing = standingOf(auction.bids);
 
@@ -61,7 +72,7 @@ export default function BidPanel({ estilo, palette, art }: BidPanelProps) {
   }, [phase, standing]);
 
   return (
-    <>
+    <MarketProvider country={country}>
       <BidCardFrame
         estilo={cardStyle}
         palette={palette}
@@ -79,6 +90,6 @@ export default function BidPanel({ estilo, palette, art }: BidPanelProps) {
         />
       </BidCardFrame>
       {celebrating && <Fireworks onDone={() => setCelebrating(false)} />}
-    </>
+    </MarketProvider>
   );
 }

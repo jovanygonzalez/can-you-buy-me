@@ -135,7 +135,7 @@ Once the MVP validates the market:
 
 ### Code Organization (Frontend — `/web/`)
 ```
-/web/src/pages/              # File-based routes: index, como-funciona, login, register, account, account/compras, drops/index, drops/pagina/[page], drops/[id]
+/web/src/pages/              # File-based routes: index, como-funciona, login, register, account, account/compras, drops/index, drops/pagina/[page], drops/[id], br/drops/index, br/drops/[id]
 /web/src/layouts/            # Shared Astro layout (head, SEO, global styles)
 /web/src/components/         # React islands (forms, countdowns) and Astro components
 /web/src/components/ui/      # shadcn/ui primitives
@@ -146,9 +146,10 @@ Once the MVP validates the market:
 /web/src/components/piece/   # /drops/[id]: live drop, closed lot, shared sections
 /web/src/components/purchases/ # Purchase cards, progress steps, address form (/account/compras)
 /web/src/lib/grpc/           # Generated TS stubs (gen/), transport, interceptors, typed clients
-/web/src/lib/mock/           # Simulated drop + auction (/drops/7), closed lots (/drops) and purchases (/account/compras); no backend yet
+/web/src/lib/mock/           # Simulated drop + auction (/drops/7, /br/drops/8), closed lots (/drops) and purchases (/account/compras); no backend yet
 /web/src/lib/auth.ts         # JWT read/write in localStorage
-/web/src/lib/market.ts       # Currency, number format and language per country (MX, BR) — SINGLE source
+/web/src/lib/market.ts       # Path, currency, number format and language per country (MX, BR) — SINGLE source
+/web/src/lib/messages.ts     # Texts in Spanish and Portuguese for pages that exist in both countries
 /web/src/lib/nats.ts         # NATS WebSocket subscription — to be created in Phase 2
 /web/src/lib/stripe.ts       # Stripe.js Elements + SetupIntent flow — to be created in Phase 1
 /web/src/styles/global.css   # Tailwind theme + design tokens — SINGLE source

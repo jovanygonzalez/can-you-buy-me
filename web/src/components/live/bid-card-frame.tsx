@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { useMarket } from "@/components/market-context";
 import type {
   CardArt,
   CardStyle,
@@ -14,7 +15,8 @@ export type Standing = "neutral" | "winning" | "outbid";
 interface BidCardFrameProps {
   estilo: CardStyle;
   palette: Palette;
-  art: CardArt;
+  /** Sin imágenes solo se usan los PLAIN_STYLES. */
+  art?: CardArt;
   phase: Phase;
   standing: Standing;
   pulsing: boolean;
@@ -36,6 +38,7 @@ export function BidCardFrame({
   celebrating,
   children,
 }: BidCardFrameProps) {
+  const { t } = useMarket();
   return (
     <div
       className="bid-frame"
@@ -52,18 +55,18 @@ export function BidCardFrame({
           <span />
         </div>
       )}
-      {estilo === "asomada" && (
+      {estilo === "asomada" && art && (
         <img className="bid-asomada" src={art.peek[standing]} alt="" />
       )}
 
-      <aside className="bid-card" aria-label="Pujas">
-        {estilo === "textura" && (
+      <aside className="bid-card" aria-label={t.bid.card}>
+        {estilo === "textura" && art && (
           <div className="bid-textura" aria-hidden="true">
             <img src={art.texture} alt="" />
             <span />
           </div>
         )}
-        {estilo === "vitrina" && (
+        {estilo === "vitrina" && art && (
           <>
             <div className="bid-vitrina-luz" aria-hidden="true" />
             <SpinningPiece sprite={art.sprite} fast={pulsing} />
@@ -89,6 +92,7 @@ function spritePosition(frame: number): string {
 
 /** La pieza oscila y acelera cuando entra una puja. */
 function SpinningPiece({ sprite, fast }: { sprite: string; fast: boolean }) {
+  const { t } = useMarket();
   const ref = useRef<HTMLDivElement>(null);
   const fastRef = useRef(fast);
 
@@ -121,7 +125,7 @@ function SpinningPiece({ sprite, fast }: { sprite: string; fast: boolean }) {
       ref={ref}
       className="bid-vitrina-pieza"
       role="img"
-      aria-label="La pieza en giro"
+      aria-label={t.bid.spinning}
       style={{ backgroundImage: `url(${sprite})` }}
     />
   );

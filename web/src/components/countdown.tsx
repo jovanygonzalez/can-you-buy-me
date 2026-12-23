@@ -1,3 +1,6 @@
+import { useMarket } from "@/components/market-context";
+import type { Messages } from "@/lib/messages";
+
 interface CountdownProps {
   /** Segundos que faltan. El reloj lo lleva la página; aquí solo se dibuja. */
   seconds: number;
@@ -14,27 +17,29 @@ interface Unit {
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /** Tres unidades: días, horas y minutos; el último día, horas a segundos. */
-function unitsOf(seconds: number): Unit[] {
+function unitsOf(seconds: number, words: Messages["countdown"]): Unit[] {
   const total = Math.max(0, Math.floor(seconds));
   const days = Math.floor(total / 86400);
   const hours = pad(Math.floor((total % 86400) / 3600));
   const minutes = pad(Math.floor((total % 3600) / 60));
   const clock = [
-    { value: hours, short: "h", long: "horas" },
-    { value: minutes, short: "min", long: "minutos" },
+    { value: hours, short: "h", long: words.hours },
+    { value: minutes, short: "min", long: words.minutes },
   ];
   return days > 0
-    ? [{ value: String(days), short: "d", long: "días" }, ...clock]
-    : [...clock, { value: pad(total % 60), short: "s", long: "segundos" }];
+    ? [{ value: String(days), short: "d", long: words.days }, ...clock]
+    : [...clock, { value: pad(total % 60), short: "s", long: words.seconds }];
 }
 
 /** Tiempo para que abra un drop. El cierre de una subasta lo muestra BidCard. */
 export function Countdown({
   seconds,
-  label = "Abre en",
+  label: customLabel,
   size = "default",
 }: CountdownProps) {
-  const units = unitsOf(seconds);
+  const { t } = useMarket();
+  const label = customLabel ?? t.countdown.opensIn;
+  const units = unitsOf(seconds, t.countdown);
 
   if (size === "sm") {
     return (

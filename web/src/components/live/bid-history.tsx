@@ -2,6 +2,7 @@ import { Users } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import { BidRow } from "@/components/live/bid-row";
+import { useMarket } from "@/components/market-context";
 import { Button } from "@/components/ui/button";
 import { formatTimeAgo } from "@/lib/format";
 import type { Bid } from "@/lib/mock/live";
@@ -12,6 +13,7 @@ const MIN_PEOPLE_SHOWN = 10;
 
 /** Últimas pujas y, al abrirlo, el historial completo con scroll. */
 export function BidHistory({ bids, closed }: { bids: Bid[]; closed: boolean }) {
+  const { t } = useMarket();
   const [expanded, setExpanded] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   const listId = useId();
@@ -32,7 +34,7 @@ export function BidHistory({ bids, closed }: { bids: Bid[]; closed: boolean }) {
               className="size-5 shrink-0"
               strokeWidth={1.7}
             />
-            {people} {closed ? "personas pujaron" : "personas pujando"}
+            {closed ? t.bid.peopleBid(people) : t.bid.peopleBidding(people)}
           </span>
         )}
         {bids.length > VISIBLE_BIDS && (
@@ -43,27 +45,26 @@ export function BidHistory({ bids, closed }: { bids: Bid[]; closed: boolean }) {
             onClick={toggle}
             className="ml-auto px-0 text-[15px] font-semibold underline underline-offset-3"
           >
-            {expanded ? "Ver menos" : `Ver las ${bids.length} pujas`}
+            {expanded ? t.bid.showLess : t.bid.showAll(bids.length)}
           </Button>
         )}
       </div>
       <ol
         ref={list}
         id={listId}
-        aria-label="Pujas, de la más reciente a la primera"
+        aria-label={t.bid.history}
         data-expanded={expanded || undefined}
         tabIndex={expanded ? 0 : undefined}
       >
         {(expanded ? bids : bids.slice(0, VISIBLE_BIDS)).map((bid) => {
-          const mine = bid.bidder === null;
           return (
             <BidRow
               key={bid.amount}
-              badge={mine ? "Tú" : bid.bidder}
-              name={mine ? "Tú" : `Postor ${bid.bidder}`}
-              time={formatTimeAgo(bid.placedAt)}
+              badge={bid.bidder ?? t.bid.you}
+              name={bid.bidder === null ? t.bid.you : t.bid.bidder(bid.bidder)}
+              time={formatTimeAgo(bid.placedAt, t.timeAgo)}
               amount={bid.amount}
-              mine={mine}
+              mine={bid.bidder === null}
             />
           );
         })}

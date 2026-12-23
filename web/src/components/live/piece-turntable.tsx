@@ -1,9 +1,13 @@
 import { Rotate3d } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import type { Country } from "@/lib/market";
+import { messages } from "@/lib/messages";
+
 const SCROLL_PX_PER_FRAME = 75;
 
 interface PieceTurntableProps {
+  country: Country;
   /** URLs de los cuadros, de un perfil al otro. */
   frames: string[];
   start: number;
@@ -15,6 +19,7 @@ interface PieceTurntableProps {
  * desde ahí manda el control.
  */
 export default function PieceTurntable({
+  country,
   frames,
   start,
   alt,
@@ -52,7 +57,7 @@ export default function PieceTurntable({
           className="size-[22px] shrink-0"
           strokeWidth={1.6}
         />
-        Girar
+        {messages[country].piece.turn}
         <input
           type="range"
           min={0}

@@ -5,18 +5,25 @@ import PastLots, { type SearchableLot } from '@/components/catalog/past-lots';
 import SiteHeader from '@/components/site-header.astro';
 import Layout from '@/layouts/Layout.astro';
 import { toDropCard } from '@/lib/lot-card';
-import { currentDrop } from '@/lib/mock/drops';
+import { defaultCountry, marketPath, type Country } from '@/lib/market';
+import { messages } from '@/lib/messages';
+import { currentDrops } from '@/lib/mock/drops';
 import { closedLots, LOTS_PER_PAGE } from '@/lib/mock/lots';
 
 interface Props {
 	page: number;
+	country?: Country;
 }
 
-const { page } = Astro.props;
-const { auction, summary, cover, card } = currentDrop;
+const { page, country = defaultCountry } = Astro.props;
+const { catalog, nav } = messages[country];
+const { auction, summary, cover, card } = currentDrops[country];
+
+// Todos los lotes cerrados son de México; Brasil todavía no tiene.
+const closed = country === defaultCountry ? closedLots : [];
 
 const lots: SearchableLot[] = await Promise.all(
-	closedLots.map(async (lot) => {
+	closed.map(async (lot) => {
 		const data = await toDropCard(lot);
 		const { title, description, category } = lot.auction;
 		return {
@@ -26,15 +33,16 @@ const lots: SearchableLot[] = await Promise.all(
 	})
 );
 
-const href = `/drops/${auction.id}`;
-const title = page === 1 ? 'Subastas' : `Piezas subastadas, página ${page}`;
+const href = marketPath(country, `/drops/${auction.id}`);
+const title = page === 1 ? nav.auctions : `Piezas subastadas, página ${page}`;
 ---
 
 <Layout
 	title={`${title} — Can You Buy Me`}
-	description="Una pieza a la vez, en vivo. Mira la subasta actual y el precio final de las piezas anteriores."
+	description={catalog.description}
+	country={country}
 >
-	<SiteHeader current="Subastas" />
+	<SiteHeader current="auctions" country={country} />
 
 	<main
 		class:list={[
@@ -47,11 +55,12 @@ const title = page === 1 ? 'Subastas' : `Piezas subastadas, página ${page}`;
 			page === 1 ? (
 				<div class="flex flex-col gap-[clamp(28px,3.2vw,40px)]">
 					<div class="flex flex-col gap-2">
-						<h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em]">Subastas</h1>
-						<p class="text-[17px] leading-6 text-cybm-muted">Una pieza a la vez, en vivo.</p>
+						<h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em]">{catalog.heading}</h1>
+						<p class="text-[17px] leading-6 text-cybm-muted">{catalog.terms}</p>
 					</div>
 					<CurrentAuction
 						client:only="react"
+						country={country}
 						href={href}
 						title={auction.title}
 						summary={summary}
@@ -68,6 +77,6 @@ const title = page === 1 ? 'Subastas' : `Piezas subastadas, página ${page}`;
 			)
 		}
 
-		<PastLots client:load lots={lots} page={page} perPage={LOTS_PER_PAGE} />
+		{lots.length > 0 && <PastLots client:load lots={lots} page={page} perPage={LOTS_PER_PAGE} />}
 	</main>
 </Layout>

@@ -11,13 +11,13 @@ import SiteFooter from '@/components/site-footer.astro';
 import SiteHeader from '@/components/site-header.astro';
 import Layout from '@/layouts/Layout.astro';
 import { heroPieces } from '@/lib/landing-pieces';
-import { currentDrop } from '@/lib/mock/drops';
+import { currentDrops } from '@/lib/mock/drops';
 
 import '@/components/landing/landing.css';
 
 const ROOT_ID = 'landing';
 
-const { auction, cover } = currentDrop;
+const { auction, cover } = currentDrops.MX;
 const href = `/drops/${auction.id}`;
 const photo = await getImage({ src: cover.src, width: 160, quality: 85 });
 const pieces = await heroPieces();

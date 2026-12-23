@@ -2,12 +2,12 @@ import { X } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 
 import { BidNote, type Note } from "@/components/live/bid-note";
+import { useMarket } from "@/components/market-context";
 import { Button } from "@/components/ui/button";
 import { formatNumber, formatPrice } from "@/lib/format";
-import { MIN_RAISE } from "@/lib/mock/live";
+import { SETUPS } from "@/lib/mock/live";
 import { cn } from "@/lib/utils";
 
-const RAISES = [100, 200, 500];
 const MAX_DIGITS = 7;
 /** Desde este múltiplo de la puja actual se pide confirmar (¿un cero de más?). */
 const CONFIRM_FROM = 3;
@@ -29,14 +29,18 @@ export function BidControls({
   note,
   placeBid,
 }: BidControlsProps) {
+  const { country, market, t } = useMarket();
+  const { minRaise, raises } = SETUPS[country];
+  const price = (value: number) => formatPrice(value, market);
+
   const [mode, setMode] = useState<Mode>("quick");
-  const [raise, setRaise] = useState(RAISES[0]);
+  const [raise, setRaise] = useState(raises[0]);
   const [typed, setTyped] = useState(0);
   // Al volver del monto libre el foco regresa a "Otro", no al inicio de la página.
   const [returning, setReturning] = useState(false);
   const noteId = useId();
 
-  const minimum = currentAmount + MIN_RAISE;
+  const minimum = currentAmount + minRaise;
   const custom = mode === "custom";
   const amount = custom ? typed : currentAmount + raise;
   const tooLow = custom && typed < minimum;
@@ -81,10 +85,10 @@ export function BidControls({
       <div className="flex flex-col gap-4 max-[900px]:gap-2.5">
         <div role="alert" className="flex h-12 flex-col justify-center">
           <p className="text-xl leading-[26px] font-bold">
-            ¿Pujar {formatPrice(typed)}?
+            {t.bid.confirm(price(typed))}
           </p>
           <p className="text-[15px] leading-[21px] text-cybm-muted">
-            Es {times} veces la puja actual
+            {t.bid.times(times.toLocaleString(market.lang))}
           </p>
         </div>
         <div className="flex gap-2">
@@ -95,7 +99,7 @@ export function BidControls({
             onClick={() => setMode("custom")}
             className="flex-1 border-cybm-ink"
           >
-            Corregir
+            {t.bid.fix}
           </Button>
           <Button
             size="xl"
@@ -103,7 +107,7 @@ export function BidControls({
             onClick={(event) => event.detail <= 1 && confirm()}
             className="flex-1 bg-(--bid-cta) hover:bg-(--bid-cta)/85"
           >
-            Sí, pujar
+            {t.bid.confirmYes}
           </Button>
         </div>
         <BidNote note={note} />
@@ -114,10 +118,10 @@ export function BidControls({
   const invalid = tooLow && typed > 0;
   const customNote: Note = invalid
     ? {
-        text: `Tu puja debe ser de ${formatPrice(minimum)} o más`,
+        text: t.bid.tooLow(price(minimum)),
         tone: "danger",
       }
-    : { text: `Puedes pujar desde ${formatPrice(minimum)}`, tone: "muted" };
+    : { text: t.bid.from(price(minimum)), tone: "muted" };
 
   return (
     <div className="flex flex-col gap-4 max-[900px]:gap-2.5">
@@ -130,17 +134,17 @@ export function BidControls({
               invalid && "border-cybm-danger",
             )}
           >
-            <span aria-hidden="true">$</span>
+            <span aria-hidden="true">{market.symbol.trim()}</span>
             <input
               autoFocus
               type="text"
               inputMode="numeric"
               autoComplete="off"
-              aria-label="Tu puja en pesos"
+              aria-label={t.bid.field}
               aria-invalid={invalid}
               aria-describedby={noteId}
-              placeholder={formatNumber(minimum)}
-              value={typed ? formatNumber(typed) : ""}
+              placeholder={formatNumber(minimum, market)}
+              value={typed ? formatNumber(typed, market) : ""}
               onChange={(event) => {
                 const digits = event.target.value.replace(/\D/g, "");
                 setTyped(Number(digits.slice(0, MAX_DIGITS)));
@@ -152,7 +156,7 @@ export function BidControls({
           <Button
             variant="outline"
             size="icon-lg"
-            aria-label="Volver a los montos rápidos"
+            aria-label={t.bid.backToRaises}
             onClick={() => setMode("quick")}
           >
             <X aria-hidden="true" className="size-5" strokeWidth={1.8} />
@@ -162,10 +166,10 @@ export function BidControls({
         <div
           key="quick"
           role="group"
-          aria-label="Cuánto subir"
+          aria-label={t.bid.raiseBy}
           className="flex gap-2"
         >
-          {RAISES.map((value) => (
+          {raises.map((value) => (
             <Button
               key={value}
               variant="outline"
@@ -173,7 +177,7 @@ export function BidControls({
               onClick={() => setRaise(value)}
               className="h-12 flex-1 rounded-(--radius-cybm) px-0 text-base font-semibold aria-pressed:border-cybm-ink aria-pressed:inset-ring aria-pressed:inset-ring-cybm-ink"
             >
-              + ${value}
+              + {price(value)}
             </Button>
           ))}
           <Button
@@ -182,7 +186,7 @@ export function BidControls({
             onClick={openCustom}
             className="h-12 flex-1 rounded-(--radius-cybm) px-0 text-base font-semibold"
           >
-            Otro
+            {t.bid.other}
           </Button>
         </div>
       )}
@@ -193,8 +197,10 @@ export function BidControls({
         className="w-full bg-(--bid-cta) hover:bg-(--bid-cta)/85 aria-disabled:cursor-not-allowed aria-disabled:bg-cybm-border aria-disabled:text-cybm-muted"
       >
         {custom && !typed
-          ? "Escribe tu puja"
-          : `${winning ? "Subir mi puja a" : "Pujar"} ${formatPrice(amount)}`}
+          ? t.bid.type
+          : winning
+            ? t.bid.raiseTo(price(amount))
+            : t.bid.place(price(amount))}
       </Button>
       <BidNote id={noteId} note={custom ? customNote : note} />
     </div>

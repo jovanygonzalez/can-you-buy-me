@@ -8,6 +8,13 @@ export const CARD_STYLES = [
   "vitrina",
 ] as const;
 
+/** Los que se ven bien sin imágenes extra de la pieza (CardArt). */
+export const PLAIN_STYLES = [
+  "filo",
+  "simple",
+  "aura",
+] as const satisfies readonly CardStyle[];
+
 export type CardStyle = (typeof CARD_STYLES)[number];
 
 /** Paletas de producto definidas en global.css ([data-paleta]). */

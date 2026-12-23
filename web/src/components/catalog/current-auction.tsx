@@ -1,15 +1,17 @@
 import { AuctionStatus } from "@/components/catalog/auction-status";
 import { Countdown } from "@/components/countdown";
+import { MarketProvider, useMarket } from "@/components/market-context";
 import type { Palette } from "@/components/live/card-style";
 import { buttonVariants } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
-import { defaultMarket } from "@/lib/market";
+import type { Country } from "@/lib/market";
 import { useCurrentAuction } from "@/lib/mock/current-auction";
 import { cn } from "@/lib/utils";
 
 import "../piece-border.css";
 
 interface CurrentAuctionProps {
+  country: Country;
   href: string;
   title: string;
   summary: string;
@@ -18,23 +20,33 @@ interface CurrentAuctionProps {
 }
 
 /** La subasta en curso o la siguiente, en grande al inicio del catálogo. */
-export default function CurrentAuction({
+export default function CurrentAuction(props: CurrentAuctionProps) {
+  return (
+    <MarketProvider country={props.country}>
+      <Auction {...props} />
+    </MarketProvider>
+  );
+}
+
+function Auction({
+  country,
   href,
   title,
   summary,
   photo,
   palette,
 }: CurrentAuctionProps) {
-  const auction = useCurrentAuction();
+  const { market, t } = useMarket();
+  const auction = useCurrentAuction(country);
 
   if (auction.status === "none" || auction.status === "closed") {
     return (
       <section className="flex flex-col gap-1 border-y border-cybm-border py-7">
         <h2 className="text-lg leading-6 font-semibold">
-          Por ahora no hay subasta abierta
+          {t.catalog.noneTitle}
         </h2>
         <p className="leading-[25px] text-cybm-muted">
-          La próxima pieza se anuncia en esta página.
+          {t.catalog.noneBody}
         </p>
       </section>
     );
@@ -43,7 +55,7 @@ export default function CurrentAuction({
   const live = auction.status === "live";
   return (
     <section
-      aria-label={live ? "En vivo" : "Próxima"}
+      aria-label={live ? t.status.live : t.status.upcoming}
       data-paleta={palette}
       className="flex flex-wrap items-center gap-x-12 gap-y-7"
     >
@@ -76,14 +88,14 @@ export default function CurrentAuction({
         {live ? (
           <div>
             <p className="text-[15px] leading-[21px] text-cybm-muted">
-              Puja actual
+              {t.bid.current}
             </p>
             <p className="flex items-baseline gap-2">
               <span className="text-[60px] leading-[63px] font-bold tracking-[-0.03em]">
-                {formatPrice(auction.amount)}
+                {formatPrice(auction.amount, market)}
               </span>
               <span className="text-[15px] text-cybm-muted">
-                {defaultMarket.currency}
+                {market.currency}
               </span>
             </p>
           </div>
@@ -94,7 +106,7 @@ export default function CurrentAuction({
           href={href}
           className={cn(buttonVariants({ size: "xl" }), "w-full max-w-96")}
         >
-          {live ? "Entrar a la subasta" : "Ver la pieza"}
+          {live ? t.catalog.enter : t.catalog.viewPiece}
         </a>
       </div>
     </section>

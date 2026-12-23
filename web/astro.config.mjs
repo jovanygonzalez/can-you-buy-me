@@ -11,5 +11,8 @@ export default defineConfig({
     plugins: [tailwindcss()]
   },
 
+  // Brasil no tiene landing propia todavía.
+  redirects: { "/br": "/br/drops" },
+
   integrations: [react()]
 });

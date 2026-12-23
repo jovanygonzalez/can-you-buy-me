@@ -1,0 +1,22 @@
+---
+import LiveDrop from '@/components/piece/live-drop.astro';
+import SiteHeader from '@/components/site-header.astro';
+import Layout from '@/layouts/Layout.astro';
+import { dropsIn, type Drop } from '@/lib/mock/drops';
+
+export function getStaticPaths() {
+	return dropsIn('BR').map((drop) => ({ params: { id: String(drop.auction.id) }, props: { drop } }));
+}
+
+interface Props {
+	drop: Drop;
+}
+
+const { drop } = Astro.props;
+const { title, description } = drop.auction;
+---
+
+<Layout title={`${title} — Can You Buy Me`} description={description} country="BR">
+	<SiteHeader current="auctions" country="BR" />
+	<LiveDrop drop={drop} />
+</Layout>

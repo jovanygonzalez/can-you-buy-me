@@ -3,12 +3,12 @@ import ClosedLot from '@/components/piece/closed-lot.astro';
 import LiveDrop from '@/components/piece/live-drop.astro';
 import SiteHeader from '@/components/site-header.astro';
 import Layout from '@/layouts/Layout.astro';
-import { drops, type Drop } from '@/lib/mock/drops';
+import { dropsIn, type Drop } from '@/lib/mock/drops';
 import { closedLots, type ClosedLot as Lot } from '@/lib/mock/lots';
 
 export function getStaticPaths() {
 	return [
-		...drops.map((drop) => ({ params: { id: String(drop.auction.id) }, props: { drop } })),
+		...dropsIn('MX').map((drop) => ({ params: { id: String(drop.auction.id) }, props: { drop } })),
 		...closedLots.map((lot) => ({ params: { id: String(lot.auction.id) }, props: { lot } })),
 	];
 }
@@ -21,6 +21,6 @@ const { title, description } = (drop ?? lot).auction;
 ---
 
 <Layout title={`${title} — Can You Buy Me`} description={description}>
-	<SiteHeader current="Subastas" />
+	<SiteHeader current="auctions" />
 	{drop ? <LiveDrop drop={drop} /> : <ClosedLot lot={lot} />}
 </Layout>

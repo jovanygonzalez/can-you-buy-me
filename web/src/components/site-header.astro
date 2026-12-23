@@ -1,46 +1,91 @@
 ---
+import { getImage } from 'astro:assets';
+
+import CountrySwitcher, { type CountryOption } from '@/components/country-switcher';
 import { buttonVariants } from '@/components/ui/button';
+import { countries, defaultCountry, marketPath, markets, type Country } from '@/lib/market';
+import { messages } from '@/lib/messages';
+import { currentDrops } from '@/lib/mock/drops';
 import { cn } from '@/lib/utils';
 
 interface Props {
 	/** Enlace de la sección actual. */
-	current?: 'Subastas' | 'Cómo funciona' | 'Mi cuenta';
+	current?: 'auctions' | 'how' | 'account';
+	country?: Country;
 	/** En la landing, Piezas y Vender llevan a sus secciones. */
 	variant?: 'default' | 'landing';
 }
 
-const { current, variant = 'default' } = Astro.props;
+const { current, country = defaultCountry, variant = 'default' } = Astro.props;
 const landing = variant === 'landing';
+const { nav } = messages[country];
+// Cómo funciona y Mi cuenta todavía existen solo en español.
+const spanish = country === defaultCountry ? undefined : markets[defaultCountry].lang;
 
-// Las páginas que todavía no existen quedan en "#".
-const links = landing
+interface NavLink {
+	label: string;
+	href: string;
+	key?: Props['current'];
+	hreflang?: string;
+}
+
+const links: NavLink[] = landing
 	? [
 			{ label: 'Piezas', href: '#piezas' },
 			{ label: 'Cómo funciona', href: '/como-funciona' },
 			{ label: 'Vender', href: '#vender' },
 		]
 	: [
-			{ label: 'Subastas', href: '/drops' },
-			{ label: 'Cómo funciona', href: '/como-funciona' },
-			{ label: 'Mi cuenta', href: '/account/compras' },
+			{ key: 'auctions', label: nav.auctions, href: marketPath(country, '/drops') },
+			{ key: 'how', label: nav.how, href: '/como-funciona', hreflang: spanish },
+			{ key: 'account', label: nav.account, href: '/account/compras', hreflang: spanish },
 		];
+
+const options: CountryOption[] = await Promise.all(
+	countries.map(async (id) => {
+		const { names, cover } = currentDrops[id];
+		const photo = await getImage({ src: cover.src, width: 128, quality: 85 });
+		return { country: id, piece: names[country], photo: photo.src };
+	})
+);
 ---
 
 <header class:list={[!landing && 'border-b border-cybm-border']}>
 	<div
 		class:list={[
-			'mx-auto flex items-center justify-between gap-y-2 px-8 py-3.5',
+			'mx-auto flex justify-between gap-y-2 px-8 py-3.5',
+			// En teléfono el país baja a otra fila en la landing: no cabe junto a "Crear cuenta".
+			landing ? 'items-center max-[640px]:items-start' : 'items-center',
 			landing
 				? 'max-w-[1304px] gap-x-8 max-[640px]:gap-x-3 max-[640px]:px-5'
 				: 'max-w-[1240px] flex-wrap gap-x-8 max-[900px]:px-4',
 		]}
 	>
-		<a href="/" class="text-[22px] leading-[27px] font-[650] tracking-[-0.02em]">Can You Buy Me</a>
-		<nav aria-label="Principal" class:list={['flex gap-7', landing ? 'items-center text-base font-semibold' : 'font-medium']}>
-			{links.map(({ label, href }) => (
+		<div
+			class:list={[
+				'flex items-center gap-x-5 gap-y-1',
+				landing
+					? 'max-[640px]:flex-col max-[640px]:items-start'
+					: 'max-[640px]:w-full max-[640px]:justify-between',
+			]}
+		>
+			<a
+				href={country === defaultCountry ? '/' : marketPath(country, '/drops')}
+				class:list={[
+					'text-[22px] leading-[27px] font-[650] tracking-[-0.02em] whitespace-nowrap',
+					landing && 'max-[640px]:flex max-[640px]:h-11 max-[640px]:items-center',
+				]}
+			>
+				Can You Buy Me
+			</a>
+			<CountrySwitcher client:load country={country} options={options} />
+		</div>
+		<nav aria-label={nav.label} class:list={['flex gap-7', landing ? 'items-center text-base font-semibold' : 'font-medium']}>
+			{links.map(({ key, label, href, hreflang }) => (
 				<a
 					href={href}
-					aria-current={label === current ? 'page' : undefined}
+					hreflang={hreflang}
+					aria-current={key && key === current ? 'page' : undefined}
 					class:list={[
 						'flex h-11 items-center hover:text-cybm-muted aria-[current=page]:font-bold',
 						landing && 'max-[640px]:hidden',
