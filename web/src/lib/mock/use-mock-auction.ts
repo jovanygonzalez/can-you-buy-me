@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
+  MIN_RAISE,
   RIVAL,
   SECONDS_LEFT,
   initialBids,
@@ -22,7 +23,8 @@ export interface LiveAuction {
   extended: boolean;
   /** Acaba de entrar una puja. */
   pulsing: boolean;
-  placeBid: (raise: number) => void;
+  /** Puja por un monto total; se ignora si no alcanza el mínimo. */
+  placeBid: (amount: number) => void;
 }
 
 /**
@@ -36,6 +38,8 @@ export function useMockAuction(moment: Moment): LiveAuction {
   const [extended, setExtended] = useState(false);
   const [pulsing, setPulsing] = useState(false);
 
+  // Copia al día para validar una puja sin esperar al siguiente render.
+  const latestBids = useRef(bids);
   const closesAt = useRef<number | null>(null);
   const timers = useRef<Record<string, number>>({});
 
@@ -58,13 +62,18 @@ export function useMockAuction(moment: Moment): LiveAuction {
     };
   }, [moment]);
 
-  /** Registra una puja; devuelve false si la subasta ya cerró. */
+  /** Registra una puja; devuelve false si ya cerró o el monto no alcanza. */
   const accept = useCallback(
-    (bidder: number | null, raise: number): boolean => {
+    (bidder: number | null, amount: number): boolean => {
       const msLeft = (closesAt.current ?? 0) - Date.now();
       if (msLeft <= 0) return false;
+      if (amount < latestBids.current[0].amount + MIN_RAISE) return false;
 
-      setBids((prev) => [{ bidder, amount: prev[0].amount + raise }, ...prev]);
+      latestBids.current = [
+        { bidder, amount, placedAt: Date.now() },
+        ...latestBids.current,
+      ];
+      setBids(latestBids.current);
       setPulsing(true);
       schedule("pulse", PULSE_MS, () => setPulsing(false));
 
@@ -80,10 +89,10 @@ export function useMockAuction(moment: Moment): LiveAuction {
   );
 
   const placeBid = useCallback(
-    (raise: number) => {
-      if (!accept(null, raise)) return;
+    (amount: number) => {
+      if (!accept(null, amount)) return;
       schedule("rival", RIVAL.delayMs, () => {
-        accept(RIVAL.bidder, RIVAL.raise);
+        accept(RIVAL.bidder, latestBids.current[0].amount + RIVAL.raise);
       });
     },
     [accept, schedule],

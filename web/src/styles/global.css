@@ -164,6 +164,12 @@
   --pieza-3: #b5c7ee;
   --pieza-4: #d9a441;
 }
+[data-paleta="barro"] {
+  --pieza-1: #1f1f22;
+  --pieza-2: #3a3a3e;
+  --pieza-3: #b9b9be;
+  --pieza-4: #6b6b70;
+}
 
 /* Fireworks shown when you win (read from canvas code in fireworks.tsx) */
 :root {

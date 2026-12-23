@@ -1,9 +1,17 @@
 ---
-// Las páginas que todavía no existen quedan en "#".
+interface Props {
+	/** Enlace de la sección actual. */
+	current?: 'Subastas' | 'Cómo funciona' | 'Mi cuenta';
+}
+
+const { current } = Astro.props;
+
+// Las páginas que todavía no existen quedan en "#"; mientras no haya catálogo,
+// "Subastas" abre el único drop.
 const links = [
-	{ label: 'Subastas', href: '#' },
+	{ label: 'Subastas', href: '/drops/7' },
 	{ label: 'Cómo funciona', href: '#' },
-	{ label: 'Mi cuenta', href: '#' },
+	{ label: 'Mi cuenta', href: '/account/compras' },
 ];
 ---
 
@@ -12,7 +20,13 @@ const links = [
 		<a href="/" class="text-[22px] leading-[27px] font-[650] tracking-[-0.02em]">Can You Buy Me</a>
 		<nav aria-label="Principal" class="flex gap-7 font-medium">
 			{links.map(({ label, href }) => (
-				<a href={href} class="flex h-11 items-center hover:text-cybm-muted">{label}</a>
+				<a
+					href={href}
+					aria-current={label === current ? 'page' : undefined}
+					class="flex h-11 items-center hover:text-cybm-muted aria-[current=page]:font-bold"
+				>
+					{label}
+				</a>
 			))}
 		</nav>
 	</div>

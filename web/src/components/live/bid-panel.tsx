@@ -18,22 +18,13 @@ import {
   FINAL_WINDOW_SECONDS,
   useMockAuction,
 } from "@/lib/mock/use-mock-auction";
+import { readParam } from "@/lib/url-param";
 
 interface BidPanelProps {
   /** Estilo elegido por el subastador; `?estilo=` lo cambia en el mock. */
   estilo: CardStyle;
   palette: Palette;
   art: CardArt;
-}
-
-/** Lee un parámetro de la URL; si no es una opción válida usa `fallback`. */
-function readParam<T extends string>(
-  name: string,
-  options: readonly T[],
-  fallback: T,
-): T {
-  const value = new URLSearchParams(window.location.search).get(name);
-  return options.find((option) => option === value) ?? fallback;
 }
 
 function phaseOf(secondsLeft: number): Phase {

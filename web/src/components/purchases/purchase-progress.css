@@ -1,0 +1,18 @@
+/* Paso actual de una compra (ver purchase-progress.tsx) */
+.purchase-step-now {
+  animation: purchase-step-late 2.4s ease-out infinite;
+}
+@keyframes purchase-step-late {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pieza-2) 40%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .purchase-step-now {
+    animation: none;
+  }
+}

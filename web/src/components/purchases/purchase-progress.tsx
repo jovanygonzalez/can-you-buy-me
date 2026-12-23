@@ -1,0 +1,96 @@
+import { Check } from "lucide-react";
+
+import { formatShortDate, formatShortWeekday } from "@/lib/format";
+import {
+  PURCHASE_STAGES,
+  type Purchase,
+  type PurchaseStage,
+} from "@/lib/mock/purchases";
+import { cn } from "@/lib/utils";
+
+import "./purchase-progress.css";
+
+const LABELS = ["Ganada", "Pago", "En camino", "Entregada"];
+
+interface PurchaseProgressProps {
+  stage: PurchaseStage;
+  dates: Purchase["dates"];
+}
+
+/** Los cuatro pasos de una compra, con el color de la pieza (--pieza-2). */
+export function PurchaseProgress({ stage, dates }: PurchaseProgressProps) {
+  const current = PURCHASE_STAGES.indexOf(stage);
+  const delivered = stage === "entregada";
+
+  const captions = [
+    formatShortDate(dates.won),
+    stage === "pago-en-proceso" ? "En proceso" : formatShortDate(dates.paid),
+    formatShortDate(dates.shipped),
+    delivered
+      ? formatShortDate(dates.delivered)
+      : formatShortWeekday(dates.delivered),
+  ];
+
+  return (
+    <ol aria-label="Avance de la compra" className="grid grid-cols-4">
+      {LABELS.map((label, i) => {
+        // "Ganada" siempre está cumplida: sin eso no hay compra.
+        const done = i < current || i === 0 || delivered;
+        const now = !done && i === current;
+        // En camino ya se conoce la fecha estimada de entrega.
+        const dated = i <= current || (i === 3 && stage === "en-camino");
+        return (
+          <li
+            key={label}
+            aria-current={now ? "step" : undefined}
+            className="relative flex flex-col gap-2.5"
+          >
+            {i < LABELS.length - 1 && (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute inset-x-0 top-[13px] h-0.5",
+                  i < current ? "bg-(--pieza-2)" : "bg-cybm-border",
+                )}
+              />
+            )}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "relative flex size-7 items-center justify-center rounded-full border-2 bg-cybm-surface",
+                done || now ? "border-(--pieza-2)" : "border-cybm-idle",
+                done && "bg-(--pieza-2)",
+                now && "purchase-step-now",
+              )}
+            >
+              {done && (
+                <Check
+                  className="size-4 text-cybm-primary-ink"
+                  strokeWidth={3}
+                />
+              )}
+              {now && (
+                <span className="size-2.5 rounded-full bg-(--pieza-2)" />
+              )}
+            </span>
+            <span className="pr-2 max-[900px]:pr-1">
+              <span
+                className={cn(
+                  "block text-base leading-[22px] font-medium text-cybm-muted max-[900px]:text-sm max-[900px]:leading-5",
+                  done && "font-semibold text-cybm-ink",
+                  now && "font-bold text-cybm-ink",
+                )}
+              >
+                {label}
+                {done && <span className="sr-only">, completado</span>}
+              </span>
+              <span className="block min-h-5 text-sm leading-5 text-cybm-muted max-[900px]:text-[13px]">
+                {dated && captions[i]}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

@@ -1,9 +1,11 @@
 import { CircleCheck, Eye, TrendingUp, type LucideIcon } from "lucide-react";
-import { useState } from "react";
 
+import { BidControls } from "@/components/live/bid-controls";
+import { BidHistory } from "@/components/live/bid-history";
+import { BidNote, type Note } from "@/components/live/bid-note";
 import type { Phase, Standing } from "@/components/live/bid-card-frame";
 import { StatusStrip, type StripTone } from "@/components/live/status-strip";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { CLOSED_AT, CLOSES_AT, type Bid } from "@/lib/mock/live";
 import {
   FINAL_WINDOW_SECONDS,
@@ -12,12 +14,17 @@ import {
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const RAISES = [100, 200, 500];
-const VISIBLE_BIDS = 3;
 const HOUR = 3600;
 
 function formatClock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** Los precios largos bajan de tamaño para caber en una línea. */
+function priceSize(amount: number, narrow: boolean): string {
+  const size = narrow ? amount * 10 : amount;
+  if (size >= 1_000_000) return "text-[44px]";
+  return size >= 100_000 ? "text-[52px]" : "text-[60px]";
 }
 
 interface BidCardProps {
@@ -35,12 +42,11 @@ export function BidCard({
   standing,
   stackedHeader,
 }: BidCardProps) {
-  const [raise, setRaise] = useState(RAISES[0]);
   const { bids, secondsLeft, extended, placeBid } = auction;
   const top = bids[0];
   const closed = phase === "closed";
   const winning = standing === "winning";
-  const showExtended = extended && !closed;
+  const note = noteFor({ phase, winning, extended });
 
   return (
     <div className="relative flex flex-col gap-4 p-6 max-[900px]:gap-2.5 max-[900px]:p-4">
@@ -55,7 +61,12 @@ export function BidCard({
           {closed ? "Precio final" : "Puja actual"}
         </p>
         <p className="flex items-baseline gap-2.5">
-          <span className="text-[60px] leading-[63px] font-bold tracking-[-0.03em]">
+          <span
+            className={cn(
+              "leading-[63px] font-bold tracking-[-0.03em]",
+              priceSize(top.amount, stackedHeader),
+            )}
+          >
             {formatPrice(top.amount)}
           </span>
           <span className="text-base text-cybm-muted">MXN</span>
@@ -67,33 +78,16 @@ export function BidCard({
       </div>
 
       {!closed && (
-        <div className="flex flex-col gap-4 max-[900px]:gap-2.5">
-          <div role="group" aria-label="Cuánto subir" className="flex gap-2">
-            {RAISES.map((value) => (
-              <Button
-                key={value}
-                variant="outline"
-                aria-pressed={value === raise}
-                onClick={() => setRaise(value)}
-                className="h-12 flex-1 rounded-(--radius-cybm) text-base font-semibold aria-pressed:border-cybm-ink aria-pressed:inset-ring aria-pressed:inset-ring-cybm-ink"
-              >
-                + ${value}
-              </Button>
-            ))}
-          </div>
-          <Button
-            size="xl"
-            onClick={() => placeBid(raise)}
-            className="w-full bg-(--bid-cta) hover:bg-(--bid-cta)/85"
-          >
-            {winning ? "Subir mi puja a " : "Pujar "}
-            {formatPrice(top.amount + raise)}
-          </Button>
-        </div>
+        <BidControls
+          currentAmount={top.amount}
+          winning={winning}
+          note={note}
+          placeBid={placeBid}
+        />
       )}
       {closed && (
         <a
-          href="#"
+          href={winning ? "/account/compras?etapa=falta-direccion" : "#"}
           className={cn(
             buttonVariants({
               size: "xl",
@@ -106,24 +100,9 @@ export function BidCard({
         </a>
       )}
 
-      <p
-        aria-live="polite"
-        className={cn(
-          "text-center text-[15px] leading-[21px] text-cybm-muted",
-          showExtended && "font-semibold text-cybm-success",
-        )}
-      >
-        {noteFor({ phase, winning, extended: showExtended })}
-      </p>
+      {closed && <BidNote note={note} />}
 
-      <ol
-        aria-label="Últimas pujas"
-        className="bid-history border-t border-cybm-border pt-1.5"
-      >
-        {bids.slice(0, VISIBLE_BIDS).map((bid) => (
-          <BidRow key={bid.amount} bid={bid} />
-        ))}
-      </ol>
+      <BidHistory bids={bids} closed={closed} />
     </div>
   );
 }
@@ -136,15 +115,22 @@ function noteFor({
   phase: Phase;
   winning: boolean;
   extended: boolean;
-}): string {
+}): Note | null {
   if (phase === "closed") {
-    return winning
-      ? "Te escribiremos para confirmar el cobro y la entrega"
-      : "Gracias por participar. No se cobró nada a tu tarjeta";
+    return {
+      text: winning
+        ? "Te escribiremos para confirmar el cobro y la entrega"
+        : "Gracias por participar. No se cobró nada a tu tarjeta",
+      tone: "muted",
+    };
   }
-  if (extended) return "Se agregó tiempo por una nueva puja";
-  if (phase === "final") return "Cada nueva puja regresa el reloj a 2:00";
-  return "Solo se cobra a tu tarjeta si ganas";
+  if (extended) {
+    return { text: "Se agregó tiempo por una nueva puja", tone: "success" };
+  }
+  if (phase === "final") {
+    return { text: "Cada nueva puja regresa el reloj a 2:00", tone: "muted" };
+  }
+  return null;
 }
 
 function CardHeader({
@@ -249,31 +235,5 @@ function StandingStrip({
     <StatusStrip icon={strip.icon} tone={strip.tone}>
       {text}
     </StatusStrip>
-  );
-}
-
-function BidRow({ bid }: { bid: Bid }) {
-  const mine = bid.bidder === null;
-  return (
-    <li
-      className={cn(
-        "flex h-12 items-center gap-3 text-base",
-        mine && "font-bold",
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex size-8 items-center justify-center rounded-full text-xs font-semibold",
-          mine
-            ? "bg-cybm-ink text-cybm-primary-ink"
-            : "bg-cybm-mist text-cybm-muted",
-        )}
-      >
-        {mine ? "Tú" : bid.bidder}
-      </span>
-      <span className="flex-1">{mine ? "Tú" : `Postor ${bid.bidder}`}</span>
-      <span>{formatPrice(bid.amount)}</span>
-    </li>
   );
 }

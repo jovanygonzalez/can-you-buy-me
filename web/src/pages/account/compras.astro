@@ -1,0 +1,18 @@
+---
+import PurchasesPanel from '@/components/purchases/purchases-panel';
+import SiteHeader from '@/components/site-header.astro';
+import Layout from '@/layouts/Layout.astro';
+---
+
+<Layout title="Mis compras — Can You Buy Me">
+	<SiteHeader current="Mi cuenta" />
+
+	<main class="mx-auto flex max-w-[1064px] flex-col gap-12 px-8 pt-12 pb-20 max-[900px]:gap-8 max-[900px]:px-4 max-[900px]:pt-8">
+		<h1 class="text-[42px] leading-[48px] font-[650] tracking-[-0.02em]">Mis compras</h1>
+
+		<!-- Datos privados: solo existen en el navegador, nunca en el HTML. -->
+		<PurchasesPanel client:only="react">
+			<div slot="fallback" class="h-[560px] rounded-cybm-card border border-cybm-border shadow-cybm-card"></div>
+		</PurchasesPanel>
+	</main>
+</Layout>

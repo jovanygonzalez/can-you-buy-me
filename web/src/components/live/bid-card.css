@@ -237,9 +237,30 @@
   }
 }
 
-/* -- Pantallas bajas: solo las dos pujas más recientes -------------------- */
+/* -- Historial: abierto usa el alto libre de la pantalla y tiene scroll ---- */
+.bid-frame {
+  /* Alto de todo lo demás en el card, más los márgenes de la pantalla */
+  --historial-resto: 565px;
+}
+.bid-frame[data-estilo="textura"] {
+  --historial-resto: 661px;
+}
+.bid-frame[data-estilo="asomada"] {
+  --historial-resto: 687px;
+}
+.bid-history ol[data-expanded] {
+  height: clamp(144px, calc(100vh - var(--historial-resto)), 336px);
+  margin-right: -14px;
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-cybm-idle) transparent;
+}
+
+/* Pantallas bajas: solo las dos pujas más recientes */
 @media (max-height: 700px) {
-  .bid-history li:nth-child(n + 3) {
+  .bid-history ol:not([data-expanded]) li:nth-child(n + 3) {
     display: none;
   }
 }

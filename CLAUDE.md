@@ -135,13 +135,14 @@ Once the MVP validates the market:
 
 ### Code Organization (Frontend — `/web/`)
 ```
-/web/src/pages/              # File-based routes: index, login, register, account, drops/[id]
+/web/src/pages/              # File-based routes: index, login, register, account, account/compras, drops/[id]
 /web/src/layouts/            # Shared Astro layout (head, SEO, global styles)
 /web/src/components/         # React islands (forms, countdowns) and Astro components
 /web/src/components/ui/      # shadcn/ui primitives
 /web/src/components/live/    # Bid card (six styles), turntable, fireworks
+/web/src/components/purchases/ # Purchase cards, progress steps, address form (/account/compras)
 /web/src/lib/grpc/           # Generated TS stubs (gen/), transport, interceptors, typed clients
-/web/src/lib/mock/           # Simulated drop + auction behind /drops/7 (no backend yet)
+/web/src/lib/mock/           # Simulated drop + auction (/drops/7) and purchases (/account/compras); no backend yet
 /web/src/lib/auth.ts         # JWT read/write in localStorage
 /web/src/lib/nats.ts         # NATS WebSocket subscription — to be created in Phase 2
 /web/src/lib/stripe.ts       # Stripe.js Elements + SetupIntent flow — to be created in Phase 1

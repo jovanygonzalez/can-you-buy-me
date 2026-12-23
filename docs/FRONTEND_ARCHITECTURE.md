@@ -16,6 +16,7 @@ Every screen is an Astro page; what varies is how much React it contains.
 | Login | `/login` | Layout | Google sign-in button | 1 | File exists |
 | Register | `/register` | Layout | Form | 1 | Pending |
 | Account + card | `/account` | Layout | Profile, Stripe card form | 1 | Pending |
+| My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Mock (no backend) |
 | Terms / privacy | `/terminos`, `/privacidad` | Everything | — | Before public launch | Pending |
 | Drop catalog | `/drops` | Almost everything | Countdown | 2 | Pending |
 | Drop detail + live bidding | `/drops/[id]` | Photos, story, spec sheet, link preview | Bid card, turntable | 2 | Mock at `/drops/7` (no backend) |
@@ -51,11 +52,12 @@ can-you-buy-me/
         ├── layouts/              # Shared layout
         ├── components/           # React islands and Astro components
         │   ├── ui/               # shadcn/ui primitives
-        │   └── live/             # Bid card, its six styles, turntable, fireworks
+        │   ├── live/             # Bid card, its six styles, turntable, fireworks
+        │   └── purchases/        # Purchase cards, progress steps, address form
         ├── lib/
         │   ├── auth.ts           # JWT in localStorage
         │   ├── grpc/             # gen/, transport, interceptors, clients
-        │   ├── mock/             # Simulated drop and auction (remove when the backend is wired)
+        │   ├── mock/             # Simulated drop, auction and purchases (remove when the backend is wired)
         │   ├── stripe.ts         # Phase 1, to be created
         │   └── nats.ts           # Phase 2, to be created
         └── styles/global.css     # Tailwind theme + design tokens (single source)
@@ -122,7 +124,9 @@ The token is readable from JS by design, so an XSS hole would expose it. Keep th
 | `momento` | `falta-mucho`, `ultima-hora` (default), `ultimos-2-minutos`, `cerrada`, `ganaste` |
 | `estilo` | `filo` (default), `textura`, `simple`, `aura`, `asomada`, `vitrina` |
 
-The mock assumes rules the backend does not implement yet: a bid in the last 2 minutes resets the clock to 2:00, and each drop has a card style and a color palette.
+The mock assumes rules the backend does not implement yet: each bid must be at least $100 above the current one, a bid in the last 2 minutes resets the clock to 2:00, and each drop has a card style and a color palette.
+
+`/account/compras` is also a mock (`lib/mock/purchases.ts`): there is no contract yet for purchases, shipping, or addresses, and it does not require a session. The address is kept in memory only. `etapa` picks the stage: `falta-direccion`, `pago-en-proceso`, `en-camino` (default), `entregada`. It is private data, so it is mounted with `client:only="react"` and never reaches the static HTML.
 
 ### Target
 
