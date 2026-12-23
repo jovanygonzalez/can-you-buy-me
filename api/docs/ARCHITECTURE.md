@@ -32,6 +32,7 @@
             │ AuthService      ✓  │
             │ PaymentService   ✓  │
             │ AuctionService   ✓  │
+            │ AccountService   ✓  │
             └─────────┬───────────┘
                       │
          ┌────────────┴────────────┐
@@ -129,7 +130,7 @@ service AuthService {
 ```
 
 Implementado en: `internal/handlers/auth.go`
-- Solo proveedores OAuth, sin contraseñas. Google implementado; Apple pendiente
+- Solo proveedores OAuth, sin contraseñas. Google y Apple
 - Valida el `id_token` (`internal/auth/verifier.go`) y busca, vincula o crea al usuario
 - JWT HS256, 24h, issuer `auction-api` (`internal/security/jwt.go`)
 - Detalle en `AUTH_IMPLEMENTATION.md`
@@ -170,6 +171,25 @@ Implementado en: `internal/handlers/auction.go`
 - **PlaceBid**: traduce entre gRPC y `internal/auction` (ver "Motor de pujas").
 - **GetAuction** y **ListAuctions**: estado desde Postgres, públicos. Incluyen
   `closes_at`, la hora del servidor y `version`.
+
+#### AccountService ✓ (implementado)
+```protobuf
+service AccountService {
+  rpc GetAccount(GetAccountRequest) returns (Account);
+  rpc SetAlias(SetAliasRequest) returns (Account);
+  rpc SaveAddress(SaveAddressRequest) returns (Account);
+}
+```
+
+Implementado en: `internal/handlers/account.go`; reglas en `internal/account/rules.go`
+- Los tres exigen sesión y devuelven la cuenta completa.
+- **Alias**: único sin distinguir mayúsculas; lo decide un índice de Postgres. Vacío =
+  puja con su número (`bidder_number`, el id del usuario). En uso o reservado:
+  `ALREADY_EXISTS`.
+- **Dirección**: una por país (MX y BR). Guardar reemplaza la de ese país. Un campo
+  inválido da `INVALID_ARGUMENT` y el mensaje lo nombra.
+- **Pendiente**: `PlaceBid` todavía no exige dirección en Brasil, y ni la subasta ni los
+  avisos en vivo incluyen el alias.
 
 ## Integración con Servicios Externos
 
@@ -213,7 +233,10 @@ internal/
   │   ├── auth.go                # AuthService ✓ (LoginWithProvider)
   │   ├── payment.go             # PaymentService ✓ (InitializeStripePayment)
   │   ├── auction.go             # AuctionService ✓ (traduce a internal/auction)
+  │   ├── account.go             # AccountService ✓ (alias y direcciones)
   │   └── admin.go               # /admin/* ✓ (abrir, extender, cerrar)
+  ├── account/
+  │   └── rules.go               # Formato del alias y de la dirección por país
   ├── auction/
   │   ├── rules.go               # Mínimos, reloj de 2 minutos, dinero en centavos
   │   ├── gate.go                # Fila por subasta
@@ -235,6 +258,7 @@ internal/
 db/                               # sqlc
   ├── queries/                   # *.sql (fuente de queries)
   │   ├── users.sql
+  │   ├── account.sql
   │   ├── auctions.sql
   │   └── bids.sql
   └── sqlc/                      # (Generado: New(), Queries, structs)
@@ -243,6 +267,7 @@ proto/v1/
   ├── health.proto
   ├── auth.proto
   ├── auction.proto
+  ├── account.proto
   └── payment.proto
 
 pkg/gen/                          # (Generado automáticamente por protoc)

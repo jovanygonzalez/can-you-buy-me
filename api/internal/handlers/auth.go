@@ -3,7 +3,8 @@ package handlers
 import (
 	"context"
 	"errors"
-	"fmt"
+	"log/slog"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -16,6 +17,9 @@ import (
 	"github.com/can-you-buy-me/internal/security"
 	pb "github.com/can-you-buy-me/pkg/gen/auth/v1"
 )
+
+// errInactiveUser: la cuenta existe pero fue desactivada.
+var errInactiveUser = errors.New("user is inactive")
 
 // AuthHandler implementa el servicio gRPC de autenticación.
 // Auth es OAuth-only: el cliente trae un id_token de un proveedor y aquí se
@@ -59,26 +63,39 @@ func (h *AuthHandler) LoginWithProvider(ctx context.Context, req *pb.LoginWithPr
 	// El id_token se valida criptográficamente contra el proveedor.
 	identity, err := verifier.Verify(ctx, req.IdToken)
 	if err != nil {
+		slog.Warn("Login rejected", "provider", req.Provider, "reason", "invalid id_token", "error", err)
 		return nil, status.Error(codes.Unauthenticated, "invalid id_token")
 	}
 
 	// La vinculación por email exige un correo verificado por el proveedor.
 	if identity.Email == "" {
+		slog.Warn("Login rejected", "provider", req.Provider, "reason", "no email")
 		return nil, status.Error(codes.PermissionDenied, "provider did not return an email")
 	}
 	if !identity.EmailVerified {
+		slog.Warn("Login rejected", "provider", req.Provider, "reason", "email not verified")
 		return nil, status.Error(codes.PermissionDenied, "provider email is not verified")
 	}
 
+	// El correo distingue cuentas: "Ana@x.com" y "ana@x.com" son la misma.
+	identity.Email = strings.ToLower(identity.Email)
+
 	user, isNew, err := h.resolveUser(ctx, identity)
+	if errors.Is(err, errInactiveUser) {
+		slog.Warn("Login rejected", "provider", req.Provider, "user_id", user.ID, "reason", "inactive user")
+		return nil, status.Error(codes.PermissionDenied, "user is inactive")
+	}
 	if err != nil {
-		return nil, status.Error(codes.Internal, fmt.Sprintf("failed to resolve user: %v", err))
+		slog.Error("Login failed", "provider", req.Provider, "error", err)
+		return nil, status.Error(codes.Internal, "failed to resolve user")
 	}
 
 	token, err := h.jwtManager.GenerateToken(user.ID, user.Email)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "failed to generate token")
 	}
+
+	slog.Info("Login", "provider", req.Provider, "user_id", user.ID, "new_user", isNew)
 
 	return &pb.LoginResponse{
 		JwtToken:  token,
@@ -93,6 +110,8 @@ func (h *AuthHandler) LoginWithProvider(ctx context.Context, req *pb.LoginWithPr
 //  2. Si no, pero hay un usuario con ese email verificado → VINCULA (nueva fila
 //     en user_identities), sin crear cuenta duplicada.
 //  3. Si tampoco existe el usuario → lo crea y vincula la identidad.
+//
+// Una cuenta desactivada no entra (errInactiveUser) ni recibe identidades nuevas.
 //
 // Devuelve el usuario y si fue creado en este login (is_new_user).
 func (h *AuthHandler) resolveUser(ctx context.Context, identity *auth.Identity) (db.User, bool, error) {
@@ -110,6 +129,9 @@ func (h *AuthHandler) resolveUser(ctx context.Context, identity *auth.Identity) 
 		ProviderUserID: identity.Sub,
 	})
 	if err == nil {
+		if isInactive(user) {
+			return user, false, errInactiveUser
+		}
 		if err := q.TouchIdentityLastLogin(ctx, db.TouchIdentityLastLoginParams{
 			Provider:       identity.Provider,
 			ProviderUserID: identity.Sub,
@@ -146,6 +168,9 @@ func (h *AuthHandler) resolveUser(ctx context.Context, identity *auth.Identity) 
 		}
 		isNew = true
 	}
+	if isInactive(user) {
+		return user, false, errInactiveUser
+	}
 
 	// Vincular la identidad del proveedor al usuario (existente o recién creado).
 	if _, err := q.CreateUserIdentity(ctx, db.CreateUserIdentityParams{
@@ -165,6 +190,10 @@ func (h *AuthHandler) resolveUser(ctx context.Context, identity *auth.Identity) 
 		return db.User{}, false, err
 	}
 	return user, isNew, nil
+}
+
+func isInactive(user db.User) bool {
+	return user.IsActive.Valid && !user.IsActive.Bool
 }
 
 // textOrNull convierte un string a pgtype.Text, dejándolo NULL si está vacío.

@@ -120,6 +120,7 @@ Once the MVP validates the market:
 ```
 /cmd/server/main.go          # Entry point
 /internal/auth/              # JWT, user validation
+/internal/account/           # Alias and delivery address rules (MX, BR)
 /internal/auction/           # Bidding engine: rules, per-auction queue, automatic close
 /internal/messaging/         # NATS Core broadcast
 /internal/stripe/            # Stripe Setup Intent and charge handlers
@@ -153,8 +154,9 @@ Once the MVP validates the market:
 /web/src/content/pieces/     # One folder per piece: pieza.yaml + photos. The number in the folder name is the auction id
 /web/src/content.config.ts   # Schema of pieza.yaml; an invalid piece stops the build
 /web/src/lib/pieces.ts       # Reads the pieces at build time: getPieces(), getPiece(id)
-/web/src/lib/mock/           # Simulated auction (/drops/7, /br/drops/8), results of closed lots (/drops), purchases (/account/compras), account (/account) and session (/login); no backend yet
-/web/src/lib/auth.ts         # JWT read/write in localStorage
+/web/src/lib/mock/           # Simulated auction (/drops/7, /br/drops/8), results of closed lots (/drops), purchases (/account/compras), account (/account); no backend yet. session.ts: alias, and sign-in for providers without a client ID (dev only)
+/web/src/lib/auth.ts         # Session in localStorage: JWT, provider, expiry
+/web/src/lib/providers/      # Google and Apple sign-in: each returns an id_token
 /web/src/lib/next-path.ts    # Return path after login (same-origin only) and pending bid amount
 /web/src/lib/market.ts       # Path, currency, number format and language per country (MX, BR) — SINGLE source
 /web/src/lib/messages.ts     # Texts in Spanish and Portuguese for pages that exist in both countries

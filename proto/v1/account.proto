@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package account.v1;
+
+option go_package = "github.com/can-you-buy-me/pkg/gen/account/v1";
+
+// AccountService: datos que el usuario edita en /account. El usuario siempre
+// sale del JWT; ningún mensaje lleva user_id de entrada.
+service AccountService {
+  rpc GetAccount(GetAccountRequest) returns (Account);
+  // INVALID_ARGUMENT si no cumple el formato; ALREADY_EXISTS si ya está en uso.
+  rpc SetAlias(SetAliasRequest) returns (Account);
+  // Crea o reemplaza la dirección de ese país.
+  rpc SaveAddress(SaveAddressRequest) returns (Account);
+}
+
+message GetAccountRequest {}
+
+message Account {
+  // Se puja como "Postor <bidder_number>" si no hay alias. Es el id del usuario.
+  int32 bidder_number = 1;
+  string alias = 2;               // "" = puja con su número
+  repeated Address addresses = 3; // como máximo una por país
+}
+
+message SetAliasRequest {
+  string alias = 1;  // 3 a 20 letras, números o _; "" vuelve al número
+}
+
+message SaveAddressRequest {
+  Address address = 1;
+}
+
+message Address {
+  string country_code = 1;  // "MX" | "BR"
+  string recipient = 2;
+  string phone = 3;         // se guarda solo con dígitos, sin +52 ni +55
+  string street = 4;        // calle y número, con interior si tiene
+  string neighborhood = 5;  // colonia o bairro
+  string postal_code = 6;   // 5 dígitos en México, 8 en Brasil
+  string city = 7;
+  string state = 8;
+  string references = 9;    // opcional
+}

@@ -47,6 +47,7 @@ proto:
 	protoc $(PROTOC_FLAGS) auth.proto
 	protoc $(PROTOC_FLAGS) auction.proto
 	protoc $(PROTOC_FLAGS) payment.proto
+	protoc $(PROTOC_FLAGS) account.proto
 	@echo Protobuf code generated
 
 # Generar codigo Go desde queries SQL (sqlc lee el schema de db/migrations)
@@ -77,7 +78,8 @@ test:
 	@echo Running tests...
 	go test -v ./...
 
-# Base aparte para las pruebas del motor: nunca toca auction_db.
+# Base aparte para las pruebas: nunca toca auction_db. Con -p 1 porque los
+# paquetes comparten la base y cada prueba la vacía.
 TEST_DB_URL ?= postgres://root:root@localhost:5435/auction_test?sslmode=disable
 
 test-db:
@@ -85,7 +87,7 @@ test-db:
 	goose -dir db/migrations postgres "$(TEST_DB_URL)" up
 
 test-integration: test-db
-	TEST_DB_URL="$(TEST_DB_URL)" go test -count=1 -v ./internal/...
+	TEST_DB_URL="$(TEST_DB_URL)" go test -count=1 -p 1 -v ./internal/...
 
 # Carga contra el servidor local. Uso: make loadtest ARGS="-scenario burst"
 loadtest:

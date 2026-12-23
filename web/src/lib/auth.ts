@@ -9,27 +9,73 @@
  * no existe `window`): devuelven null / no-op fuera del navegador.
  */
 
-const TOKEN_KEY = "cybm_jwt";
+export type Provider = "google" | "apple";
 
-/** Devuelve el JWT actual, o null si no hay sesión / estamos en SSR. */
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_KEY);
+const TOKEN_KEY = "cybm_jwt";
+const PROVIDER_KEY = "cybm_provider";
+
+/** Tokens de la entrada simulada (lib/mock/session.ts); solo en desarrollo. */
+export const MOCK_TOKEN = "mock";
+
+interface Claims {
+  email?: string;
+  /** Vencimiento, en segundos. */
+  exp?: number;
 }
 
-/** Persiste el JWT tras un login/registro exitoso. */
-export function setToken(token: string): void {
+/** Contenido del JWT. No verifica la firma: eso lo hace el backend. */
+function readClaims(token: string): Claims | null {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const bytes = Uint8Array.from(atob(payload), (char) => char.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes)) as Claims;
+  } catch {
+    return null;
+  }
+}
+
+function isUsable(token: string): boolean {
+  if (token === MOCK_TOKEN) return import.meta.env.DEV;
+  const exp = readClaims(token)?.exp;
+  return exp !== undefined && exp * 1000 > Date.now();
+}
+
+/** Devuelve el JWT actual, o null si no hay sesión, ya venció o estamos en SSR. */
+export function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  const token = window.localStorage.getItem(TOKEN_KEY);
+  return token && isUsable(token) ? token : null;
+}
+
+/** Guarda la sesión después de entrar. */
+export function setSession(token: string, provider: Provider): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(TOKEN_KEY, token);
+  window.localStorage.setItem(PROVIDER_KEY, provider);
 }
 
 /** Borra la sesión (logout). */
-export function clearToken(): void {
+export function clearSession(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(PROVIDER_KEY);
 }
 
-/** True si hay un token presente (no valida expiración: eso lo hace el backend). */
+/** True si hay una sesión sin vencer. La firma la valida el backend. */
 export function isAuthenticated(): boolean {
   return getToken() !== null;
+}
+
+/** Con qué proveedor se entró. */
+export function getProvider(): Provider {
+  if (typeof window === "undefined") return "google";
+  return window.localStorage.getItem(PROVIDER_KEY) === "apple"
+    ? "apple"
+    : "google";
+}
+
+/** Correo de la cuenta; null sin sesión o con la simulada. */
+export function getEmail(): string | null {
+  const token = getToken();
+  return (token && readClaims(token)?.email) || null;
 }

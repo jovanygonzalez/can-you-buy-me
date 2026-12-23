@@ -25,6 +25,7 @@ import (
 	"github.com/can-you-buy-me/internal/payment"
 	"github.com/can-you-buy-me/internal/security"
 	"github.com/can-you-buy-me/internal/webhook"
+	accountpb "github.com/can-you-buy-me/pkg/gen/account/v1"
 	auctionpb "github.com/can-you-buy-me/pkg/gen/auction/v1"
 	authpb "github.com/can-you-buy-me/pkg/gen/auth/v1"
 	healthpb "github.com/can-you-buy-me/pkg/gen/health/v1"
@@ -138,7 +139,8 @@ func main() {
 	healthHandler := handlers.NewHealthHandler()
 	healthpb.RegisterHealthServiceServer(grpcServer, healthHandler)
 
-	// Construir los verificadores de proveedores OAuth (Google hoy; Apple después).
+	// Construir los verificadores de proveedores OAuth. Sin su Client ID, un
+	// proveedor queda deshabilitado.
 	verifiers := map[string]auth.ProviderVerifier{}
 	if googleClientID := getEnvOrDefault("GOOGLE_CLIENT_ID", ""); googleClientID != "" {
 		verifiers["google"] = auth.NewGoogleVerifier(googleClientID)
@@ -146,11 +148,21 @@ func main() {
 	} else {
 		slog.Warn("GOOGLE_CLIENT_ID not set — Google login disabled")
 	}
+	if appleClientID := getEnvOrDefault("APPLE_CLIENT_ID", ""); appleClientID != "" {
+		verifiers["apple"] = auth.NewAppleVerifier(appleClientID)
+		slog.Info("Apple OAuth verifier enabled")
+	} else {
+		slog.Warn("APPLE_CLIENT_ID not set — Apple login disabled")
+	}
 
 	// Registrar AuthService
 	authHandler := handlers.NewAuthHandler(dbConn.Pool, queries, jwtManager, verifiers)
 	authpb.RegisterAuthServiceServer(grpcServer, authHandler)
 	slog.Info("Auth service registered")
+
+	// Registrar AccountService
+	accountpb.RegisterAccountServiceServer(grpcServer, handlers.NewAccountHandler(queries))
+	slog.Info("Account service registered")
 
 	// Registrar PaymentService (solo si Stripe está configurado)
 	if stripeClient != nil {

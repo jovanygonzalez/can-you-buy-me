@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import type { Provider } from "@/lib/mock/session";
+import type { Provider } from "@/lib/auth";
 
 // Los colores de los logotipos son de cada marca, no del tema.
 const PROVIDERS: Record<Provider, { name: string; logo: ReactNode }> = {
@@ -43,17 +43,21 @@ const PROVIDERS: Record<Provider, { name: string; logo: ReactNode }> = {
   },
 };
 
+/** Botón de Apple, y de cualquier proveedor en la entrada simulada. */
 export function ProviderButton({
   provider,
+  disabled,
   onClick,
 }: {
   provider: Provider;
+  disabled: boolean;
   onClick: () => void;
 }) {
   const { name, logo } = PROVIDERS[provider];
   return (
     <Button
       variant="outline"
+      disabled={disabled}
       onClick={onClick}
       className="w-full gap-2.5 rounded-full text-[15px] font-semibold"
     >

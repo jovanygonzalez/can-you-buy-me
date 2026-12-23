@@ -6,7 +6,12 @@ import { AliasSection } from "@/components/account/alias-section";
 import { CardSection } from "@/components/account/card-section";
 import { CurrentPurchase } from "@/components/account/current-purchase";
 import { Button } from "@/components/ui/button";
-import { clearToken, isAuthenticated } from "@/lib/auth";
+import {
+  clearSession,
+  getEmail,
+  getProvider,
+  isAuthenticated,
+} from "@/lib/auth";
 import { SUPPORT_EMAIL, supportHref } from "@/lib/contact";
 import { ACCOUNT_VIEWS, EMAIL, initialAccount } from "@/lib/mock/account";
 import {
@@ -14,7 +19,6 @@ import {
   PURCHASE_STAGES,
   activePurchase,
 } from "@/lib/mock/purchases";
-import { getProvider } from "@/lib/mock/session";
 import { loginPath } from "@/lib/next-path";
 import { readParam } from "@/lib/url-param";
 
@@ -37,7 +41,7 @@ export default function AccountPanel() {
   }, [signedIn]);
 
   function signOut() {
-    clearToken();
+    clearSession();
     window.location.assign("/");
   }
 
@@ -69,7 +73,7 @@ export default function AccountPanel() {
         >
           {() => (
             <SavedValue
-              title={EMAIL}
+              title={getEmail() ?? EMAIL}
               action={
                 <Button
                   variant="outline"

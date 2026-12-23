@@ -143,7 +143,7 @@ cd web && npm run proto:gen    # proto/ → web/src/lib/grpc/gen
 
 ### Current state: mock
 
-`lib/mock/session.ts` signs in without a provider: both buttons store a fake token. The alias is kept in `localStorage` because the contract does not cover it yet. `/login?sesion=cerrada` clears the session and the alias, to repeat the first visit. `google-login-button.tsx` holds the real Google flow and is not used for now. Without `next`, login leads to `/account`, which has the sign-out button; signing out keeps the alias.
+Each button gets an `id_token` from its provider (`lib/providers/`) and exchanges it with `LoginWithProvider`. Google draws its own button. A provider without a client ID in `web/.env` signs in with a fake token in development (`lib/mock/session.ts`) and is hidden in production. Google blocks sign-in inside the Instagram, Facebook and TikTok browsers, so there the page offers a link to copy instead. The alias is kept in `localStorage` until the page is connected to `AccountService`. `/login?sesion=cerrada` clears the session and the alias, to repeat the first visit. Without `next`, login leads to `/account`, which has the sign-out button; signing out keeps the alias.
 
 The token is readable from JS by design, so an XSS hole would expose it. Keep the TTL short; refresh tokens are post-MVP.
 
@@ -168,9 +168,9 @@ The mock follows the same rules as the backend (`api/internal/auction/rules.go`)
 
 The landing (`/`) reads the same current auction and `subasta` parameter in its top bar. "Avísame" is simulated: it confirms but saves no email. "Vender mi pieza" and "Contacto" use `PUBLIC_CONTACT_EMAIL`; without it they point to `#vender`. The five hero pieces are illustrative (`lib/landing-pieces.ts`), and picking one sets `data-campo` on the page, which recolors it.
 
-`/account/compras` is also a mock (`lib/mock/purchases.ts`): there is no contract yet for purchases, shipping, or addresses, and it does not require a session. The address is kept in memory only. `etapa` picks the stage: `falta-direccion`, `pago-en-proceso`, `pago-rechazado`, `en-camino` (default), `entregada`. It is private data, so it is mounted with `client:only="react"` and never reaches the static HTML.
+`/account/compras` is also a mock (`lib/mock/purchases.ts`): there is no contract yet for purchases or shipping, and it does not require a session. The address is kept in memory only. `etapa` picks the stage: `falta-direccion`, `pago-en-proceso`, `pago-rechazado`, `en-camino` (default), `entregada`. It is private data, so it is mounted with `client:only="react"` and never reaches the static HTML.
 
-`/account` (`lib/mock/account.ts`) follows the same rules but requires a session. `cuenta` picks the state: `lista` (default), `nueva`, `tarjeta-rechazada`; it also takes `etapa`. Changes are lost on reload, except the alias. The card fields are read-only samples: the Stripe Payment Element goes there, and card numbers must never be typed into our own inputs.
+`/account` (`lib/mock/account.ts`) follows the same rules but requires a session. `cuenta` picks the state: `lista` (default), `nueva`, `tarjeta-rechazada`; it also takes `etapa`. Changes are lost on reload, except the alias. The backend already stores the alias and one address per country (`AccountService` in `proto/v1/account.proto`); connecting the page is pending. The card fields are read-only samples: the Stripe Payment Element goes there, and card numbers must never be typed into our own inputs.
 
 **Winning is a commitment: there is no confirmation step.** Saving the card is the permission to charge the bid plus shipping.
 
@@ -194,15 +194,15 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 - **Batch updates.** Keep incoming bids outside React state and commit at most once per animation frame, so a burst doesn't trigger a render per message.
 - **The server decides.** `placeBid` can be rejected even if the UI looked valid: show `rejection` and offer `min_next_bid`. Repeating a bid you are already winning with returns success, so retrying after a lost connection is safe.
 - **Closing** is automatic. The closed state arrives on the same subject with `status: "closed"`; `highest_bidder_id` is the winner (0 if nobody bid).
-- **Missing from the contract:** the bid history and the public alias. Today only the bidder id is available.
+- **Missing from the contract:** the bid history, and the alias of each bidder. Today only the bidder id is available.
 - **Before production:** NATS needs TLS and a real backend password. Browsers are already limited to subscribing.
 
 ---
 
 ## 8. Implementation order
 
-1. Finish auth end to end: connect the login mock to `LoginWithProvider`, add Apple, and add the alias to the contract.
-2. `/account`: replace the sample card fields with the Stripe Payment Element (SetupIntent), and store addresses in Postgres with a copy on the Stripe Customer.
+1. Finish auth end to end: connect the login mock to `LoginWithProvider`, add Apple, and connect `/login/alias` to `AccountService.SetAlias`.
+2. `/account`: replace the sample card fields with the Stripe Payment Element (SetupIntent), and connect the address and alias to `AccountService`. Pending: copy the address to the Stripe Customer.
 3. `/drops` catalog and closed lots: replace the mock with `ListAuctions` (final prices at build time, current auction in the browser), and check that every auction has its folder in `src/content/pieces`.
 4. Live bidding on `/drops/[id]`: replace the mock with snapshot + `placeBid`, then the NATS subscription.
 5. Load test the bid screen with a burst of updates. The backend already has one (`make loadtest`).

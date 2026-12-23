@@ -38,7 +38,7 @@ ls db/sqlc/                  # Debe tener users.sql.go, models.go, db.go
 cp .env.example .env
 ```
 
-Llenar `GOOGLE_CLIENT_ID` y `JWT_SECRET`. Cómo obtenerlos: `AUTH_IMPLEMENTATION.md`.
+Llenar `JWT_SECRET`, `GOOGLE_CLIENT_ID` y, si ya existe, `APPLE_CLIENT_ID`. Cómo obtenerlos: `AUTH_IMPLEMENTATION.md`.
 
 ### 5. Compilar
 ```bash

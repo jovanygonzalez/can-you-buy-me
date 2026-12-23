@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/coreos/go-oidc/v3/oidc"
 	"google.golang.org/api/idtoken"
 )
 
@@ -22,7 +23,7 @@ type Identity struct {
 }
 
 // ProviderVerifier verifica un id_token y extrae la identidad. Cada proveedor
-// (Google hoy; Apple después) implementa esta interfaz.
+// implementa esta interfaz.
 type ProviderVerifier interface {
 	Verify(ctx context.Context, idToken string) (*Identity, error)
 }
@@ -54,6 +55,48 @@ func (g *googleVerifier) Verify(ctx context.Context, idToken string) (*Identity,
 		Picture:       claimString(payload.Claims, "picture"),
 	}
 	return id, nil
+}
+
+const (
+	appleIssuer  = "https://appleid.apple.com"
+	appleKeysURL = "https://appleid.apple.com/auth/keys"
+)
+
+// appleVerifier valida ID tokens de Apple: firma, emisor, audience y
+// vencimiento.
+type appleVerifier struct {
+	verifier *oidc.IDTokenVerifier
+}
+
+// NewAppleVerifier crea el verificador de Apple. clientID es el Services ID
+// (web), no el App ID. Las llaves públicas se descargan en el primer login y
+// se guardan en memoria.
+func NewAppleVerifier(clientID string) ProviderVerifier {
+	return newAppleVerifier(clientID, oidc.NewRemoteKeySet(context.Background(), appleKeysURL))
+}
+
+func newAppleVerifier(clientID string, keys oidc.KeySet) ProviderVerifier {
+	return &appleVerifier{
+		verifier: oidc.NewVerifier(appleIssuer, keys, &oidc.Config{ClientID: clientID}),
+	}
+}
+
+// Verify no devuelve nombre ni foto: Apple no los incluye en el id_token.
+func (a *appleVerifier) Verify(ctx context.Context, idToken string) (*Identity, error) {
+	token, err := a.verifier.Verify(ctx, idToken)
+	if err != nil {
+		return nil, fmt.Errorf("invalid apple id_token: %w", err)
+	}
+	var claims map[string]interface{}
+	if err := token.Claims(&claims); err != nil {
+		return nil, fmt.Errorf("invalid apple id_token claims: %w", err)
+	}
+	return &Identity{
+		Provider:      "apple",
+		Sub:           token.Subject,
+		Email:         claimString(claims, "email"),
+		EmailVerified: claimBool(claims, "email_verified"),
+	}, nil
 }
 
 // claimString extrae un claim string de forma segura.

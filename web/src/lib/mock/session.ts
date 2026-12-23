@@ -1,12 +1,10 @@
-import { clearToken, getToken, setToken } from "@/lib/auth";
+import { MOCK_TOKEN, clearSession, setSession, type Provider } from "@/lib/auth";
 
 /**
- * Sesión simulada: entra sin proveedor ni backend. La reemplaza
- * AuthService.LoginWithProvider (ver google-login-button.tsx). El alias
- * todavía no existe en el .proto, por eso vive en localStorage.
+ * Entrada simulada, sin proveedor ni backend: solo en desarrollo y solo para
+ * el proveedor que no tiene Client ID en web/.env. El alias todavía no existe
+ * en el .proto, por eso vive en localStorage.
  */
-
-export type Provider = "google" | "apple";
 
 const ALIAS_KEY = "cybm_mock_alias";
 
@@ -19,17 +17,12 @@ export const ALIAS_IDEAS = ["obsidiana_7", "colibri_mx", "luna_31"];
 const TAKEN = ["nopal_87", "mascara", "admin"];
 
 export function signIn(provider: Provider): void {
-  setToken(`mock-${provider}`);
-}
-
-/** Con qué proveedor se entró. */
-export function getProvider(): Provider {
-  return getToken() === "mock-apple" ? "apple" : "google";
+  setSession(MOCK_TOKEN, provider);
 }
 
 /** Borra también el alias, para repetir la primera entrada. */
 export function resetSession(): void {
-  clearToken();
+  clearSession();
   window.localStorage.removeItem(ALIAS_KEY);
 }
 

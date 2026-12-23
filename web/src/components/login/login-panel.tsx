@@ -1,16 +1,24 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { useEffect, useState } from "react";
 
 import { AccessLayout, type AccessPhoto } from "@/components/login/access-layout";
+import { GoogleButton } from "@/components/login/google-button";
+import { InAppNotice } from "@/components/login/in-app-notice";
 import { ProviderButton } from "@/components/login/provider-button";
+import { setSession, type Provider } from "@/lib/auth";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 import { formatPrice } from "@/lib/format";
+import { authClient } from "@/lib/grpc";
+import { isInAppBrowser } from "@/lib/in-app-browser";
 import { markets, type Country } from "@/lib/market";
-import {
-  getAlias,
-  resetSession,
-  signIn,
-  type Provider,
-} from "@/lib/mock/session";
+import { getAlias, resetSession, signIn } from "@/lib/mock/session";
 import { aliasPath, readNext, readPendingBid } from "@/lib/next-path";
+import {
+  appleClientId,
+  prepareApple,
+  signInWithApple,
+} from "@/lib/providers/apple";
+import { googleClientId } from "@/lib/providers/google";
 import { readParam } from "@/lib/url-param";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +36,18 @@ interface LoginPanelProps {
   pieces: [LoginPiece, ...LoginPiece[]];
 }
 
+// Sin Client ID, en desarrollo se entra con la sesión simulada y en producción
+// el proveedor no aparece.
+const showGoogle = Boolean(googleClientId) || import.meta.env.DEV;
+const showApple = Boolean(appleClientId) || import.meta.env.DEV;
+
+function messageFor(error: unknown): string {
+  if (error instanceof ConnectError && error.code === Code.PermissionDenied) {
+    return `No puedes entrar con esa cuenta. Prueba con otra o escríbenos a ${SUPPORT_EMAIL}.`;
+  }
+  return "No pudimos completar el acceso. Revisa tu conexión e inténtalo de nuevo.";
+}
+
 /**
  * Isla de /login. Se monta con client:only porque el contenido depende de la
  * URL: quien viene de pujar ve su monto y su pieza.
@@ -40,14 +60,58 @@ export default function LoginPanel({ pieces }: LoginPanelProps) {
     ? pieces.find((piece) => piece.path === path)
     : undefined;
   const piece = bidPiece ?? pieces[0];
+  const [inApp] = useState(isInAppBrowser);
+  const [entering, setEntering] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const session = readParam("sesion", ["actual", "cerrada"], "actual");
     if (session === "cerrada") resetSession();
   }, []);
 
-  function enter(provider: Provider) {
+  useEffect(() => {
+    // Si falla, se reintenta (y se avisa) al tocar el botón.
+    if (appleClientId) prepareApple().catch(() => {});
+  }, []);
+
+  function fail(reason: unknown) {
+    console.error("Login failed", reason);
+    setEntering(false);
+    setError(messageFor(reason));
+  }
+
+  /** Cambia el id_token del proveedor por nuestra sesión. */
+  async function exchange(provider: Provider, idToken: string) {
+    setError(null);
+    setEntering(true);
+    try {
+      const { jwtToken } = await authClient.loginWithProvider({
+        provider,
+        idToken,
+      });
+      setSession(jwtToken, provider);
+      leave();
+    } catch (reason) {
+      fail(reason);
+    }
+  }
+
+  async function enterWithApple() {
+    setError(null);
+    try {
+      const idToken = await signInWithApple();
+      if (idToken) await exchange("apple", idToken);
+    } catch (reason) {
+      fail(reason);
+    }
+  }
+
+  function enterMock(provider: Provider) {
     signIn(provider);
+    leave();
+  }
+
+  function leave() {
     // replace: "atrás" regresa a la pieza, no al login.
     window.location.replace(getAlias() === null ? aliasPath(next) : next.href);
   }
@@ -106,8 +170,51 @@ export default function LoginPanel({ pieces }: LoginPanelProps) {
             </p>
           </div>
           <div className="flex flex-col gap-3">
-            <ProviderButton provider="google" onClick={() => enter("google")} />
-            <ProviderButton provider="apple" onClick={() => enter("apple")} />
+            {showGoogle &&
+              (inApp ? (
+                <InAppNotice />
+              ) : googleClientId ? (
+                <GoogleButton
+                  disabled={entering}
+                  onToken={(idToken) => void exchange("google", idToken)}
+                  onError={fail}
+                />
+              ) : (
+                <ProviderButton
+                  provider="google"
+                  disabled={entering}
+                  onClick={() => enterMock("google")}
+                />
+              ))}
+            {showApple && (
+              <ProviderButton
+                provider="apple"
+                disabled={entering}
+                onClick={() =>
+                  appleClientId ? void enterWithApple() : enterMock("apple")
+                }
+              />
+            )}
+            {!showGoogle && !showApple && (
+              <p className="text-[17px] leading-6">
+                El acceso no está disponible por ahora. Vuelve a intentarlo más
+                tarde.
+              </p>
+            )}
+            <p
+              role="status"
+              className="text-center text-[15px] leading-[21px] text-cybm-muted empty:hidden"
+            >
+              {entering && "Entrando…"}
+            </p>
+            {error && (
+              <p
+                role="alert"
+                className="text-[15px] leading-[21px] text-cybm-danger"
+              >
+                {error}
+              </p>
+            )}
           </div>
         </div>
         {/* Esas páginas todavía no existen; igual que en el pie. */}

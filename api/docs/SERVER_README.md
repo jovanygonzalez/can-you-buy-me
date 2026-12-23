@@ -94,6 +94,7 @@ make build
   ├── handlers/
   │   ├── health.go        # HealthService
   │   ├── auth.go          # AuthService (LoginWithProvider)
+  │   ├── account.go       # AccountService (alias y direcciones)
   │   └── payment.go       # PaymentService (InitializeStripePayment)
   ├── middleware/
   │   └── auth.go          # Interceptor JWT
@@ -116,6 +117,7 @@ make build
   ├── health.proto
   ├── auth.proto           # Auth (proveedores OAuth)
   ├── auction.proto        # Auction (pujas) ✓
+  ├── account.proto        # Account (alias y direcciones)
   └── payment.proto        # Payment (Stripe Setup Intent)
 
 /pkg/gen/
@@ -144,6 +146,12 @@ make build
 - `PlaceBid(PlaceBidRequest) -> PlaceBidResponse` — valida y guarda en una transacción de Postgres
 - Reglas, reloj y cierre automático: `internal/auction` (ver `ARCHITECTURE.md`)
 - Tiempo real: los navegadores se suscriben a `auction.<id>.state` por WebSocket (`:8443`)
+
+### AccountService ✓
+Requiere sesión. Los tres devuelven la cuenta completa.
+- `GetAccount(GetAccountRequest) -> Account` — número de postor, alias y direcciones
+- `SetAlias(SetAliasRequest) -> Account` — nombre público en las pujas; vacío vuelve al número
+- `SaveAddress(SaveAddressRequest) -> Account` — crea o reemplaza la dirección de un país (MX o BR)
 
 ### Operación manual (HTTP)
 Requiere `ADMIN_TOKEN` en `.env`; sin él, los endpoints no existen.
@@ -195,6 +203,7 @@ cp .env.example .env
 - `DB_PORT=5435`
 - `NATS_URL=nats://backend:dev@localhost:4222`
 - `GOOGLE_CLIENT_ID=` - Sin él nadie puede entrar con Google
+- `APPLE_CLIENT_ID=` - Sin él nadie puede entrar con Apple
 - `ADMIN_TOKEN=` - Activa `/admin/*`
 
 ## Tecnología Usada

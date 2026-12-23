@@ -24,17 +24,20 @@ db/
 ├── migrations/            (migraciones goose — fuente del schema; sqlc las lee)
 │   ├── 00001_initial_schema.sql
 │   ├── 00002_bidding_clock.sql
-│   └── 00003_auction_only.sql
+│   ├── 00003_auction_only.sql
+│   └── 00004_account.sql
 ├── seeds/                 (datos de ejemplo; goose -no-versioning)
 │   └── 00001_seed_data.sql
 ├── queries/               (queries fuente para sqlc)
 │   ├── users.sql
+│   ├── account.sql
 │   ├── auctions.sql
 │   └── bids.sql
 └── sqlc/                  (GENERADO — no editar a mano)
     ├── db.go              (interface DBTX + New())
     ├── models.go          (structs: User, Auction, Bid, ...)
     ├── users.sql.go
+    ├── account.sql.go
     ├── auctions.sql.go
     └── bids.sql.go
 ```
