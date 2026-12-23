@@ -1,5 +1,5 @@
 ---
-import { Package } from 'lucide-react';
+import { Package, Paintbrush } from 'lucide-react';
 
 import type { FactIcon } from '@/lib/mock/drops';
 
@@ -13,7 +13,9 @@ const { name } = Astro.props;
 const paths: Partial<Record<FactIcon, string>> = {
 	handmade: 'M6 21H18M8 21V16M16 21V16M5 16H19V11L12 4L5 11Z',
 	size: 'M4 4V20H20M4 14L14 4M10 4H14V8M8 20V17M12 20V17M16 20V17',
+	diameter: 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M2 12h20M5 9l-3 3 3 3M19 9l3 3-3 3',
 };
+const Icon = name === 'painted' ? Paintbrush : Package;
 ---
 
 {
@@ -31,6 +33,6 @@ const paths: Partial<Record<FactIcon, string>> = {
 			<path d={paths[name]} />
 		</svg>
 	) : (
-		<Package aria-hidden="true" className="size-7 shrink-0" strokeWidth={1.6} />
+		<Icon aria-hidden="true" className="size-7 shrink-0" strokeWidth={1.6} />
 	)
 }

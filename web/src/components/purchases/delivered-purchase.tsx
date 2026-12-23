@@ -31,7 +31,13 @@ export function DeliveredPurchase({ purchase }: { purchase: Purchase }) {
         </div>
         <div className="min-w-0 flex-[1_1_180px]">
           <h3 className="text-xl leading-[27px] font-[650] tracking-[-0.01em]">
-            {purchase.title}
+            {purchase.href ? (
+              <a href={purchase.href} className="hover:text-cybm-muted">
+                {purchase.title}
+              </a>
+            ) : (
+              purchase.title
+            )}
           </h3>
           <p className="leading-6 text-cybm-muted">
             Lote {purchase.lot}, ganad{ending} por{" "}

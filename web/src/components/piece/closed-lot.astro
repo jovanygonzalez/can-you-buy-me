@@ -1,0 +1,109 @@
+---
+import { Image } from 'astro:assets';
+import { ChevronLeft } from 'lucide-react';
+
+import CurrentAuctionLink from '@/components/catalog/current-auction-link';
+import { DROP_GRID, DropCard } from '@/components/drop-card';
+import ClosedResult from '@/components/piece/closed-result';
+import { SECTION_HEADING } from '@/components/piece/heading';
+import PieceCloseUps from '@/components/piece/piece-close-ups.astro';
+import PieceFacts from '@/components/piece/piece-facts.astro';
+import PieceSpecs from '@/components/piece/piece-specs.astro';
+import PieceStory from '@/components/piece/piece-story.astro';
+import { formatShortDateYear, formatTime } from '@/lib/format';
+import { toDropCard } from '@/lib/lot-card';
+import { currentDrop } from '@/lib/mock/drops';
+import { closedLots, type ClosedLot } from '@/lib/mock/lots';
+
+interface Props {
+	lot: ClosedLot;
+}
+
+const { lot } = Astro.props;
+const { auction, photo, palette, finalPrice, bids, facts, story, closeUps, specs } = lot;
+
+// Sin pujas registradas tampoco se conoce la hora exacta del cierre.
+const date = formatShortDateYear(lot.closedAt);
+const result = {
+	palette,
+	finalPrice,
+	bids,
+	closedOn: bids ? `${date}, ${formatTime(lot.closedAt)}` : date,
+};
+
+const others = await Promise.all(
+	closedLots
+		.filter((other) => other !== lot)
+		.slice(0, 3)
+		.map(toDropCard)
+);
+---
+
+<main class="mx-auto flex max-w-[1240px] flex-col gap-[clamp(56px,7vw,88px)] px-[clamp(16px,4vw,32px)] pt-3 pb-20">
+	<div>
+		<a
+			href="/drops"
+			class="mb-2 inline-flex h-11 items-center gap-1.5 text-[15px] leading-[21px] font-semibold hover:underline"
+		>
+			<ChevronLeft aria-hidden="true" className="size-5" strokeWidth={1.7} />
+			Subastas
+		</a>
+		<article class="ficha">
+			<div class="flex min-w-0 flex-col gap-7 [grid-area:hero]">
+				<div class="h-[clamp(340px,44vw,560px)] rounded-cybm-media bg-cybm-mist p-[clamp(20px,3vw,40px)]">
+					<Image src={photo.src} alt={photo.alt} quality={85} loading="eager" class="size-full object-contain" />
+				</div>
+				<div class="flex flex-col gap-2">
+					<h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em] text-balance">{auction.title}</h1>
+					<p class="text-[17px] leading-6 text-cybm-muted">{auction.subtitle || auction.description}</p>
+				</div>
+			</div>
+
+			<div class="min-w-0 [grid-area:lado]">
+				<div class="flex flex-col gap-6 min-[901px]:sticky min-[901px]:top-7">
+					<!-- Sin historial de pujas no hay nada que abrir: basta el HTML. -->
+					{bids ? <ClosedResult client:load {...result} /> : <ClosedResult {...result} />}
+					<CurrentAuctionLink
+						client:only="react"
+						href={`/drops/${currentDrop.auction.id}`}
+						title={currentDrop.auction.title}
+						photo={currentDrop.cover.src.src}
+					>
+						<div slot="fallback" class="h-[72px]"></div>
+					</CurrentAuctionLink>
+				</div>
+			</div>
+
+			<div class:list={['flex min-w-0 flex-col gap-[clamp(56px,7vw,88px)] [grid-area:resto]', !facts && 'min-[901px]:pt-7']}>
+				{facts && <PieceFacts facts={facts} />}
+				{story && <PieceStory story={story} />}
+				{closeUps && <PieceCloseUps {...closeUps} />}
+				<PieceSpecs specs={specs} />
+			</div>
+		</article>
+	</div>
+
+	<section aria-labelledby="otras" class="flex flex-col gap-8">
+		<div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
+			<h2 id="otras" class={SECTION_HEADING}>Otras piezas subastadas</h2>
+			<a href="/drops" class="flex h-11 items-center font-semibold underline underline-offset-4">Ver todas</a>
+		</div>
+		<div class:list={[DROP_GRID, 'max-[480px]:[&>:nth-child(3)]:hidden']}>
+			{others.map((other) => <DropCard {...other} />)}
+		</div>
+	</section>
+</main>
+
+<style>
+	.ficha {
+		display: grid;
+		grid-template: 'hero lado' auto 'resto lado' 1fr / minmax(0, 1fr) 384px;
+		gap: 28px 48px;
+	}
+	@media (max-width: 900px) {
+		.ficha {
+			grid-template: 'hero' 'lado' 'resto' / minmax(0, 1fr);
+			row-gap: 40px;
+		}
+	}
+</style>

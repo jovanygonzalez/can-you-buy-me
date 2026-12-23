@@ -16,20 +16,52 @@ import { AuctionSchema, type Auction } from "@/lib/grpc/gen/v1/auction_pb";
  * Aquí no va el precio ni el estado: ver live.ts.
  */
 
-interface Photo {
+export interface Photo {
   src: ImageMetadata;
   alt: string;
 }
 
-export type FactIcon = "handmade" | "size" | "display";
+export type FactIcon =
+  | "handmade"
+  | "size"
+  | "display"
+  | "painted"
+  | "diameter";
+
+export interface Fact {
+  icon: FactIcon;
+  title: string;
+  detail: string;
+}
+
+export interface Story {
+  title: string;
+  body: string;
+  photo: Photo;
+}
+
+export interface CloseUp {
+  title: string;
+  body: string;
+  photo: Photo;
+}
+
+export interface Spec {
+  label: string;
+  value: string;
+}
 
 export interface Drop {
   auction: Auction;
-  facts: { icon: FactIcon; title: string; detail: string }[];
-  story: { title: string; body: string; photo: Photo };
-  closeUps: { title: string; body: string; photo: Photo }[];
+  /** Una línea para el catálogo. */
+  summary: string;
+  /** Foto recortada para el catálogo. */
+  cover: Photo;
+  facts: Fact[];
+  story: Story;
+  closeUps: CloseUp[];
   process: { title: string; paragraphs: string[]; photo: Photo };
-  specs: { label: string; value: string }[];
+  specs: Spec[];
   /** Advertencia propia de la pieza; encabeza "Antes de pujar". */
   disclosure: { title: string; body: string };
   turntable: { frames: ImageMetadata[]; start: number; alt: string };
@@ -64,6 +96,11 @@ export const drops: Drop[] = [
       category: "Artesanías",
       condition: "Nueva",
     }),
+    summary: "881 piezas de piedra sobre una talla de cedro. Ninguna se repite.",
+    cover: {
+      src: maskFrames[4],
+      alt: "Máscara de estilo maya con mosaico verde",
+    },
     facts: [
       {
         icon: "handmade",
@@ -142,3 +179,6 @@ export const drops: Drop[] = [
     },
   },
 ];
+
+/** La pieza que se subasta ahora o la siguiente; solo hay una a la vez. */
+export const currentDrop = drops[0];

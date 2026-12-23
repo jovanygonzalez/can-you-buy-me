@@ -1,0 +1,22 @@
+---
+import { SECTION_HEADING } from '@/components/piece/heading';
+import type { Spec } from '@/lib/mock/drops';
+
+interface Props {
+	specs: Spec[];
+}
+
+const { specs } = Astro.props;
+---
+
+<section class="flex flex-col gap-5">
+	<h2 class={SECTION_HEADING}>Ficha de la pieza</h2>
+	<dl class="border-b border-cybm-border">
+		{specs.map(({ label, value }) => (
+			<div class="flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-cybm-border py-3.5 leading-[22px]">
+				<dt class="text-cybm-muted">{label}</dt>
+				<dd class="font-medium">{value}</dd>
+			</div>
+		))}
+	</dl>
+</section>

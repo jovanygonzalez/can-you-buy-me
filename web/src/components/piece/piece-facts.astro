@@ -1,0 +1,22 @@
+---
+import FactIcon from '@/components/fact-icon.astro';
+import type { Fact } from '@/lib/mock/drops';
+
+interface Props {
+	facts: Fact[];
+}
+
+const { facts } = Astro.props;
+---
+
+<ul class="flex flex-wrap gap-x-6 gap-y-5 border-t border-cybm-border pt-6">
+	{facts.map((fact) => (
+		<li class="flex flex-[1_1_190px] items-start gap-3.5">
+			<FactIcon name={fact.icon} />
+			<div>
+				<p class="leading-[21px] font-semibold">{fact.title}</p>
+				<p class="text-[15px] leading-[21px] text-cybm-muted">{fact.detail}</p>
+			</div>
+		</li>
+	))}
+</ul>

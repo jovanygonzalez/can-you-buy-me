@@ -18,8 +18,9 @@ Every screen is an Astro page; what varies is how much React it contains.
 | Account + card | `/account` | Layout | Profile, Stripe card form | 1 | Pending |
 | My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Mock (no backend) |
 | Terms / privacy | `/terminos`, `/privacidad` | Everything | — | Before public launch | Pending |
-| Drop catalog | `/drops` | Almost everything | Countdown | 2 | Pending |
+| Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Mock (no backend) |
 | Drop detail + live bidding | `/drops/[id]` | Photos, story, spec sheet, link preview | Bid card, turntable | 2 | Mock at `/drops/7` (no backend) |
+| Closed lot | `/drops/[id]` | Photos, story, spec sheet, final price | Bid history, link to the current auction | 2 | Mock at `/drops/1` to `/drops/6` (no backend) |
 | How it works / FAQ | `/como-funciona` | Everything | — | Optional | Pending |
 
 `/health` also exists as a technical page to check the backend connection.
@@ -31,7 +32,7 @@ There is no checkout in the MVP: users save a card before bidding, and the winne
 ## 2. Rendering rules
 
 - **Static output.** Pages are generated at build time and served from S3. No Node server.
-- **Never bake live data into HTML.** Current price and auction status are fetched in the browser.
+- **Never bake live data into HTML.** Current price and auction status are fetched in the browser. The final price of a closed lot no longer changes, so it does go in the HTML.
 - **Catalog changes require a rebuild.** Acceptable while drops are loaded manually.
 - **Bidding happens on `/drops/[id]`**, there is no separate `/live` page. The route is generated through `getStaticPaths()` because each drop needs its own HTML for SEO and link previews, so a new drop needs a rebuild.
 - **Hydration:** `client:load` for forms, `client:visible` or `client:idle` for secondary details, `client:only="react"` for the bid card.
@@ -53,11 +54,13 @@ can-you-buy-me/
         ├── components/           # React islands and Astro components
         │   ├── ui/               # shadcn/ui primitives
         │   ├── live/             # Bid card, its six styles, turntable, fireworks
+        │   ├── catalog/          # /drops: current auction, search, pagination
+        │   ├── piece/            # /drops/[id]: live drop, closed lot and shared sections
         │   └── purchases/        # Purchase cards, progress steps, address form
         ├── lib/
         │   ├── auth.ts           # JWT in localStorage
         │   ├── grpc/             # gen/, transport, interceptors, clients
-        │   ├── mock/             # Simulated drop, auction and purchases (remove when the backend is wired)
+        │   ├── mock/             # Simulated drop, auction, closed lots and purchases (remove when the backend is wired)
         │   ├── stripe.ts         # Phase 1, to be created
         │   └── nats.ts           # Phase 2, to be created
         └── styles/global.css     # Tailwind theme + design tokens (single source)
@@ -126,6 +129,8 @@ The token is readable from JS by design, so an XSS hole would expose it. Keep th
 
 The mock assumes rules the backend does not implement yet: each bid must be at least $100 above the current one, a bid in the last 2 minutes resets the clock to 2:00, and each drop has a card style and a color palette.
 
+`/drops` is also a mock. `lib/mock/lots.ts` holds the closed lots and `lib/mock/current-auction.ts` the current auction; `subasta` picks its state: `en-vivo` (default), `proxima`, `sin-subasta`. Page 2 onwards is generated only when there are more than `LOTS_PER_PAGE` (24) lots. Search runs in the browser over every lot, not just the visible page.
+
 `/account/compras` is also a mock (`lib/mock/purchases.ts`): there is no contract yet for purchases, shipping, or addresses, and it does not require a session. The address is kept in memory only. `etapa` picks the stage: `falta-direccion`, `pago-en-proceso`, `en-camino` (default), `entregada`. It is private data, so it is mounted with `client:only="react"` and never reaches the static HTML.
 
 ### Target
@@ -150,7 +155,7 @@ The mock assumes rules the backend does not implement yet: each bid must be at l
 
 1. Finish auth end to end (login exists; register pending).
 2. `/account` with the Stripe SetupIntent form.
-3. `/drops` catalog (`/drops/[id]` exists as a mock).
+3. `/drops` catalog and closed lots: replace the mock with `ListAuctions` (final prices at build time, current auction in the browser).
 4. Live bidding on `/drops/[id]`: replace the mock with snapshot + `placeBid`, then the NATS subscription.
 5. Load test with 1000+ concurrent bids, watching the UI as well as the backend.
 6. Deploy: S3 + CloudFront, `api.` and `nats.` subdomains, NATS TLS + auth.

@@ -1,0 +1,28 @@
+/* Borde con los colores de la pieza, quieto. Lo llevan la subasta en vivo, el
+   resultado de una cerrada y las tarjetas del catálogo al pasar el cursor.
+   Necesita data-paleta en el elemento o en un contenedor. */
+.piece-border,
+.drop-card:is(:hover, :focus-visible) .drop-card-media {
+  border: 4px solid transparent;
+  background:
+    linear-gradient(var(--relleno), var(--relleno)) padding-box,
+    conic-gradient(
+        from 40deg,
+        var(--pieza-1),
+        var(--pieza-2),
+        var(--pieza-3),
+        var(--color-cybm-surface),
+        var(--pieza-3),
+        var(--pieza-4),
+        var(--pieza-2),
+        var(--pieza-1)
+      )
+      border-box;
+}
+.piece-border,
+.drop-card-media {
+  --relleno: var(--color-cybm-mist);
+}
+.piece-border[data-relleno="surface"] {
+  --relleno: var(--color-cybm-surface);
+}

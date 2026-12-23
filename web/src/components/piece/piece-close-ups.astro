@@ -1,0 +1,37 @@
+---
+import { Image } from 'astro:assets';
+
+import { SECTION_HEADING } from '@/components/piece/heading';
+import type { CloseUp } from '@/lib/mock/drops';
+
+interface Props {
+	/** "Mírala de cerca" o "Míralo de cerca", según la pieza. */
+	title: string;
+	items: CloseUp[];
+}
+
+const { title, items } = Astro.props;
+---
+
+<section class="flex flex-col gap-8">
+	<h2 class={SECTION_HEADING}>{title}</h2>
+	<div class="flex flex-wrap gap-x-6 gap-y-10">
+		{items.map(({ title, body, photo }, i) => (
+			<figure class:list={['flex min-w-0 flex-col gap-3.5', i === 0 ? 'flex-[1_1_620px]' : 'flex-[1_1_300px]']}>
+				<Image
+					src={photo.src}
+					alt={photo.alt}
+					quality={85}
+					class:list={[
+						'w-full rounded-cybm-card bg-cybm-mist object-cover',
+						i === 0 ? 'aspect-16/10' : 'aspect-11/10',
+					]}
+				/>
+				<figcaption class="flex flex-col gap-1">
+					<p class="text-lg leading-[23px] font-semibold">{title}</p>
+					<p class="leading-[25px] text-cybm-muted">{body}</p>
+				</figcaption>
+			</figure>
+		))}
+	</div>
+</section>

@@ -84,6 +84,7 @@ export const deliveredPurchases: Purchase[] = [
     lot: "04",
     title: "Jarrón de barro negro",
     gender: "m",
+    href: "/drops/4",
     photo: {
       src: jarron,
       alt: "Jarrón de barro negro con banda grabada de rombos",

@@ -1,168 +1,26 @@
 ---
-import { Image } from 'astro:assets';
-import { CreditCard, FileText, TrendingUp } from 'lucide-react';
-
-import FactIcon from '@/components/fact-icon.astro';
-import BidPanel from '@/components/live/bid-panel';
-import type { CardArt } from '@/components/live/card-style';
-import PieceTurntable from '@/components/live/piece-turntable';
+import ClosedLot from '@/components/piece/closed-lot.astro';
+import LiveDrop from '@/components/piece/live-drop.astro';
 import SiteHeader from '@/components/site-header.astro';
 import Layout from '@/layouts/Layout.astro';
 import { drops, type Drop } from '@/lib/mock/drops';
+import { closedLots, type ClosedLot as Lot } from '@/lib/mock/lots';
 
 export function getStaticPaths() {
-	return drops.map((drop) => ({
-		params: { id: String(drop.auction.id) },
-		props: { drop },
-	}));
+	return [
+		...drops.map((drop) => ({ params: { id: String(drop.auction.id) }, props: { drop } })),
+		...closedLots.map((lot) => ({ params: { id: String(lot.auction.id) }, props: { lot } })),
+	];
 }
 
-interface Props {
-	drop: Drop;
-}
+/** Una pieza que se puede pujar o una ya subastada. */
+type Props = { drop: Drop; lot?: never } | { lot: Lot; drop?: never };
 
-const { drop } = Astro.props;
-const { auction, facts, story, closeUps, process, specs, disclosure, turntable, card } = drop;
-
-const frames = turntable.frames.map((frame) => frame.src);
-const art: CardArt = {
-	texture: card.texture.src,
-	sprite: card.sprite.src,
-	peek: {
-		neutral: frames[card.peek.neutral],
-		winning: frames[card.peek.winning],
-		outbid: frames[card.peek.outbid],
-	},
-};
-
-const notes = [
-	{ icon: FileText, ...disclosure },
-	{
-		icon: CreditCard,
-		title: 'Solo pagas si ganas',
-		body: 'Guardamos tu tarjeta para validar tu puja. El cobro se hace después del cierre.',
-	},
-	{
-		icon: TrendingUp,
-		title: 'Tu puja es un compromiso',
-		body: 'Si nadie la supera, la pieza es tuya al precio que ofreciste.',
-	},
-];
-
-const heading = 'text-[29px] leading-[1.15] font-[650] tracking-[-0.02em] text-balance';
+const { drop, lot } = Astro.props;
+const { title, description } = (drop ?? lot).auction;
 ---
 
-<Layout title={`${auction.title} — Can You Buy Me`} description={auction.description}>
-	<SiteHeader />
-
-	<!-- El espacio inferior en móvil deja libre el card fijo. -->
-	<div class="overflow-x-clip max-[900px]:pb-[340px]">
-		<div class="mx-auto flex max-w-[1240px] items-start gap-12 px-8 pt-7 pb-20">
-			<main class="flex min-w-0 flex-1 flex-col gap-[88px]">
-				<section class="flex flex-col gap-7">
-					<PieceTurntable client:load frames={frames} start={turntable.start} alt={turntable.alt} />
-					<div class="flex flex-col gap-2">
-						<h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em] text-balance">{auction.title}</h1>
-						<p class="text-[17px] leading-6 text-cybm-muted">{auction.subtitle}</p>
-					</div>
-					<ul class="flex flex-wrap gap-x-6 gap-y-5 border-t border-cybm-border pt-6">
-						{facts.map((fact) => (
-							<li class="flex flex-[1_1_190px] items-start gap-3.5">
-								<FactIcon name={fact.icon} />
-								<div>
-									<p class="leading-[21px] font-semibold">{fact.title}</p>
-									<p class="text-[15px] leading-[21px] text-cybm-muted">{fact.detail}</p>
-								</div>
-							</li>
-						))}
-					</ul>
-				</section>
-
-				<section class="flex flex-col gap-8">
-					<div class="flex max-w-[620px] flex-col gap-4">
-						<h2 class="text-[42px] leading-[1.15] font-[650] tracking-[-0.02em] text-balance">{story.title}</h2>
-						<p class="leading-[25px] text-pretty text-cybm-muted">{story.body}</p>
-					</div>
-					<Image
-						src={story.photo.src}
-						alt={story.photo.alt}
-						quality={85}
-						class="aspect-16/10 w-full rounded-cybm-media object-cover"
-					/>
-				</section>
-
-				<section class="flex flex-col gap-8">
-					<h2 class={heading}>Mírala de cerca</h2>
-					<div class="flex flex-wrap gap-x-6 gap-y-10">
-						{closeUps.map(({ title, body, photo }, i) => (
-							<figure class:list={['flex min-w-0 flex-col gap-3.5', i === 0 ? 'flex-[1_1_620px]' : 'flex-[1_1_300px]']}>
-								<Image
-									src={photo.src}
-									alt={photo.alt}
-									quality={85}
-									class:list={[
-										'w-full rounded-cybm-card bg-cybm-mist object-cover',
-										i === 0 ? 'aspect-16/10' : 'aspect-11/10',
-									]}
-								/>
-								<figcaption class="flex flex-col gap-1">
-									<p class="text-lg leading-[23px] font-semibold">{title}</p>
-									<p class="leading-[25px] text-cybm-muted">{body}</p>
-								</figcaption>
-							</figure>
-						))}
-					</div>
-				</section>
-
-				<section class="flex flex-wrap items-center gap-x-10 gap-y-8">
-					<Image
-						src={process.photo.src}
-						alt={process.photo.alt}
-						quality={85}
-						class="aspect-square w-80 min-w-0 flex-[1_1_320px] rounded-cybm-media bg-cybm-mist object-cover"
-					/>
-					<div class="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
-						<h2 class={heading}>{process.title}</h2>
-						{process.paragraphs.map((text) => (
-							<p class="leading-[25px] text-pretty text-cybm-muted">{text}</p>
-						))}
-					</div>
-				</section>
-
-				<section class="flex flex-col gap-5">
-					<h2 class={heading}>Ficha de la pieza</h2>
-					<dl class="border-b border-cybm-border">
-						{specs.map(({ label, value }) => (
-							<div class="flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-cybm-border py-3.5 leading-[22px]">
-								<dt class="text-cybm-muted">{label}</dt>
-								<dd class="font-medium">{value}</dd>
-							</div>
-						))}
-					</dl>
-				</section>
-
-				<section class="flex flex-col gap-6">
-					<h2 class={heading}>Antes de pujar</h2>
-					{notes.map(({ icon: Icon, title, body }) => (
-						<div class="flex items-start gap-4">
-							<Icon aria-hidden="true" className="size-7 shrink-0" strokeWidth={1.6} />
-							<div class="max-w-[580px]">
-								<h3 class="text-lg leading-6 font-semibold">{title}</h3>
-								<p class="mt-1 leading-[25px] text-cybm-muted">{body}</p>
-							</div>
-						</div>
-					))}
-				</section>
-			</main>
-
-			<!-- Precio y estado solo existen en el navegador: nada de eso va en el HTML. -->
-			<BidPanel client:only="react" estilo={card.style} palette={card.palette} art={art}>
-				<div
-					slot="fallback"
-					class="h-[560px] w-96 shrink-0 rounded-cybm-card border border-cybm-border shadow-cybm-card max-[900px]:hidden"
-				>
-				</div>
-			</BidPanel>
-		</div>
-	</div>
+<Layout title={`${title} — Can You Buy Me`} description={description}>
+	<SiteHeader current="Subastas" />
+	{drop ? <LiveDrop drop={drop} /> : <ClosedLot lot={lot} />}
 </Layout>

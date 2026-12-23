@@ -3,6 +3,11 @@ export function formatPrice(amount: number): string {
   return `$${amount.toLocaleString("es-MX")}`;
 }
 
+/** Reloj de cierre: 42:10. */
+export function formatClock(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 /** Tiempo transcurrido en palabras: "Hace 5 min", "Ayer". */
 export function formatTimeAgo(timestamp: number): string {
   const minutes = Math.floor((Date.now() - timestamp) / 60_000);
@@ -22,6 +27,18 @@ const longWeekday = new Intl.DateTimeFormat("es-MX", { weekday: "long" });
 /** "14 dic" */
 export function formatShortDate(date: Date): string {
   return `${date.getDate()} ${shortMonth.format(date).replace(".", "")}`;
+}
+
+/** "7 dic 2026" */
+export function formatShortDateYear(date: Date): string {
+  return `${formatShortDate(date)} ${date.getFullYear()}`;
+}
+
+/** "9:04 p.m." */
+export function formatTime(date: Date): string {
+  const hours = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? "a.m." : "p.m."}`;
 }
 
 /** "Mié 23 dic" */

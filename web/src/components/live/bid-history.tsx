@@ -1,10 +1,10 @@
 import { Users } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
+import { BidRow } from "@/components/live/bid-row";
 import { Button } from "@/components/ui/button";
-import { formatPrice, formatTimeAgo } from "@/lib/format";
+import { formatTimeAgo } from "@/lib/format";
 import type { Bid } from "@/lib/mock/live";
-import { cn } from "@/lib/utils";
 
 const VISIBLE_BIDS = 3;
 /** Con menos gente el número desanima en vez de animar. */
@@ -54,41 +54,20 @@ export function BidHistory({ bids, closed }: { bids: Bid[]; closed: boolean }) {
         data-expanded={expanded || undefined}
         tabIndex={expanded ? 0 : undefined}
       >
-        {(expanded ? bids : bids.slice(0, VISIBLE_BIDS)).map((bid) => (
-          <BidRow key={bid.amount} bid={bid} />
-        ))}
+        {(expanded ? bids : bids.slice(0, VISIBLE_BIDS)).map((bid) => {
+          const mine = bid.bidder === null;
+          return (
+            <BidRow
+              key={bid.amount}
+              badge={mine ? "Tú" : bid.bidder}
+              name={mine ? "Tú" : `Postor ${bid.bidder}`}
+              time={formatTimeAgo(bid.placedAt)}
+              amount={bid.amount}
+              mine={mine}
+            />
+          );
+        })}
       </ol>
     </div>
-  );
-}
-
-function BidRow({ bid }: { bid: Bid }) {
-  const mine = bid.bidder === null;
-  return (
-    <li
-      className={cn(
-        "flex h-12 items-center gap-3 text-base",
-        mine && "font-bold",
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-          mine
-            ? "bg-cybm-ink text-cybm-primary-ink"
-            : "bg-cybm-mist text-cybm-muted",
-        )}
-      >
-        {mine ? "Tú" : bid.bidder}
-      </span>
-      <span className="min-w-0 flex-1 leading-[22px]">
-        {mine ? "Tú" : `Postor ${bid.bidder}`}
-        <span className="block text-[13px] leading-[17px] font-normal text-cybm-muted">
-          {formatTimeAgo(bid.placedAt)}
-        </span>
-      </span>
-      <span>{formatPrice(bid.amount)}</span>
-    </li>
   );
 }

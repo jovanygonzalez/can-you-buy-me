@@ -170,6 +170,36 @@
   --pieza-3: #b9b9be;
   --pieza-4: #6b6b70;
 }
+[data-paleta="talavera"] {
+  --pieza-1: #1c3a8c;
+  --pieza-2: #4a6fc0;
+  --pieza-3: #b5c7ee;
+  --pieza-4: #dc9a2c;
+}
+[data-paleta="volcan"] {
+  --pieza-1: #46406f;
+  --pieza-2: #e07a48;
+  --pieza-3: #f3c98b;
+  --pieza-4: #2f4a5c;
+}
+[data-paleta="tapete"] {
+  --pieza-1: #5a1512;
+  --pieza-2: #c43a2b;
+  --pieza-3: #eadfc6;
+  --pieza-4: #2c4468;
+}
+[data-paleta="luchador"] {
+  --pieza-1: #6d0c30;
+  --pieza-2: #b0174f;
+  --pieza-3: #f0a5c0;
+  --pieza-4: #e3b04a;
+}
+[data-paleta="casco"] {
+  --pieza-1: #0f4a50;
+  --pieza-2: #1f7f86;
+  --pieza-3: #f2e8d3;
+  --pieza-4: #e27a2b;
+}
 
 /* Fireworks shown when you win (read from canvas code in fireworks.tsx) */
 :root {

@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 ---
 
 <Layout title="Can You Buy Me — drops en vivo">
@@ -13,10 +13,9 @@ import { Button, buttonVariants } from '@/components/ui/button';
 			Astro + Tailwind v4 + shadcn/ui, unificados por un solo set de design tokens.
 		</p>
 
-		<!-- shadcn React island, themed from the cybm tokens -->
 		<div class="flex gap-3">
 			<a href="/drops/7" class={buttonVariants({ size: 'lg' })}>Entrar a la subasta</a>
-			<Button client:load size="lg" variant="outline">Ver catálogo</Button>
+			<a href="/drops" class={buttonVariants({ size: 'lg', variant: 'outline' })}>Ver catálogo</a>
 		</div>
 	</main>
 </Layout>

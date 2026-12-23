@@ -1,0 +1,24 @@
+---
+import { Image } from 'astro:assets';
+
+import type { Story } from '@/lib/mock/drops';
+
+interface Props {
+	story: Story;
+}
+
+const { story } = Astro.props;
+---
+
+<section class="flex flex-col gap-8">
+	<div class="flex max-w-[620px] flex-col gap-4">
+		<h2 class="text-[42px] leading-[1.15] font-[650] tracking-[-0.02em] text-balance">{story.title}</h2>
+		<p class="leading-[25px] text-pretty text-cybm-muted">{story.body}</p>
+	</div>
+	<Image
+		src={story.photo.src}
+		alt={story.photo.alt}
+		quality={85}
+		class="aspect-16/10 w-full rounded-cybm-media object-cover"
+	/>
+</section>

@@ -1,0 +1,73 @@
+---
+import CurrentAuction from '@/components/catalog/current-auction';
+import CurrentAuctionLink from '@/components/catalog/current-auction-link';
+import PastLots, { type SearchableLot } from '@/components/catalog/past-lots';
+import SiteHeader from '@/components/site-header.astro';
+import Layout from '@/layouts/Layout.astro';
+import { toDropCard } from '@/lib/lot-card';
+import { currentDrop } from '@/lib/mock/drops';
+import { closedLots, LOTS_PER_PAGE } from '@/lib/mock/lots';
+
+interface Props {
+	page: number;
+}
+
+const { page } = Astro.props;
+const { auction, summary, cover, card } = currentDrop;
+
+const lots: SearchableLot[] = await Promise.all(
+	closedLots.map(async (lot) => {
+		const data = await toDropCard(lot);
+		const { title, description, category } = lot.auction;
+		return {
+			...data,
+			searchText: [title, description, category, lot.keywords, 'lote', data.lot].join(' '),
+		};
+	})
+);
+
+const href = `/drops/${auction.id}`;
+const title = page === 1 ? 'Subastas' : `Piezas subastadas, página ${page}`;
+---
+
+<Layout
+	title={`${title} — Can You Buy Me`}
+	description="Una pieza a la vez, en vivo. Mira la subasta actual y el precio final de las piezas anteriores."
+>
+	<SiteHeader current="Subastas" />
+
+	<main
+		class:list={[
+			'mx-auto flex max-w-[1240px] flex-col px-[clamp(16px,4vw,32px)] pb-20',
+			page === 1 ? 'gap-[clamp(56px,7vw,88px)] pt-[clamp(32px,4vw,48px)]' : 'gap-[clamp(28px,3.2vw,40px)] pt-[clamp(20px,2.4vw,28px)]',
+		]}
+	>
+		<!-- Precio y estado solo existen en el navegador: nada de eso va en el HTML. -->
+		{
+			page === 1 ? (
+				<div class="flex flex-col gap-[clamp(28px,3.2vw,40px)]">
+					<div class="flex flex-col gap-2">
+						<h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em]">Subastas</h1>
+						<p class="text-[17px] leading-6 text-cybm-muted">Una pieza a la vez, en vivo.</p>
+					</div>
+					<CurrentAuction
+						client:only="react"
+						href={href}
+						title={auction.title}
+						summary={summary}
+						photo={{ src: cover.src.src, alt: cover.alt }}
+						palette={card.palette}
+					>
+						<div slot="fallback" class="h-[636px] min-[1012px]:h-[clamp(300px,32vw,400px)]" />
+					</CurrentAuction>
+				</div>
+			) : (
+				<CurrentAuctionLink client:only="react" href={href} title={auction.title} photo={cover.src.src}>
+					<div slot="fallback" class="h-[72px]" />
+				</CurrentAuctionLink>
+			)
+		}
+
+		<PastLots client:load lots={lots} page={page} perPage={LOTS_PER_PAGE} />
+	</main>
+</Layout>

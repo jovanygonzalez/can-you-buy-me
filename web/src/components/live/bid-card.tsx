@@ -11,14 +11,10 @@ import {
   FINAL_WINDOW_SECONDS,
   type LiveAuction,
 } from "@/lib/mock/use-mock-auction";
-import { formatPrice } from "@/lib/format";
+import { formatClock, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const HOUR = 3600;
-
-function formatClock(seconds: number): string {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
 
 /** Los precios largos bajan de tamaño para caber en una línea. */
 function priceSize(amount: number, narrow: boolean): string {
@@ -87,7 +83,7 @@ export function BidCard({
       )}
       {closed && (
         <a
-          href={winning ? "/account/compras?etapa=falta-direccion" : "#"}
+          href={winning ? "/account/compras?etapa=falta-direccion" : "/drops"}
           className={cn(
             buttonVariants({
               size: "xl",
