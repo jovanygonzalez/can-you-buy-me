@@ -1,0 +1,32 @@
+---
+import AfterWinning from '@/components/how-it-works/after-winning.astro';
+import BiddingRules from '@/components/how-it-works/bidding-rules.astro';
+import ClosingCall from '@/components/how-it-works/closing-call.astro';
+import ClosingClock from '@/components/how-it-works/closing-clock.astro';
+import Costs from '@/components/how-it-works/costs.astro';
+import FaqList from '@/components/how-it-works/faq-list.astro';
+import Hero from '@/components/how-it-works/hero.astro';
+import SiteFooter from '@/components/site-footer.astro';
+import SiteHeader from '@/components/site-header.astro';
+import Layout from '@/layouts/Layout.astro';
+---
+
+<Layout
+	title="Cómo funciona — Can You Buy Me"
+	description="Lo que pagas, las reglas para pujar, cómo se cierra una subasta y qué pasa después de ganar."
+>
+	<SiteHeader current="Cómo funciona" />
+	<main class="overflow-x-clip text-lg leading-[1.5]">
+		<Hero />
+		<Costs />
+		<BiddingRules />
+		<ClosingClock />
+		<AfterWinning />
+		<FaqList />
+		<ClosingCall />
+	</main>
+	<SiteFooter>
+		Imágenes ilustrativas. Sillón, elefante y toro:
+		<a href="https://polyhaven.com/license">Poly Haven</a>, CC0.
+	</SiteFooter>
+</Layout>

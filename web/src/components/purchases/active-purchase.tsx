@@ -8,6 +8,7 @@ import {
 import { PurchaseProgress } from "@/components/purchases/purchase-progress";
 import { buttonVariants } from "@/components/ui/button";
 import { formatLongWeekday, formatPrice } from "@/lib/format";
+import { defaultMarket } from "@/lib/market";
 import type { Address, Purchase, PurchaseStage } from "@/lib/mock/purchases";
 import { cn } from "@/lib/utils";
 
@@ -84,7 +85,7 @@ export function ActivePurchase({
             </a>
             <span className="text-cybm-muted">
               Lote {purchase.lot}, ganad{purchase.gender === "f" ? "a" : "o"} por{" "}
-              {formatPrice(purchase.amount)} MXN
+              {formatPrice(purchase.amount)} {defaultMarket.currency}
             </span>
           </div>
           <div

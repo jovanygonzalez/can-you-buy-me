@@ -2,7 +2,10 @@ import { formatClock } from "@/lib/format";
 import type { CurrentAuctionState } from "@/lib/mock/current-auction";
 import { cn } from "@/lib/utils";
 
-type ActiveAuction = Exclude<CurrentAuctionState, { status: "none" }>;
+type ActiveAuction = Extract<
+  CurrentAuctionState,
+  { status: "live" | "upcoming" }
+>;
 
 /** "En vivo · Cierra en 42:10" o "Próxima · Jueves, 8:00 p.m." */
 export function AuctionStatus({ auction }: { auction: ActiveAuction }) {

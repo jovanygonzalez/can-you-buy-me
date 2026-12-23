@@ -1,6 +1,21 @@
-/** Precio en pesos sin decimales: $4,300. */
-export function formatPrice(amount: number): string {
-  return `$${amount.toLocaleString("es-MX")}`;
+import { defaultMarket, type Market } from "@/lib/market";
+
+// Sin país, todos los formatos usan el de México.
+
+/** Cantidad con separador de miles: 4,300. */
+export function formatNumber(
+  amount: number,
+  market: Market = defaultMarket,
+): string {
+  return amount.toLocaleString(market.lang);
+}
+
+/** Precio sin decimales: $4,300 en México, R$ 4.300 en Brasil. */
+export function formatPrice(
+  amount: number,
+  market: Market = defaultMarket,
+): string {
+  return `${market.symbol}${formatNumber(amount, market)}`;
 }
 
 /** Reloj de cierre: 42:10. */
@@ -19,40 +34,60 @@ export function formatTimeAgo(timestamp: number): string {
   return days === 1 ? "Ayer" : `Hace ${days} días`;
 }
 
-const shortMonth = new Intl.DateTimeFormat("es-MX", { month: "short" });
-const shortWeekday = new Intl.DateTimeFormat("es-MX", { weekday: "short" });
-const longMonth = new Intl.DateTimeFormat("es-MX", { month: "long" });
-const longWeekday = new Intl.DateTimeFormat("es-MX", { weekday: "long" });
+/** Nombre del mes o del día en el idioma del país, sin punto final. */
+function dateName(
+  date: Date,
+  options: Pick<Intl.DateTimeFormatOptions, "month" | "weekday">,
+  market: Market,
+): string {
+  return date.toLocaleDateString(market.lang, options).replace(".", "");
+}
 
 /** "14 dic" */
-export function formatShortDate(date: Date): string {
-  return `${date.getDate()} ${shortMonth.format(date).replace(".", "")}`;
+export function formatShortDate(
+  date: Date,
+  market: Market = defaultMarket,
+): string {
+  return `${date.getDate()} ${dateName(date, { month: "short" }, market)}`;
 }
 
 /** "7 dic 2026" */
-export function formatShortDateYear(date: Date): string {
-  return `${formatShortDate(date)} ${date.getFullYear()}`;
+export function formatShortDateYear(
+  date: Date,
+  market: Market = defaultMarket,
+): string {
+  return `${formatShortDate(date, market)} ${date.getFullYear()}`;
 }
 
-/** "9:04 p.m." */
-export function formatTime(date: Date): string {
+/** "9:04 p.m." en México, "21:04" en Brasil. */
+export function formatTime(date: Date, market: Market = defaultMarket): string {
   const hours = date.getHours();
   const minutes = String(date.getMinutes()).padStart(2, "0");
+  if (!market.hour12) return `${String(hours).padStart(2, "0")}:${minutes}`;
   return `${hours % 12 || 12}:${minutes} ${hours < 12 ? "a.m." : "p.m."}`;
 }
 
 /** "Mié 23 dic" */
-export function formatShortWeekday(date: Date): string {
-  const weekday = shortWeekday.format(date).replace(".", "");
-  return `${weekday[0].toUpperCase()}${weekday.slice(1)} ${formatShortDate(date)}`;
+export function formatShortWeekday(
+  date: Date,
+  market: Market = defaultMarket,
+): string {
+  const weekday = dateName(date, { weekday: "short" }, market);
+  return `${weekday[0].toUpperCase()}${weekday.slice(1)} ${formatShortDate(date, market)}`;
 }
 
 /** "2 de diciembre" */
-export function formatLongDate(date: Date): string {
-  return `${date.getDate()} de ${longMonth.format(date)}`;
+export function formatLongDate(
+  date: Date,
+  market: Market = defaultMarket,
+): string {
+  return `${date.getDate()} de ${dateName(date, { month: "long" }, market)}`;
 }
 
 /** "miércoles 23 de diciembre" */
-export function formatLongWeekday(date: Date): string {
-  return `${longWeekday.format(date)} ${formatLongDate(date)}`;
+export function formatLongWeekday(
+  date: Date,
+  market: Market = defaultMarket,
+): string {
+  return `${dateName(date, { weekday: "long" }, market)} ${formatLongDate(date, market)}`;
 }

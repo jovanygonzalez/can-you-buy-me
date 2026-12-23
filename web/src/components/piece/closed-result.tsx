@@ -4,6 +4,7 @@ import { BidRow } from "@/components/live/bid-row";
 import type { Palette } from "@/components/live/card-style";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
+import { defaultMarket } from "@/lib/market";
 import type { ClosedBid } from "@/lib/mock/lots";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +59,7 @@ export default function ClosedResult({
           <span className="text-[60px] leading-[63px] font-bold tracking-[-0.03em] text-cybm-ink">
             {formatPrice(finalPrice)}
           </span>
-          MXN
+          {defaultMarket.currency}
         </p>
         {bids.length > 0 && <p className="mt-2">Ganó {bidderName(bids[0])}</p>}
       </div>

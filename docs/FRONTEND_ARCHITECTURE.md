@@ -12,7 +12,7 @@ Every screen is an Astro page; what varies is how much React it contains.
 
 | Screen | Route | Astro | React | Phase | Status |
 |---|---|---|---|---|---|
-| Landing | `/` | Almost everything | Session menu | 1 | File exists |
+| Landing | `/` | Almost everything | Auction bar, rotating pieces | 1 | Mock (no backend) |
 | Login | `/login` | Layout | Google sign-in button | 1 | File exists |
 | Register | `/register` | Layout | Form | 1 | Pending |
 | Account + card | `/account` | Layout | Profile, Stripe card form | 1 | Pending |
@@ -21,11 +21,13 @@ Every screen is an Astro page; what varies is how much React it contains.
 | Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Mock (no backend) |
 | Drop detail + live bidding | `/drops/[id]` | Photos, story, spec sheet, link preview | Bid card, turntable | 2 | Mock at `/drops/7` (no backend) |
 | Closed lot | `/drops/[id]` | Photos, story, spec sheet, final price | Bid history, link to the current auction | 2 | Mock at `/drops/1` to `/drops/6` (no backend) |
-| How it works / FAQ | `/como-funciona` | Everything | — | Optional | Pending |
+| How it works / FAQ | `/como-funciona` | Everything | — | Optional | Done; 5 answers pending |
 
 `/health` also exists as a technical page to check the backend connection.
 
 There is no checkout in the MVP: users save a card before bidding, and the winner is charged manually from the Stripe dashboard.
+
+In `/como-funciona`, the questions marked `pending` in `components/how-it-works/faqs.ts` still need a business or legal decision. They are not published until the gap is filled and the flag removed.
 
 ---
 
@@ -54,6 +56,8 @@ can-you-buy-me/
         ├── components/           # React islands and Astro components
         │   ├── ui/               # shadcn/ui primitives
         │   ├── live/             # Bid card, its six styles, turntable, fireworks
+        │   ├── landing/          # /: auction bar, hero, category wall, sold lots
+        │   ├── how-it-works/     # /como-funciona: costs, rules, closing clock, FAQ
         │   ├── catalog/          # /drops: current auction, search, pagination
         │   ├── piece/            # /drops/[id]: live drop, closed lot and shared sections
         │   └── purchases/        # Purchase cards, progress steps, address form
@@ -129,7 +133,9 @@ The token is readable from JS by design, so an XSS hole would expose it. Keep th
 
 The mock assumes rules the backend does not implement yet: each bid must be at least $100 above the current one, a bid in the last 2 minutes resets the clock to 2:00, and each drop has a card style and a color palette.
 
-`/drops` is also a mock. `lib/mock/lots.ts` holds the closed lots and `lib/mock/current-auction.ts` the current auction; `subasta` picks its state: `en-vivo` (default), `proxima`, `sin-subasta`. Page 2 onwards is generated only when there are more than `LOTS_PER_PAGE` (24) lots. Search runs in the browser over every lot, not just the visible page.
+`/drops` is also a mock. `lib/mock/lots.ts` holds the closed lots and `lib/mock/current-auction.ts` the current auction; `subasta` picks its state: `en-vivo` (default), `proxima`, `cerrada`, `sin-subasta`. The catalog shows `cerrada` the same as `sin-subasta`. Page 2 onwards is generated only when there are more than `LOTS_PER_PAGE` (24) lots. Search runs in the browser over every lot, not just the visible page.
+
+The landing (`/`) reads the same current auction and `subasta` parameter in its top bar. "Avísame" is simulated: it confirms but saves no email. "Vender mi pieza" and "Contacto" use `PUBLIC_CONTACT_EMAIL`; without it they point to `#vender`. The five hero pieces are illustrative (`lib/landing-pieces.ts`), and picking one sets `data-campo` on the page, which recolors it.
 
 `/account/compras` is also a mock (`lib/mock/purchases.ts`): there is no contract yet for purchases, shipping, or addresses, and it does not require a session. The address is kept in memory only. `etapa` picks the stage: `falta-direccion`, `pago-en-proceso`, `en-camino` (default), `entregada`. It is private data, so it is mounted with `client:only="react"` and never reaches the static HTML.
 

@@ -12,6 +12,7 @@ import {
   type LiveAuction,
 } from "@/lib/mock/use-mock-auction";
 import { formatClock, formatPrice } from "@/lib/format";
+import { defaultMarket } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
 const HOUR = 3600;
@@ -65,7 +66,9 @@ export function BidCard({
           >
             {formatPrice(top.amount)}
           </span>
-          <span className="text-base text-cybm-muted">MXN</span>
+          <span className="text-base text-cybm-muted">
+            {defaultMarket.currency}
+          </span>
         </p>
       </div>
 

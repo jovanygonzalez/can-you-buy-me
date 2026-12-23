@@ -201,6 +201,40 @@
   --pieza-4: #e27a2b;
 }
 
+/* Landing palettes, one per category: flat shapes behind the pieces. Set
+   data-campo on a container and read --campo-1..4 (1 = darkest, safe behind
+   white text; 2 = main shape; 3 = pale ring; 4 = second shape). */
+[data-campo="coleccionables"] {
+  --campo-1: #163f4a;
+  --campo-2: #d99a2b;
+  --campo-3: #f1dcb4;
+  --campo-4: #1f5560;
+}
+[data-campo="escultura"] {
+  --campo-1: #5e1a14;
+  --campo-2: #b5402f;
+  --campo-3: #f5e0d7;
+  --campo-4: #ebbfae;
+}
+[data-campo="pinturas"] {
+  --campo-1: #1e2f5c;
+  --campo-2: #2a448f;
+  --campo-3: #c3cce6;
+  --campo-4: #c9a24a;
+}
+[data-campo="artesanias"] {
+  --campo-1: #12402f;
+  --campo-2: #b7cfb4;
+  --campo-3: #dfeadb;
+  --campo-4: #a8472d;
+}
+[data-campo="diseno"] {
+  --campo-1: #5a1f3d;
+  --campo-2: #dda8a2;
+  --campo-3: #f3dfdc;
+  --campo-4: #5a1f3d;
+}
+
 /* Fireworks shown when you win (read from canvas code in fireworks.tsx) */
 :root {
   --fiesta-noche: #071a14;

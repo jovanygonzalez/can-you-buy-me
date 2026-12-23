@@ -16,7 +16,7 @@ export default function CurrentAuctionLink({
   photo,
 }: CurrentAuctionLinkProps) {
   const auction = useCurrentAuction();
-  if (auction.status === "none") return null;
+  if (auction.status === "none" || auction.status === "closed") return null;
 
   return (
     <a

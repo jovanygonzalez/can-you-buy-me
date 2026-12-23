@@ -1,0 +1,78 @@
+---
+import { Image } from 'astro:assets';
+
+import { LANDING_HEADING } from '@/components/landing/heading';
+import { shapePath, shapeRadii } from '@/lib/blob-shapes';
+import { formatLongDate, formatPrice } from '@/lib/format';
+import { closedLots, type ClosedLot } from '@/lib/mock/lots';
+
+/** Forma y color detrás de cada pieza, en orden. */
+const grounds = [
+	{ campo: 'artesanias', path: shapePath(shapeRadii('artesanias', 1.1)), fill: 'fill-(--campo-2)' },
+	{ campo: 'diseno', path: shapePath(shapeRadii('diseno')), fill: 'fill-(--campo-1)' },
+	{ campo: 'coleccionables', path: shapePath(shapeRadii('pinturas')), fill: 'fill-(--campo-2)' },
+];
+
+/** "14 pujas. Ganó nopal_87." o, sin historial, la fecha de cierre. */
+function outcome({ bids, closedAt }: ClosedLot): string {
+	if (!bids?.length) return `Cerró el ${formatLongDate(closedAt)}.`;
+	const [{ nickname, bidder }] = bids;
+	return `${bids.length} pujas. Ganó ${nickname ?? `el postor ${bidder}`}.`;
+}
+
+const lots = closedLots.slice(0, grounds.length).map((lot, i) => ({ lot, ...grounds[i] }));
+---
+
+<section class="mx-auto max-w-[1304px] px-8 pt-[72px] pb-10 max-[640px]:px-5">
+	<div class="mb-14 flex flex-col gap-3.5">
+		<h2 class={LANDING_HEADING}>Ya tiene dueño</h2>
+		<p class="text-2xl leading-[1.35]">Llegaste tarde. Pasa.</p>
+	</div>
+
+	<!-- En teléfono es un carrusel. -->
+	<div
+		class="flex flex-wrap gap-x-10 gap-y-12 [scrollbar-width:none] max-[1100px]:gap-x-7 max-[1100px]:gap-y-10 max-[640px]:-mx-5 max-[640px]:snap-x max-[640px]:snap-mandatory max-[640px]:flex-nowrap max-[640px]:gap-5 max-[640px]:overflow-x-auto max-[640px]:px-5 max-[640px]:py-3"
+	>
+		{
+			lots.map(({ lot, campo, path, fill }) => (
+				<a
+					href={`/drops/${lot.auction.id}`}
+					data-campo={campo}
+					class="group/lot flex min-w-0 flex-[1_1_300px] flex-col gap-[18px] rounded-cybm-card outline-offset-4 focus-visible:outline-3 focus-visible:outline-cybm-ink max-[1100px]:basis-[200px] max-[640px]:flex-[0_0_76%] max-[640px]:snap-center"
+				>
+					<div class="relative flex h-[340px] items-center justify-center max-[1100px]:h-[260px]">
+						<svg
+							aria-hidden="true"
+							viewBox="-560 -560 1120 1120"
+							class="absolute inset-0 size-full overflow-visible"
+						>
+							<path d={path} class={fill} />
+						</svg>
+						<Image
+							src={lot.photo.src}
+							alt={lot.photo.alt}
+							width={Math.min(640, lot.photo.src.width)}
+							quality={85}
+							class="relative h-[82%] w-[72%] object-contain"
+						/>
+						<span class="absolute top-0 right-[4%] flex size-24 -rotate-10 items-center justify-center rounded-full bg-cybm-primary text-[17px] font-[650] text-cybm-primary-ink">
+							Vendida
+						</span>
+					</div>
+					<div class="flex flex-col gap-0.5">
+						<h3 class="text-2xl leading-[1.2] font-[650] tracking-[-0.02em] underline-offset-4 group-hover/lot:underline">
+							{lot.auction.title}
+						</h3>
+						<p class="flex items-baseline gap-2.5">
+							<span class="text-[17px] text-cybm-muted">Precio final</span>
+							<strong class="text-[30px] leading-[38px] font-bold tracking-[-0.02em]">
+								{formatPrice(lot.finalPrice)}
+							</strong>
+						</p>
+						<p class="text-[17px] text-cybm-muted">{outcome(lot)}</p>
+					</div>
+				</a>
+			))
+		}
+	</div>
+</section>

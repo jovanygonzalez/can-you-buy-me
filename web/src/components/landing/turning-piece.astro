@@ -1,0 +1,36 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+import { spriteImage, type LandingPiece } from '@/lib/landing-pieces';
+import { SPRITE_SIZES, frameTransform } from '@/lib/sprite';
+
+interface Props extends HTMLAttributes<'div'> {
+	piece: LandingPiece;
+}
+
+const { piece, class: className } = Astro.props;
+const { alt, cell, frames, rows, wallFrame } = piece;
+const image = await spriteImage(piece);
+---
+
+<!-- Gira con el scroll: ver scroll-motion.ts. -->
+<div
+	role="img"
+	aria-label={alt}
+	class:list={['relative shrink-0 overflow-hidden', className]}
+	style={`aspect-ratio: ${cell.width} / ${cell.height}`}
+>
+	<img
+		data-turn
+		data-frames={frames}
+		data-rows={rows}
+		src={image.src}
+		srcset={image.srcSet}
+		sizes={SPRITE_SIZES}
+		alt=""
+		loading="lazy"
+		decoding="async"
+		class="absolute top-0 left-0 w-[500%] max-w-none"
+		style={`height: ${rows * 100}%; transform: ${frameTransform(wallFrame, rows)}`}
+	/>
+</div>

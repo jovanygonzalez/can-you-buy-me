@@ -3,7 +3,7 @@ import { useId, useState, type KeyboardEvent } from "react";
 
 import { BidNote, type Note } from "@/components/live/bid-note";
 import { Button } from "@/components/ui/button";
-import { formatPrice } from "@/lib/format";
+import { formatNumber, formatPrice } from "@/lib/format";
 import { MIN_RAISE } from "@/lib/mock/live";
 import { cn } from "@/lib/utils";
 
@@ -139,8 +139,8 @@ export function BidControls({
               aria-label="Tu puja en pesos"
               aria-invalid={invalid}
               aria-describedby={noteId}
-              placeholder={minimum.toLocaleString("es-MX")}
-              value={typed ? typed.toLocaleString("es-MX") : ""}
+              placeholder={formatNumber(minimum)}
+              value={typed ? formatNumber(typed) : ""}
               onChange={(event) => {
                 const digits = event.target.value.replace(/\D/g, "");
                 setTyped(Number(digits.slice(0, MAX_DIGITS)));

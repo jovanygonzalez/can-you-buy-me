@@ -8,6 +8,7 @@ import {
 import { PurchaseProgress } from "@/components/purchases/purchase-progress";
 import { Button } from "@/components/ui/button";
 import { formatLongDate, formatPrice } from "@/lib/format";
+import { defaultMarket } from "@/lib/market";
 import type { Purchase } from "@/lib/mock/purchases";
 
 /** Una pieza que ya llegó: resumen en una fila, con el detalle plegado. */
@@ -41,7 +42,7 @@ export function DeliveredPurchase({ purchase }: { purchase: Purchase }) {
           </h3>
           <p className="leading-6 text-cybm-muted">
             Lote {purchase.lot}, ganad{ending} por{" "}
-            {formatPrice(purchase.amount)} MXN
+            {formatPrice(purchase.amount)} {defaultMarket.currency}
           </p>
           <p className="mt-1.5 flex items-center gap-2 leading-[23px] font-semibold text-cybm-success">
             <CircleCheck

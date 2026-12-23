@@ -1,0 +1,72 @@
+---
+import { Image } from 'astro:assets';
+
+import elefante from '@/assets/landing/elefante.webp';
+import { CONTAINER, HEADING } from '@/components/how-it-works/styles';
+import WaveBand from '@/components/wave-band.astro';
+
+// Montos de ejemplo.
+const cases = [
+	{
+		title: 'Si solo miras',
+		total: '$0',
+		body: 'No necesitas cuenta ni tarjeta para ver una subasta en vivo.',
+	},
+	{
+		title: 'Si pujas y no ganas',
+		total: '$0',
+		body: 'Guardamos tu tarjeta para validar la puja. No se cobra ni se aparta dinero.',
+	},
+	{
+		title: 'Si ganas con $12,500',
+		total: '$12,980',
+		breakdown: [
+			{ label: 'Tu puja', amount: '$12,500' },
+			{ label: 'Envío asegurado', amount: '$480' },
+		],
+	},
+];
+---
+
+<WaveBand
+	data-campo="diseno"
+	aria-labelledby="cuanto-pagas"
+	class="mt-[190px] max-[1100px]:mt-[200px] max-[740px]:mt-32"
+	waveClass="max-[1100px]:h-[120px] max-[740px]:h-16"
+>
+	<!-- De pie sobre la cresta de la ola. -->
+	<Image
+		src={elefante}
+		alt="Elefante tallado en madera"
+		class="absolute top-[-190px] left-[19.8%] h-auto w-[260px] -translate-x-1/2 max-[1100px]:top-[-151px] max-[1100px]:w-[200px] max-[740px]:top-[-99px] max-[740px]:left-[24%] max-[740px]:w-[130px]"
+	/>
+	<div class:list={[CONTAINER, 'relative flex flex-col gap-16 pt-4 pb-16']}>
+		<h2 id="cuanto-pagas" class={HEADING}>Cuánto pagas</h2>
+		<div class="grid grid-cols-3 gap-12 max-[1100px]:gap-8 max-[740px]:grid-cols-1 max-[740px]:gap-10">
+			{
+				cases.map(({ title, total, body, breakdown }) => (
+					<div class="flex min-w-0 flex-col gap-3">
+						<h3 class="text-[26px] leading-[1.2] font-[650] tracking-[-0.02em] max-[1100px]:text-[22px] max-[740px]:text-[26px]">
+							{title}
+						</h3>
+						<p class="text-[clamp(56px,5.8vw,84px)] leading-none font-bold tracking-[-0.03em]">{total}</p>
+						{body && <p class="max-w-[300px]">{body}</p>}
+						{breakdown && (
+							<dl class="divide-y divide-cybm-primary-ink/35">
+								{breakdown.map(({ label, amount }) => (
+									<div class="flex justify-between gap-4 py-2">
+										<dt>{label}</dt>
+										<dd class="font-semibold">{amount}</dd>
+									</div>
+								))}
+							</dl>
+						)}
+					</div>
+				))
+			}
+		</div>
+		<p class="text-base">
+			Montos de ejemplo, en pesos mexicanos. El envío cambia según la pieza y el destino.
+		</p>
+	</div>
+</WaveBand>

@@ -1,21 +1,59 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import { buttonVariants } from '@/components/ui/button';
+import { getImage } from 'astro:assets';
+
+import AuctionBar from '@/components/landing/auction-bar';
+import CategoryWall from '@/components/landing/category-wall.astro';
+import HeroStage from '@/components/landing/hero-stage';
+import HowItWorks from '@/components/landing/how-it-works.astro';
+import SellPiece from '@/components/landing/sell-piece.astro';
+import SoldLots from '@/components/landing/sold-lots.astro';
+import SiteFooter from '@/components/site-footer.astro';
+import SiteHeader from '@/components/site-header.astro';
+import Layout from '@/layouts/Layout.astro';
+import { heroPieces } from '@/lib/landing-pieces';
+import { currentDrop } from '@/lib/mock/drops';
+
+import '@/components/landing/landing.css';
+
+const ROOT_ID = 'landing';
+
+const { auction, cover } = currentDrop;
+const href = `/drops/${auction.id}`;
+const photo = await getImage({ src: cover.src, width: 160, quality: 85 });
+const pieces = await heroPieces();
 ---
 
-<Layout title="Can You Buy Me — drops en vivo">
-	<main class="mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center gap-6 px-6 text-center">
-		<span class="rounded-cybm bg-cybm-mist px-3 py-1 text-sm font-medium text-cybm-ink">
-			Drop en vivo · MVP
-		</span>
-		<h1 class="font-display text-5xl font-bold tracking-tight">Can You Buy Me</h1>
-		<p class="max-w-prose text-cybm-muted">
-			Astro + Tailwind v4 + shadcn/ui, unificados por un solo set de design tokens.
-		</p>
-
-		<div class="flex gap-3">
-			<a href="/drops/7" class={buttonVariants({ size: 'lg' })}>Entrar a la subasta</a>
-			<a href="/drops" class={buttonVariants({ size: 'lg', variant: 'outline' })}>Ver catálogo</a>
-		</div>
-	</main>
+<Layout
+	title="Can You Buy Me — subastas en vivo de una sola pieza"
+	description="Una pieza a la vez, en vivo. Ver es gratis, pujar también: solo paga quien gana."
+>
+	<!-- data-campo cambia con la pieza elegida en el inicio y tiñe la página. -->
+	<div id={ROOT_ID} data-campo="artesanias" class="overflow-x-clip text-lg leading-[1.5]">
+		<SiteHeader variant="landing" />
+		<main>
+			<!-- Precio y estado solo existen en el navegador: nada de eso va en el HTML. -->
+			<section
+				aria-label="Subasta destacada"
+				class="relative z-4 mx-auto max-w-[1304px] px-8 pt-[22px] max-[640px]:px-5"
+			>
+				<AuctionBar client:only="react" href={href} title={auction.title} photo={photo.src}>
+					<div slot="fallback" class="h-[82px] max-[640px]:h-[236px]"></div>
+				</AuctionBar>
+			</section>
+			<HeroStage client:load pieces={pieces} initial="artesanias" auctionHref={href} rootId={ROOT_ID} />
+			<CategoryWall />
+			<HowItWorks />
+			<SoldLots />
+			<SellPiece />
+		</main>
+		<SiteFooter variant="landing">
+			Imágenes ilustrativas. Cámara, sillón, esculturas, jarrón, elefante y marco:
+			<a href="https://polyhaven.com/license">Poly Haven</a>, CC0. Pinturas:
+			<a href="https://www.artic.edu/open-access/open-access-images">Art Institute of Chicago</a>, CC0.
+		</SiteFooter>
+	</div>
 </Layout>
+
+<script>
+	import '@/components/landing/scroll-motion';
+</script>

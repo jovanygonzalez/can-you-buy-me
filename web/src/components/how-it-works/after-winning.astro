@@ -1,0 +1,77 @@
+---
+import { Image } from 'astro:assets';
+import { Check } from 'lucide-react';
+
+import mascara from '@/assets/drops/mascara-maya/giro-04.webp';
+import { CONTAINER, HEADING } from '@/components/how-it-works/styles';
+
+// Fechas de ejemplo.
+const stages = [
+	{
+		title: 'Ganada',
+		date: '14 dic',
+		body: 'Te escribimos por correo. En Mis compras pones la dirección de entrega.',
+	},
+	{
+		title: 'Pago',
+		date: '15 dic',
+		body: 'Cobramos tu puja y el envío a la tarjeta que guardaste.',
+	},
+	{
+		title: 'En camino',
+		date: '19 dic',
+		body: 'La pieza sale por paquetería asegurada. Recibes el número de guía.',
+	},
+	{
+		title: 'Entregada',
+		date: '23 dic',
+		body: 'Revísala al abrirla. Su certificado queda en Mis compras.',
+	},
+];
+---
+
+<section
+	data-paleta="mascara"
+	aria-labelledby="ganaste"
+	class:list={[CONTAINER, 'mt-[120px] flex flex-col gap-12 max-[740px]:mt-20']}
+>
+	<h2 id="ganaste" class={HEADING}>Ganaste. Esto es lo que sigue</h2>
+	<div class="flex flex-wrap items-center gap-x-14 gap-y-10">
+		<div
+			class="flex h-[340px] flex-[0_1_300px] items-center justify-center rounded-cybm-media bg-cybm-mist p-6 max-[1100px]:h-[300px] max-[1100px]:flex-[1_1_100%]"
+		>
+			<Image
+				src={mascara}
+				alt="Máscara de estilo maya con mosaico verde"
+				class="max-h-full w-auto object-contain"
+			/>
+		</div>
+		<div class="flex min-w-0 flex-[1_1_640px] flex-col gap-8">
+			<!-- Línea horizontal; en teléfono, vertical. -->
+			<ol class="grid grid-cols-4 max-[740px]:grid-cols-1">
+				{
+					stages.map(({ title, date, body }) => (
+						<li class="group relative flex flex-col gap-3.5 max-[740px]:flex-row max-[740px]:gap-4 max-[740px]:pb-7 max-[740px]:last:pb-0">
+							<span
+								aria-hidden="true"
+								class="absolute inset-x-0 top-[13px] h-0.5 bg-(--pieza-2) group-last:hidden max-[740px]:inset-y-0 max-[740px]:right-auto max-[740px]:left-[13px] max-[740px]:h-auto max-[740px]:w-0.5"
+							/>
+							<span
+								aria-hidden="true"
+								class="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-(--pieza-2)"
+							>
+								<Check className="size-4 text-cybm-primary-ink" strokeWidth={3} />
+							</span>
+							<div class="pr-6 text-base max-[740px]:flex-1 max-[740px]:pr-0">
+								<h3 class="text-[22px] leading-7 font-[650] tracking-[-0.02em]">{title}</h3>
+								<p class="mb-2.5 leading-6 text-cybm-muted">{date}</p>
+								<p class="leading-[25px] text-pretty">{body}</p>
+							</div>
+						</li>
+					))
+				}
+			</ol>
+			<p class="text-[15px] leading-[21px] text-cybm-muted">Fechas de ejemplo de una compra.</p>
+		</div>
+	</div>
+</section>

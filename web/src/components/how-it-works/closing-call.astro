@@ -1,0 +1,36 @@
+---
+import { Image } from 'astro:assets';
+
+import toro from '@/assets/landing/toro.webp';
+import Actions from '@/components/how-it-works/actions.astro';
+import { CONTAINER, HEADING } from '@/components/how-it-works/styles';
+import { shapePath, shapeRadii } from '@/lib/blob-shapes';
+import { contactHref } from '@/lib/contact';
+---
+
+<section
+	data-campo="escultura"
+	aria-labelledby="cierre"
+	class:list={[
+		CONTAINER,
+		'mt-32 mb-[104px] flex flex-wrap items-center justify-center gap-x-[88px] gap-y-12 max-[1100px]:flex-nowrap max-[1100px]:gap-12 max-[740px]:mt-20 max-[740px]:mb-[72px] max-[740px]:flex-col max-[740px]:items-stretch',
+	]}
+>
+	<div
+		class="relative aspect-10/11 flex-[0_1_400px] max-[1100px]:flex-[0_0_38%] max-[740px]:w-[280px] max-[740px]:flex-none max-[740px]:self-center"
+	>
+		<svg
+			aria-hidden="true"
+			viewBox="-500 -500 1000 1000"
+			class="absolute top-[6.8%] left-0 aspect-square w-full overflow-visible"
+		>
+			<path d={shapePath(shapeRadii('escultura'))} class="fill-(--campo-2)"></path>
+		</svg>
+		<Image src={toro} alt="Cabeza de toro en bronce" class="absolute top-0 left-[18%] h-auto w-[68%]" />
+	</div>
+	<div class="flex min-w-0 flex-[0_1_560px] flex-col items-start gap-6 max-[740px]:flex-none">
+		<h2 id="cierre" class={HEADING}>Ya sabes las reglas. Falta la pieza.</h2>
+		<p class="text-[21px] leading-[1.45]">Si te quedó una duda, escríbenos y la contestamos.</p>
+		<Actions label="Escribirnos" href={contactHref('Tengo una duda')} />
+	</div>
+</section>

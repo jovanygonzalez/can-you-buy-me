@@ -3,6 +3,7 @@ import { Countdown } from "@/components/countdown";
 import type { Palette } from "@/components/live/card-style";
 import { buttonVariants } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
+import { defaultMarket } from "@/lib/market";
 import { useCurrentAuction } from "@/lib/mock/current-auction";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +27,7 @@ export default function CurrentAuction({
 }: CurrentAuctionProps) {
   const auction = useCurrentAuction();
 
-  if (auction.status === "none") {
+  if (auction.status === "none" || auction.status === "closed") {
     return (
       <section className="flex flex-col gap-1 border-y border-cybm-border py-7">
         <h2 className="text-lg leading-6 font-semibold">
@@ -81,7 +82,9 @@ export default function CurrentAuction({
               <span className="text-[60px] leading-[63px] font-bold tracking-[-0.03em]">
                 {formatPrice(auction.amount)}
               </span>
-              <span className="text-[15px] text-cybm-muted">MXN</span>
+              <span className="text-[15px] text-cybm-muted">
+                {defaultMarket.currency}
+              </span>
             </p>
           </div>
         ) : (

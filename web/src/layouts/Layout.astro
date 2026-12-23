@@ -1,15 +1,19 @@
 ---
 import '../styles/global.css';
 
+import { defaultCountry, markets, type Country } from '@/lib/market';
+
 interface Props {
 	title?: string;
 	description?: string;
+	/** País de la página; define su idioma. */
+	country?: Country;
 }
 
-const { title = 'Can You Buy Me', description } = Astro.props;
+const { title = 'Can You Buy Me', description, country = defaultCountry } = Astro.props;
 ---
 
-<html lang="es-MX">
+<html lang={markets[country].lang}>
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />

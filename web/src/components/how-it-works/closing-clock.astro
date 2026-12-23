@@ -1,0 +1,51 @@
+---
+import { COLUMN, CONTAINER, HEADING, ROW } from '@/components/how-it-works/styles';
+import { shapePath, shapeRadii } from '@/lib/blob-shapes';
+
+const cases = [
+	{ clock: '0:40', event: 'Quedan 40 segundos y tú pujas', result: 'El reloj regresa a 2:00' },
+	{ clock: '1:15', event: 'El postor 118 te supera', result: 'El reloj regresa a 2:00' },
+	{ clock: '0:00', event: 'Pasan dos minutos sin pujas nuevas', result: 'Se cierra y gana la última puja' },
+];
+---
+
+<section
+	data-campo="artesanias"
+	aria-labelledby="reloj"
+	class:list={[CONTAINER, ROW, 'mt-[104px] gap-16 max-[740px]:mt-20']}
+>
+	<div class:list={[COLUMN, 'flex flex-[1_1_520px] flex-col gap-7']}>
+		<h2 id="reloj" class={HEADING}>Nadie gana por pujar en el último segundo</h2>
+		<p class="max-w-[560px] text-[21px] leading-[1.45] text-pretty">
+			Una puja en los últimos 2 minutos regresa el reloj a 2:00. Así todos tienen tiempo de responder.
+		</p>
+		<ol class="mt-3 divide-y divide-cybm-border">
+			{
+				cases.map(({ clock, event, result }) => (
+					<li class="flex items-center gap-7 py-4 max-[1100px]:gap-3.5">
+						<span class="flex-[0_0_76px] text-[32px] leading-9 font-bold tracking-[-0.02em]">{clock}</span>
+						<span class="flex flex-col">
+							<strong class="font-semibold text-balance">{event}</strong>
+							<span class="text-cybm-muted">{result}</span>
+						</span>
+					</li>
+				))
+			}
+		</ol>
+	</div>
+	<div class:list={[COLUMN, 'flex flex-[1_1_480px] items-center justify-center']}>
+		<div
+			class="relative flex aspect-square w-[520px] max-w-full items-center justify-center max-[740px]:w-80"
+		>
+			<svg aria-hidden="true" viewBox="-500 -500 1000 1000" class="absolute inset-0 size-full">
+				<path d={shapePath(shapeRadii('artesanias'))} class="fill-(--campo-2)"></path>
+			</svg>
+			<p class="relative flex flex-col items-center gap-2 text-center">
+				<span class="text-[clamp(88px,10.3vw,148px)] leading-none font-bold tracking-[-0.04em]">2:00</span>
+				<span class="max-w-60 leading-6 font-semibold text-balance">
+					Aquí regresa el reloj si alguien puja al final
+				</span>
+			</p>
+		</div>
+	</div>
+</section>
