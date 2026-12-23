@@ -13,9 +13,10 @@ Every screen is an Astro page; what varies is how much React it contains.
 | Screen | Route | Astro | React | Phase | Status |
 |---|---|---|---|---|---|
 | Landing | `/` | Almost everything | Auction bar, rotating pieces | 1 | Mock (no backend) |
-| Login | `/login` | Layout | Google sign-in button | 1 | File exists |
+| Login | `/login` | Layout | Google and Apple buttons | 1 | Mock (no backend) |
+| Choose alias | `/login/alias` | Layout | Alias form, bid history preview | 1 | Mock (no backend) |
 | Register | `/register` | Layout | Form | 1 | Pending |
-| Account + card | `/account` | Layout | Profile, Stripe card form | 1 | Pending |
+| Account + card | `/account` | Layout, title | Current purchase, card, delivery address, alias, sign out | 1 | Mock (no Stripe, no backend) |
 | My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Mock (no backend) |
 | Terms / privacy | `/terminos`, `/privacidad` | Everything | — | Before public launch | Pending |
 | Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Mock (no backend) |
@@ -49,8 +50,8 @@ There is one auction per country: Mexico (no prefix) and Brazil (`/br`). The cou
 - `lib/market.ts` holds each country's path, language, currency, and rules. `lib/messages.ts` holds the texts that exist in both languages; a missing translation fails the type check.
 - Each island takes a `country` prop and wraps its tree in `MarketProvider`; components inside read `useMarket()`.
 - `components/country-switcher.tsx` sits in the header of every page. Its button is in the HTML, but prices and clocks mount only when it opens.
-- **To bid in Brazil you need an address in Brazil** (`addressToBid`); watching needs nothing. The backend does not enforce this yet. Mexico still asks for the address after winning.
-- Still Spanish only: landing, `/como-funciona`, `/login`, and `/account/compras`. The Brazil header links to the Spanish versions, and winning in Brazil leads back to `/br/drops`.
+- **To bid in Brazil you need an address in Brazil** (`addressToBid`); watching needs nothing. The backend does not enforce this yet. Mexico asks for it after winning, and only if the account has none.
+- Still Spanish only: landing, `/como-funciona`, `/login`, `/account`, and `/account/compras`. The Brazil header links to the Spanish versions, and winning in Brazil leads back to `/br/drops`.
 - The Portuguese texts need a review by a native speaker before launch.
 
 ---
@@ -71,13 +72,16 @@ can-you-buy-me/
         │   ├── country-switcher.tsx  # Header: which country's auction to see
         │   ├── market-context.tsx    # Country of an island: useMarket()
         │   ├── live/             # Bid card, its six styles, turntable, fireworks
+        │   ├── login/            # /login and /login/alias: providers, alias form
         │   ├── landing/          # /: auction bar, hero, category wall, sold lots
         │   ├── how-it-works/     # /como-funciona: costs, rules, closing clock, FAQ
         │   ├── catalog/          # /drops: current auction, search, pagination
         │   ├── piece/            # /drops/[id]: live drop, closed lot and shared sections
+        │   ├── account/          # /account: card, address, alias, current purchase
         │   └── purchases/        # Purchase cards, progress steps, address form
         ├── lib/
         │   ├── auth.ts           # JWT in localStorage
+        │   ├── next-path.ts      # Return path after login, pending bid amount
         │   ├── market.ts         # Countries: path, language, currency (single source)
         │   ├── messages.ts       # Texts in Spanish and Portuguese
         │   ├── grpc/             # gen/, transport, interceptors, clients
@@ -131,7 +135,13 @@ cd web && npm run proto:gen    # proto/ → web/src/lib/grpc/gen
 
 1. Login obtains a JWT from `AuthService`; `lib/auth.ts` stores it in `localStorage` (`cybm_jwt`).
 2. The auth interceptor adds `Authorization: Bearer <jwt>` to every call.
-3. `/account` redirects to `/login?next=<path>` when there is no token. `/drops/[id]` is public; placing a bid without a token does the same redirect (not in the mock yet). Validate that `next` is a relative path on this site, to avoid open redirects.
+3. `/account` redirects to `/login?next=<path>` when there is no token. `/drops/[id]` is public; placing a bid without a token does the same redirect. `lib/next-path.ts` builds these URLs and only accepts a `next` on this same origin, to avoid open redirects.
+4. The first time, login goes through `/login/alias` before returning to `next`. The alias is the public name in the bid history; people can also keep a bidder number.
+5. Returning to a piece adds `pujar=<amount>`: the amount is preselected, but **the bid is never sent automatically**.
+
+### Current state: mock
+
+`lib/mock/session.ts` signs in without a provider: both buttons store a fake token. The alias is kept in `localStorage` because the contract does not cover it yet. `/login?sesion=cerrada` clears the session and the alias, to repeat the first visit. `google-login-button.tsx` holds the real Google flow and is not used for now. Without `next`, login leads to `/account`, which has the sign-out button; signing out keeps the alias.
 
 The token is readable from JS by design, so an XSS hole would expose it. Keep the TTL short; refresh tokens are post-MVP.
 
@@ -148,6 +158,7 @@ The token is readable from JS by design, so an XSS hole would expose it. Keep th
 | `momento` | `falta-mucho`, `ultima-hora` (default), `ultimos-2-minutos`, `cerrada`, `ganaste` |
 | `estilo` | `filo` (default), `textura`, `simple`, `aura`, `asomada`, `vitrina`. Pieces without `card.art` (the vase) only take `filo`, `simple`, `aura` |
 | `direccion` | `falta` (default), `guardada`. Brazil only; the address is kept in memory |
+| `pujar` | Amount to preselect after login, e.g. `4300` |
 
 The mock assumes rules the backend does not implement yet: each bid must be at least $100 (R$ 10 in Brazil) above the current one, a bid in the last 2 minutes resets the clock to 2:00, and each drop has a card style and a color palette.
 
@@ -155,7 +166,16 @@ The mock assumes rules the backend does not implement yet: each bid must be at l
 
 The landing (`/`) reads the same current auction and `subasta` parameter in its top bar. "Avísame" is simulated: it confirms but saves no email. "Vender mi pieza" and "Contacto" use `PUBLIC_CONTACT_EMAIL`; without it they point to `#vender`. The five hero pieces are illustrative (`lib/landing-pieces.ts`), and picking one sets `data-campo` on the page, which recolors it.
 
-`/account/compras` is also a mock (`lib/mock/purchases.ts`): there is no contract yet for purchases, shipping, or addresses, and it does not require a session. The address is kept in memory only. `etapa` picks the stage: `falta-direccion`, `pago-en-proceso`, `en-camino` (default), `entregada`. It is private data, so it is mounted with `client:only="react"` and never reaches the static HTML.
+`/account/compras` is also a mock (`lib/mock/purchases.ts`): there is no contract yet for purchases, shipping, or addresses, and it does not require a session. The address is kept in memory only. `etapa` picks the stage: `falta-direccion`, `pago-en-proceso`, `pago-rechazado`, `en-camino` (default), `entregada`. It is private data, so it is mounted with `client:only="react"` and never reaches the static HTML.
+
+`/account` (`lib/mock/account.ts`) follows the same rules but requires a session. `cuenta` picks the state: `lista` (default), `nueva`, `tarjeta-rechazada`; it also takes `etapa`. Changes are lost on reload, except the alias. The card fields are read-only samples: the Stripe Payment Element goes there, and card numbers must never be typed into our own inputs.
+
+**Winning is a commitment: there is no confirmation step.** Saving the card is the permission to charge the bid plus shipping.
+
+- With an address on the account, the purchase starts at `pago-en-proceso`. Without one, it asks only for the address.
+- Each purchase keeps its own copy of the address. It can be corrected until the piece ships, without touching the account.
+- If the bank declines the charge, the winner pays through a Stripe Payment Link. Pending: how long the piece is held.
+- Since nobody confirms the total, the shipping cost must be visible before bidding. Pending on `/drops/[id]`.
 
 ### Target
 
@@ -177,8 +197,8 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 
 ## 8. Implementation order
 
-1. Finish auth end to end (login exists; register pending).
-2. `/account` with the Stripe SetupIntent form.
+1. Finish auth end to end: connect the login mock to `LoginWithProvider`, add Apple, and add the alias to the contract.
+2. `/account`: replace the sample card fields with the Stripe Payment Element (SetupIntent), and store addresses in Postgres with a copy on the Stripe Customer.
 3. `/drops` catalog and closed lots: replace the mock with `ListAuctions` (final prices at build time, current auction in the browser).
 4. Live bidding on `/drops/[id]`: replace the mock with snapshot + `placeBid`, then the NATS subscription.
 5. Load test with 1000+ concurrent bids, watching the UI as well as the backend.

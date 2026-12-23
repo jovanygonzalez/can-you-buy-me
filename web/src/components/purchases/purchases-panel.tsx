@@ -23,7 +23,7 @@ export default function PurchasesPanel() {
 
   function saveAddress(next: Address) {
     setAddress(next);
-    setStage("pago-en-proceso");
+    if (stage === "falta-direccion") setStage("pago-en-proceso");
   }
 
   return (

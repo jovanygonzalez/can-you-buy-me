@@ -9,6 +9,7 @@ import type { Phase, Standing } from "@/components/live/bid-card-frame";
 import { StatusStrip, type StripTone } from "@/components/live/status-strip";
 import { useMarket } from "@/components/market-context";
 import { buttonVariants } from "@/components/ui/button";
+import { isAuthenticated } from "@/lib/auth";
 import { SETUPS, type Bid } from "@/lib/mock/live";
 import {
   FINAL_WINDOW_SECONDS,
@@ -17,6 +18,7 @@ import {
 import { formatClock, formatPrice } from "@/lib/format";
 import { defaultCountry, marketPath, type Market } from "@/lib/market";
 import type { Messages } from "@/lib/messages";
+import { bidReturnUrl, loginPath } from "@/lib/next-path";
 import { readParam } from "@/lib/url-param";
 import { cn } from "@/lib/utils";
 
@@ -63,6 +65,17 @@ export function BidCard({
   // Mis compras todavía solo existe para México.
   const showPurchase = winning && country === defaultCountry;
 
+  /** Sin sesión lleva a entrar; al volver el monto queda listo, sin enviarse. */
+  function bid(amount: number) {
+    if (isAuthenticated()) {
+      placeBid(amount);
+      return;
+    }
+    // La dirección vive en memoria: se avisa en la URL para no pedirla otra vez.
+    const kept = market.addressToBid ? { direccion: "guardada" } : undefined;
+    window.location.assign(loginPath(bidReturnUrl(amount, kept)));
+  }
+
   return (
     <div className="relative flex flex-col gap-4 p-6 max-[900px]:gap-2.5 max-[900px]:p-4">
       <CardHeader
@@ -108,7 +121,7 @@ export function BidCard({
               currentAmount={top.amount}
               winning={winning}
               note={note}
-              placeBid={placeBid}
+              placeBid={bid}
             />
           )}
         </div>
@@ -117,7 +130,7 @@ export function BidCard({
         <a
           href={
             showPurchase
-              ? "/account/compras?etapa=falta-direccion"
+              ? "/account/compras?etapa=pago-en-proceso"
               : marketPath(country, "/drops")
           }
           className={cn(

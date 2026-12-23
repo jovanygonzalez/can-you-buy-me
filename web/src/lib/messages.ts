@@ -73,7 +73,7 @@ const es = {
     wonBy: (bidder: number) => `Ganó Postor ${bidder}`,
     bidder: (bidder: number) => `Postor ${bidder}`,
     you: "Tú",
-    afterWin: "Te escribiremos para confirmar el cobro y la entrega",
+    afterWin: "Cobraremos a tu tarjeta y te avisaremos del envío",
     afterLoss: "Gracias por participar. No se cobró nada a tu tarjeta",
     extended: "Se agregó tiempo por una nueva puja",
     finalMinutes: "Cada nueva puja regresa el reloj a 2:00",
@@ -106,6 +106,7 @@ const es = {
     formTitle: "Tu dirección en México",
     question: "¿A dónde la enviamos?",
     save: "Guardar dirección",
+    cancel: "Cancelar",
   },
 };
 
@@ -179,7 +180,7 @@ const pt: Messages = {
     wonBy: (bidder) => `Participante ${bidder} ganhou`,
     bidder: (bidder) => `Participante ${bidder}`,
     you: "Você",
-    afterWin: "Vamos escrever para confirmar a cobrança e a entrega",
+    afterWin: "Vamos cobrar no seu cartão e avisar sobre o envio",
     afterLoss: "Obrigado por participar. Nada foi cobrado no seu cartão",
     extended: "O tempo aumentou por causa de um novo lance",
     finalMinutes: "Cada novo lance volta o relógio para 2:00",
@@ -212,6 +213,7 @@ const pt: Messages = {
     formTitle: "Seu endereço no Brasil",
     question: "Para onde enviamos?",
     save: "Salvar endereço",
+    cancel: "Cancelar",
   },
 };
 

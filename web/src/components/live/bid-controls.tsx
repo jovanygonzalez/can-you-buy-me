@@ -6,9 +6,9 @@ import { useMarket } from "@/components/market-context";
 import { Button } from "@/components/ui/button";
 import { formatNumber, formatPrice } from "@/lib/format";
 import { SETUPS } from "@/lib/mock/live";
+import { MAX_BID_DIGITS, readPendingBid } from "@/lib/next-path";
 import { cn } from "@/lib/utils";
 
-const MAX_DIGITS = 7;
 /** Desde este múltiplo de la puja actual se pide confirmar (¿un cero de más?). */
 const CONFIRM_FROM = 3;
 
@@ -33,11 +33,16 @@ export function BidControls({
   const { minRaise, raises } = SETUPS[country];
   const price = (value: number) => formatPrice(value, market);
 
-  const [mode, setMode] = useState<Mode>("quick");
-  const [raise, setRaise] = useState(raises[0]);
-  const [typed, setTyped] = useState(0);
+  // Al volver de entrar: el monto rápido elegido o, si no era uno, el campo libre.
+  const [pending] = useState(() => readPendingBid(window.location.search));
+  const pendingRaise = raises.find((value) => currentAmount + value === pending);
+  const pendingCustom = pending !== null && pendingRaise === undefined;
+
+  const [mode, setMode] = useState<Mode>(pendingCustom ? "custom" : "quick");
+  const [raise, setRaise] = useState(pendingRaise ?? raises[0]);
+  const [typed, setTyped] = useState(pendingCustom ? pending : 0);
   // Al volver del monto libre el foco regresa a "Otro", no al inicio de la página.
-  const [returning, setReturning] = useState(false);
+  const [returning, setReturning] = useState(pendingCustom);
   const noteId = useId();
 
   const minimum = currentAmount + minRaise;
@@ -147,7 +152,7 @@ export function BidControls({
               value={typed ? formatNumber(typed, market) : ""}
               onChange={(event) => {
                 const digits = event.target.value.replace(/\D/g, "");
-                setTyped(Number(digits.slice(0, MAX_DIGITS)));
+                setTyped(Number(digits.slice(0, MAX_BID_DIGITS)));
               }}
               onKeyDown={onFieldKeyDown}
               className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-cybm-muted"

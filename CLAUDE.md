@@ -135,19 +135,22 @@ Once the MVP validates the market:
 
 ### Code Organization (Frontend — `/web/`)
 ```
-/web/src/pages/              # File-based routes: index, como-funciona, login, register, account, account/compras, drops/index, drops/pagina/[page], drops/[id], br/drops/index, br/drops/[id]
+/web/src/pages/              # File-based routes: index, como-funciona, login, login/alias, register, account/index, account/compras, drops/index, drops/pagina/[page], drops/[id], br/drops/index, br/drops/[id]
 /web/src/layouts/            # Shared Astro layout (head, SEO, global styles)
 /web/src/components/         # React islands (forms, countdowns) and Astro components
 /web/src/components/ui/      # shadcn/ui primitives
 /web/src/components/live/    # Bid card (six styles), turntable, fireworks
+/web/src/components/login/   # /login and /login/alias: provider buttons, alias form
 /web/src/components/landing/ # Landing (/): auction bar, hero, category wall, sold lots
 /web/src/components/how-it-works/ # /como-funciona: costs, rules, closing clock, FAQ
 /web/src/components/catalog/ # Catalog (/drops): current auction, search, pagination
 /web/src/components/piece/   # /drops/[id]: live drop, closed lot, shared sections
+/web/src/components/account/  # /account: card, address, alias, current purchase
 /web/src/components/purchases/ # Purchase cards, progress steps, address form (/account/compras)
 /web/src/lib/grpc/           # Generated TS stubs (gen/), transport, interceptors, typed clients
-/web/src/lib/mock/           # Simulated drop + auction (/drops/7, /br/drops/8), closed lots (/drops) and purchases (/account/compras); no backend yet
+/web/src/lib/mock/           # Simulated drop + auction (/drops/7, /br/drops/8), closed lots (/drops), purchases (/account/compras), account (/account) and session (/login); no backend yet
 /web/src/lib/auth.ts         # JWT read/write in localStorage
+/web/src/lib/next-path.ts    # Return path after login (same-origin only) and pending bid amount
 /web/src/lib/market.ts       # Path, currency, number format and language per country (MX, BR) — SINGLE source
 /web/src/lib/messages.ts     # Texts in Spanish and Portuguese for pages that exist in both countries
 /web/src/lib/nats.ts         # NATS WebSocket subscription — to be created in Phase 2

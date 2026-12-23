@@ -19,8 +19,10 @@ interface FieldSpec {
   clean?: (value: string) => string;
   /** Por defecto basta con que no esté vacío. */
   pattern?: RegExp;
-  /** Mensaje si está vacío o no cumple. */
-  error: string;
+  /** Mensaje si está vacío o no cumple; sin mensaje, es opcional. */
+  error?: string;
+  /** Ocupa las dos columnas. */
+  wide?: boolean;
 }
 
 const digits = (value: string) => value.replace(/[\s()+.-]/g, "");
@@ -50,12 +52,7 @@ const MX_FIELDS: FieldSpec[] = [
     autoComplete: "street-address",
     placeholder: "Con número interior, si tiene",
     error: "Escribe la calle y el número",
-  },
-  {
-    name: "neighborhood",
-    label: "Colonia",
-    autoComplete: "address-level3",
-    error: "Escribe la colonia",
+    wide: true,
   },
   {
     name: "postalCode",
@@ -67,10 +64,29 @@ const MX_FIELDS: FieldSpec[] = [
     error: "Escribe un código postal de 5 dígitos",
   },
   {
+    name: "neighborhood",
+    label: "Colonia",
+    autoComplete: "address-level3",
+    error: "Escribe la colonia",
+  },
+  {
     name: "city",
-    label: "Ciudad y estado",
+    label: "Ciudad o municipio",
     autoComplete: "address-level2",
-    error: "Escribe la ciudad y el estado",
+    error: "Escribe la ciudad o el municipio",
+  },
+  {
+    name: "state",
+    label: "Estado",
+    autoComplete: "address-level1",
+    error: "Escribe el estado",
+  },
+  {
+    name: "references",
+    label: "Referencias (opcional)",
+    autoComplete: "off",
+    placeholder: "Color de la fachada, entre qué calles",
+    wide: true,
   },
 ];
 
@@ -118,9 +134,15 @@ const BR_FIELDS: FieldSpec[] = [
   },
   {
     name: "city",
-    label: "Cidade e estado",
+    label: "Cidade",
     autoComplete: "address-level2",
-    error: "Digite a cidade e o estado",
+    error: "Digite a cidade",
+  },
+  {
+    name: "state",
+    label: "Estado",
+    autoComplete: "address-level1",
+    error: "Digite o estado",
   },
 ];
 
@@ -128,12 +150,23 @@ const FIELDS: Record<Country, FieldSpec[]> = { MX: MX_FIELDS, BR: BR_FIELDS };
 
 interface AddressFormProps {
   onSave: (address: Address) => void;
-  /** Dentro de una ventana, que ya pone el título. */
+  /** Dentro de una ventana o sección, que ya pone el título. */
   embedded?: boolean;
+  /** Dirección que se está cambiando. */
+  initial?: Address;
+  /** Sin esto no hay botón para cancelar. */
+  onCancel?: () => void;
+  note?: string;
 }
 
 /** Dirección de entrega, con los campos del país de la isla. */
-export function AddressForm({ onSave, embedded = false }: AddressFormProps) {
+export function AddressForm({
+  onSave,
+  embedded = false,
+  initial,
+  onCancel,
+  note,
+}: AddressFormProps) {
   const { country, t } = useMarket();
   const fields = FIELDS[country];
   const id = useId();
@@ -148,10 +181,13 @@ export function AddressForm({ onSave, embedded = false }: AddressFormProps) {
         const value = String(data.get(name) ?? "").trim();
         return [name, clean ? clean(value) : value];
       }),
-    ) as Record<keyof Address, string>;
+    ) as Record<(typeof fields)[number]["name"], string>;
 
     const failed = fields
-      .filter(({ name, pattern = /./ }) => !pattern.test(address[name]))
+      .filter(
+        ({ name, error, pattern = /./ }) =>
+          error !== undefined && !pattern.test(address[name]),
+      )
       .map(({ name }) => name);
     setInvalid(new Set(failed));
     if (failed.length === 0) {
@@ -182,11 +218,15 @@ export function AddressForm({ onSave, embedded = false }: AddressFormProps) {
         </h3>
       )}
       <div className="grid grid-cols-2 items-start gap-4 max-[640px]:grid-cols-1">
-        {fields.map(({ name, label, error, clean, pattern, ...input }) => {
+        {fields.map(({ name, label, error, clean, pattern, wide, ...input }) => {
           const failed = invalid.has(name);
           const inputId = `${id}-${name}`;
           return (
-            <Field key={name} data-invalid={failed} className="gap-1.5">
+            <Field
+              key={name}
+              data-invalid={failed}
+              className={cn("gap-1.5", wide && "col-span-full")}
+            >
               <FieldLabel
                 htmlFor={inputId}
                 className="text-[15px] leading-[21px] font-semibold"
@@ -196,7 +236,8 @@ export function AddressForm({ onSave, embedded = false }: AddressFormProps) {
               <Input
                 id={inputId}
                 name={name}
-                required
+                required={error !== undefined}
+                defaultValue={initial?.[name]}
                 aria-invalid={failed}
                 aria-describedby={failed ? `${inputId}-error` : undefined}
                 onChange={() => clearError(name)}
@@ -215,9 +256,19 @@ export function AddressForm({ onSave, embedded = false }: AddressFormProps) {
           );
         })}
       </div>
-      <Button type="submit" size="xl" className="self-start px-6">
-        {t.address.save}
-      </Button>
+      <div className="flex flex-wrap gap-3 max-[640px]:*:flex-auto">
+        <Button type="submit" size="xl" className="px-6">
+          {t.address.save}
+        </Button>
+        {onCancel && (
+          <Button type="button" size="xl" variant="ghost" onClick={onCancel}>
+            {t.address.cancel}
+          </Button>
+        )}
+      </div>
+      {note && (
+        <p className="text-[15px] leading-[21px] text-cybm-muted">{note}</p>
+      )}
     </form>
   );
 }

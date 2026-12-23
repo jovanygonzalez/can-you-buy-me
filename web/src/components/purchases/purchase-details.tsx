@@ -1,28 +1,34 @@
 import type { ReactNode } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { supportHref } from "@/lib/contact";
 import { formatPrice } from "@/lib/format";
-import type { Address, Purchase } from "@/lib/mock/purchases";
+import type { Address, Purchase, PurchaseStage } from "@/lib/mock/purchases";
 import { cn } from "@/lib/utils";
 
 interface PurchaseDetailsProps {
   purchase: Purchase;
   address: Address;
-  /** El pago sigue en proceso: aún no hay guía ni cargo. */
-  pending?: boolean;
+  stage: PurchaseStage;
+  /** Solo mientras la pieza no ha salido. */
+  onChangeAddress?: () => void;
 }
 
 /** Envío, dirección y pago de una compra. */
 export function PurchaseDetails({
   purchase,
   address,
-  pending = false,
+  stage,
+  onChangeAddress,
 }: PurchaseDetailsProps) {
   const { amount, shippingCost, cardLast4, trackingNumber } = purchase;
+  // Aún no hay guía ni cargo.
+  const pending = stage !== "en-camino" && stage !== "entregada";
   return (
     <div className="flex flex-wrap gap-x-10 gap-y-7 border-t border-cybm-border pt-7">
       <Detail title="Envío">
-        <p>{pending ? "Estamos preparando tu pieza." : "Paquetería asegurada"}</p>
+        {stage === "pago-en-proceso" && <p>Estamos preparando tu pieza.</p>}
+        {!pending && <p>Paquetería asegurada</p>}
         <p>
           {pending
             ? "Aquí verás tu número de guía."
@@ -30,11 +36,23 @@ export function PurchaseDetails({
         </p>
       </Detail>
       <Detail title="Dirección">
+        <p>{address.recipient}</p>
         <p>{address.street}</p>
         <p>
           {address.neighborhood}, {address.postalCode}
         </p>
-        <p>{address.city}</p>
+        <p>
+          {address.city}, {address.state}
+        </p>
+        {onChangeAddress && (
+          <Button
+            variant="outline"
+            onClick={onChangeAddress}
+            className="mt-2.5 rounded-cybm text-base font-semibold text-cybm-ink"
+          >
+            Cambiar dirección
+          </Button>
+        )}
       </Detail>
       <Detail title="Pago">
         <dl>
@@ -46,11 +64,21 @@ export function PurchaseDetails({
             className="mt-1.5 border-t border-cybm-border pt-1.5 font-semibold text-cybm-ink"
           />
         </dl>
-        <p className="mt-1.5">
-          {pending
-            ? `Se cobrará a tu tarjeta terminada en ${cardLast4}`
-            : `Tarjeta terminada en ${cardLast4}`}
-        </p>
+        {stage !== "pago-rechazado" && (
+          <p className="mt-1.5">
+            {pending
+              ? `Se cobrará a tu tarjeta terminada en ${cardLast4}`
+              : `Tarjeta terminada en ${cardLast4}`}
+          </p>
+        )}
+        {!pending && (
+          <a
+            href={supportHref(`Factura del lote ${purchase.lot}`)}
+            className="inline-flex h-11 items-center font-semibold text-cybm-ink underline underline-offset-4 hover:text-cybm-muted"
+          >
+            Pedir factura
+          </a>
+        )}
       </Detail>
     </div>
   );
@@ -92,7 +120,7 @@ export function DeliveredActions() {
         Ver certificado
       </a>
       <a
-        href="mailto:hola@canyoubuyme.com"
+        href={supportHref("Problema con mi compra")}
         className={cn(
           buttonVariants({ size: "xl", variant: "outline" }),
           "border-cybm-ink px-6",

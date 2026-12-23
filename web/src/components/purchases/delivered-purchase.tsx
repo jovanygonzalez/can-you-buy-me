@@ -70,7 +70,11 @@ export function DeliveredPurchase({ purchase }: { purchase: Purchase }) {
         className="flex flex-col gap-7 pb-2 pl-2 max-[900px]:p-0 [&[hidden]]:hidden"
       >
         <PurchaseProgress stage="entregada" dates={purchase.dates} />
-        <PurchaseDetails purchase={purchase} address={purchase.address} />
+        <PurchaseDetails
+          purchase={purchase}
+          address={purchase.address}
+          stage="entregada"
+        />
         <DeliveredActions />
       </div>
     </article>

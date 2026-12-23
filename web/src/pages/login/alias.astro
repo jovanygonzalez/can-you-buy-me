@@ -1,0 +1,15 @@
+---
+import { getImage } from 'astro:assets';
+
+import AliasForm from '@/components/login/alias-form';
+import Layout from '@/layouts/Layout.astro';
+import { defaultCountry } from '@/lib/market';
+import { currentDrops } from '@/lib/mock/drops';
+
+const { cover } = currentDrops[defaultCountry];
+const photo = await getImage({ src: cover.src, width: 640, quality: 85 });
+---
+
+<Layout title="Elige tu alias — Can You Buy Me">
+	<AliasForm client:only="react" photo={{ src: photo.src, alt: cover.alt }} />
+</Layout>

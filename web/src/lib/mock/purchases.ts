@@ -10,10 +10,11 @@ import type { Palette } from "@/components/live/card-style";
  * el HTML estático.
  */
 
-/** Etapas de una compra, en orden. También son los valores de `?etapa=`. */
+/** Etapas de una compra. También son los valores de `?etapa=`. */
 export const PURCHASE_STAGES = [
   "falta-direccion",
   "pago-en-proceso",
+  "pago-rechazado",
   "en-camino",
   "entregada",
 ] as const;
@@ -29,6 +30,9 @@ export interface Address {
   neighborhood: string;
   postalCode: string;
   city: string;
+  state: string;
+  /** Señas para quien entrega. */
+  references?: string;
 }
 
 export interface Purchase {
@@ -49,13 +53,15 @@ export interface Purchase {
   dates: { won: Date; paid: Date; shipped: Date; delivered: Date };
 }
 
-const address: Address = {
+/** La dirección se copia en cada compra: cambiar la de la cuenta no la mueve. */
+export const sampleAddress: Address = {
   recipient: "Nombre de ejemplo",
   phone: "5500000000",
   street: "Calle Durango 100, interior 4",
   neighborhood: "Roma Norte",
   postalCode: "06700",
-  city: "Ciudad de México",
+  city: "Cuauhtémoc",
+  state: "Ciudad de México",
 };
 
 // Los meses de Date empiezan en 0: 10 es noviembre y 11, diciembre.
@@ -70,7 +76,7 @@ export const activePurchase: Purchase = {
   shippingCost: 480,
   cardLast4: "4242",
   trackingNumber: "7A30 1182 45",
-  address,
+  address: sampleAddress,
   dates: {
     won: new Date(2026, 11, 14),
     paid: new Date(2026, 11, 15),
@@ -94,7 +100,7 @@ export const deliveredPurchases: Purchase[] = [
     shippingCost: 220,
     cardLast4: "4242",
     trackingNumber: "4C18 2207 31",
-    address,
+    address: sampleAddress,
     dates: {
       won: new Date(2026, 10, 23),
       paid: new Date(2026, 10, 24),

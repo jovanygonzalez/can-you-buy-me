@@ -1,16 +1,21 @@
 import { Check } from "lucide-react";
 
 import { formatShortDate, formatShortWeekday } from "@/lib/format";
-import {
-  PURCHASE_STAGES,
-  type Purchase,
-  type PurchaseStage,
-} from "@/lib/mock/purchases";
+import type { Purchase, PurchaseStage } from "@/lib/mock/purchases";
 import { cn } from "@/lib/utils";
 
 import "./purchase-progress.css";
 
 const LABELS = ["Ganada", "Pago", "En camino", "Entregada"];
+
+/** Paso de LABELS en el que está cada etapa. */
+const STEP: Record<PurchaseStage, number> = {
+  "falta-direccion": 0,
+  "pago-en-proceso": 1,
+  "pago-rechazado": 1,
+  "en-camino": 2,
+  entregada: 3,
+};
 
 interface PurchaseProgressProps {
   stage: PurchaseStage;
@@ -19,12 +24,17 @@ interface PurchaseProgressProps {
 
 /** Los cuatro pasos de una compra, con el color de la pieza (--pieza-2). */
 export function PurchaseProgress({ stage, dates }: PurchaseProgressProps) {
-  const current = PURCHASE_STAGES.indexOf(stage);
+  const current = STEP[stage];
   const delivered = stage === "entregada";
+  const declined = stage === "pago-rechazado";
 
   const captions = [
     formatShortDate(dates.won),
-    stage === "pago-en-proceso" ? "En proceso" : formatShortDate(dates.paid),
+    declined
+      ? "Rechazado"
+      : stage === "pago-en-proceso"
+        ? "En proceso"
+        : formatShortDate(dates.paid),
     formatShortDate(dates.shipped),
     delivered
       ? formatShortDate(dates.delivered)
@@ -60,7 +70,7 @@ export function PurchaseProgress({ stage, dates }: PurchaseProgressProps) {
                 "relative flex size-7 items-center justify-center rounded-full border-2 bg-cybm-surface",
                 done || now ? "border-(--pieza-2)" : "border-cybm-idle",
                 done && "bg-(--pieza-2)",
-                now && "purchase-step-now",
+                now && (declined ? "border-cybm-danger" : "purchase-step-now"),
               )}
             >
               {done && (
@@ -70,7 +80,12 @@ export function PurchaseProgress({ stage, dates }: PurchaseProgressProps) {
                 />
               )}
               {now && (
-                <span className="size-2.5 rounded-full bg-(--pieza-2)" />
+                <span
+                  className={cn(
+                    "size-2.5 rounded-full",
+                    declined ? "bg-cybm-danger" : "bg-(--pieza-2)",
+                  )}
+                />
               )}
             </span>
             <span className="pr-2 max-[900px]:pr-1">

@@ -1,13 +1,17 @@
-import { useEffect, useRef } from "react";
+import { CircleAlert } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
+import { StatusStrip } from "@/components/live/status-strip";
 import { AddressForm } from "@/components/purchases/address-form";
 import {
   DeliveredActions,
   PurchaseDetails,
 } from "@/components/purchases/purchase-details";
 import { PurchaseProgress } from "@/components/purchases/purchase-progress";
+import { purchaseStatus } from "@/components/purchases/purchase-status";
 import { buttonVariants } from "@/components/ui/button";
-import { formatLongWeekday, formatPrice } from "@/lib/format";
+import { supportHref } from "@/lib/contact";
+import { formatPrice } from "@/lib/format";
 import { defaultMarket } from "@/lib/market";
 import type { Address, Purchase, PurchaseStage } from "@/lib/mock/purchases";
 import { cn } from "@/lib/utils";
@@ -19,31 +23,6 @@ interface ActivePurchaseProps {
   onSaveAddress: (address: Address) => void;
 }
 
-function statusFor(stage: PurchaseStage, delivered: Date) {
-  switch (stage) {
-    case "falta-direccion":
-      return {
-        title: "Falta tu dirección",
-        detail: "La necesitamos para enviarte la pieza.",
-      };
-    case "pago-en-proceso":
-      return {
-        title: "Pago en proceso",
-        detail: "Te avisaremos por correo en cuanto salga tu envío.",
-      };
-    case "en-camino":
-      return {
-        title: "En camino",
-        detail: `Llega el ${formatLongWeekday(delivered)}`,
-      };
-    case "entregada":
-      return {
-        title: "Entregada",
-        detail: `La recibiste el ${formatLongWeekday(delivered)}`,
-      };
-  }
-}
-
 /** La compra más reciente: en qué va y qué falta hacer. */
 export function ActivePurchase({
   purchase,
@@ -51,16 +30,21 @@ export function ActivePurchase({
   address,
   onSaveAddress,
 }: ActivePurchaseProps) {
-  const { title, detail } = statusFor(stage, purchase.dates.delivered);
+  const { title, detail } = purchaseStatus(stage, purchase.dates.delivered);
   const needsAddress = stage === "falta-direccion";
+  const [changingAddress, setChangingAddress] = useState(false);
+  // Se puede corregir mientras la pieza no haya salido.
+  const canChangeAddress =
+    stage === "pago-en-proceso" || stage === "pago-rechazado";
 
-  // Al guardar, el formulario desaparece: el foco pasa al estado nuevo.
+  // Al guardar o cancelar, el formulario desaparece: el foco pasa al estado.
   const status = useRef<HTMLDivElement>(null);
-  const previousStage = useRef(stage);
+  const editing = needsAddress || changingAddress;
+  const wasEditing = useRef(editing);
   useEffect(() => {
-    if (previousStage.current !== stage) status.current?.focus();
-    previousStage.current = stage;
-  }, [stage]);
+    if (wasEditing.current && !editing) status.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
 
   return (
     <article
@@ -115,15 +99,61 @@ export function ActivePurchase({
           </div>
         </div>
       </div>
-      {needsAddress ? (
-        <AddressForm onSave={onSaveAddress} />
-      ) : (
+      {stage === "pago-rechazado" && <DeclinedCharge purchase={purchase} />}
+      {needsAddress && <AddressForm onSave={onSaveAddress} />}
+      {changingAddress && (
+        <AddressForm
+          initial={address}
+          note="Solo cambia esta compra. La dirección de tu cuenta se queda igual."
+          onSave={(next) => {
+            onSaveAddress(next);
+            setChangingAddress(false);
+          }}
+          onCancel={() => setChangingAddress(false)}
+        />
+      )}
+      {!editing && (
         <PurchaseDetails
           purchase={purchase}
           address={address}
-          pending={stage === "pago-en-proceso"}
+          stage={stage}
+          onChangeAddress={
+            canChangeAddress ? () => setChangingAddress(true) : undefined
+          }
         />
       )}
     </article>
+  );
+}
+
+/** El banco rechazó el cobro: se paga en la página de Stripe (Payment Link). */
+function DeclinedCharge({ purchase }: { purchase: Purchase }) {
+  const total = formatPrice(purchase.amount + purchase.shippingCost);
+  return (
+    <div className="flex flex-col gap-4">
+      <StatusStrip icon={CircleAlert} tone="danger">
+        Tu banco no aceptó el cargo de {total} a tu tarjeta terminada en{" "}
+        {purchase.cardLast4}
+      </StatusStrip>
+      <div className="flex flex-wrap gap-3 max-[640px]:*:flex-auto">
+        {/* El enlace lo crea el administrador en Stripe; falta en el backend. */}
+        <a href="#" className={cn(buttonVariants({ size: "xl" }), "px-6")}>
+          Pagar {total}
+        </a>
+        <a
+          href={supportHref(`Pago del lote ${purchase.lot}`)}
+          className={cn(
+            buttonVariants({ size: "xl", variant: "outline" }),
+            "border-cybm-ink px-6",
+          )}
+        >
+          Pedir ayuda
+        </a>
+      </div>
+      <p className="text-[15px] leading-[21px] text-pretty text-cybm-muted">
+        Se abre la página segura de Stripe. Ahí puedes usar otra tarjeta o
+        autorizar el pago con tu banco.
+      </p>
+    </div>
   );
 }

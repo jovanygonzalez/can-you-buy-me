@@ -42,7 +42,7 @@ export function BidRow({
         {badge}
       </span>
       <span className="min-w-0 flex-1 leading-[22px]">
-        {name}
+        <span className="block truncate">{name}</span>
         <span className="block text-[13px] leading-[17px] font-normal text-cybm-muted">
           {time}
         </span>
