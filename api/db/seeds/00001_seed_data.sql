@@ -32,56 +32,74 @@ SELECT u.id, 'apple',  'apple-sub-carlos', u.email FROM users u WHERE u.email = 
 INSERT INTO user_identities (user_id, provider, provider_user_id, email_at_provider)
 SELECT u.id, 'google', 'google-sub-laura', u.email FROM users u WHERE u.email = 'laura.sanchez@example.com';
 
--- AUCTIONS (precios en la moneda de cada subasta). current_highest_bid NULL = sin pujas aún;
--- closes_at NULL = no se ha abierto.
-INSERT INTO auctions (title, description, category, base_price, current_highest_bid, image_urls, scheduled_at, started_at, status, condition, closes_at)
+-- AUCTIONS: las mismas piezas que muestra /web, con el mismo id. El texto y las
+-- fotos no van aquí. closes_at NULL = no se ha abierto.
+INSERT INTO auctions (id, internal_name, base_price, min_raise, currency, country_code, status, scheduled_at, started_at, closes_at, ended_at)
+SELECT id, name, base_price, 100, 'MXN', 'MX', 'closed',
+       closed_at - INTERVAL '2 days', closed_at - INTERVAL '2 days', closed_at, closed_at
+FROM (VALUES
+    (1, 'Casco abierto para moto',   1500.00, TIMESTAMPTZ '2026-11-02 21:00-06'),
+    (2, 'Máscara de luchador',       1000.00, TIMESTAMPTZ '2026-11-09 21:00-06'),
+    (3, 'Tapete de lana con grecas', 3000.00, TIMESTAMPTZ '2026-11-16 21:00-06'),
+    (4, 'Jarrón de barro negro',     2000.00, TIMESTAMPTZ '2026-11-23 21:00-06'),
+    (5, 'Volcán al atardecer',       4000.00, TIMESTAMPTZ '2026-11-30 21:00-06'),
+    (6, 'Plato de talavera azul',    1000.00, TIMESTAMPTZ '2026-12-07 21:04-06')
+) AS lot (id, name, base_price, closed_at);
+
+INSERT INTO auctions (id, internal_name, base_price, min_raise, currency, country_code, status, scheduled_at, started_at, closes_at)
 VALUES
-    ('iPhone 15 Pro Max 256GB', 'El último iPhone con titanio y cámara de 48MP', 'electronics', 20000.00, 20500.00, 'https://example.com/iphone15.jpg', NOW() - INTERVAL '1 hour',   NOW() - INTERVAL '1 hour',   'active',    'new', NOW() + INTERVAL '2 hours'),
-    ('PlayStation 5 Slim',      'Consola PS5 edición Slim con lector de discos', 'gaming',      10000.00, 10250.00, 'https://example.com/ps5.jpg',     NOW() - INTERVAL '2 hours',  NOW() - INTERVAL '2 hours',  'active',    'new', NOW() + INTERVAL '3 hours'),
-    ('MacBook Pro 14 M3',       'Laptop profesional con chip M3 Pro',            'electronics', 35000.00, NULL,     'https://example.com/macbook.jpg', NOW() + INTERVAL '1 day',    NULL,                        'draft',     'new', NULL),
-    ('Nintendo Switch OLED',    'Consola portátil con pantalla OLED',            'gaming',       7000.00,  7150.00, 'https://example.com/switch.jpg',  NOW() - INTERVAL '30 minutes', NOW() - INTERVAL '30 minutes', 'active', 'new', NOW() + INTERVAL '1 hour'),
-    ('AirPods Pro 2',           'Audífonos con cancelación de ruido',            'electronics',  5000.00,  5100.00, 'https://example.com/airpods.jpg', NOW() - INTERVAL '45 minutes', NOW() - INTERVAL '45 minutes', 'active', 'new', NOW() + INTERVAL '10 minutes');
+    (7, 'Máscara de estilo maya', 3000.00, 100.00, 'MXN', 'MX', 'active', NOW() - INTERVAL '1 hour', NOW() - INTERVAL '1 hour', NOW() + INTERVAL '2 hours'),
+    (8, 'Vaso de barro preto',     640.00,  10.00, 'BRL', 'BR', 'active', NOW() - INTERVAL '1 hour', NOW() - INTERVAL '1 hour', NOW() + INTERVAL '3 hours'),
+    -- Para probar /admin/open-auction; todavía no tiene página.
+    (9, 'Pieza de prueba',        1000.00, 100.00, 'MXN', 'MX', 'draft',  NOW() + INTERVAL '1 day',  NULL,                      NULL);
 
-INSERT INTO auctions (title, description, category, base_price, image_urls, scheduled_at, started_at, status, condition, closes_at, min_raise, currency, country_code)
-VALUES
-    ('Vaso de cerâmica marajoara', 'Peça feita à mão na Ilha de Marajó', 'art', 640.00, 'https://example.com/vaso.jpg', NOW() - INTERVAL '1 hour', NOW() - INTERVAL '1 hour', 'active', 'new', NOW() + INTERVAL '2 hours', 10.00, 'BRL', 'BR');
-
--- BIDS (la puja válida más alta = current_highest_bid de la subasta)
+-- BIDS, en orden de llegada. `ago` cuenta desde el cierre o, si sigue abierta, desde ahora.
 INSERT INTO bids (auction_id, user_id, bid_amount, created_at, is_valid)
-SELECT a.id, u.id, a.current_highest_bid, NOW() - INTERVAL '30 minutes', TRUE
-FROM auctions a CROSS JOIN users u
-WHERE a.title = 'iPhone 15 Pro Max 256GB' AND u.email = 'maria.gonzalez@example.com';
+SELECT a.id, u.id, b.amount, COALESCE(a.ended_at, NOW()) - b.ago, TRUE
+FROM (VALUES
+    (1, 'juan.perez',     1500.00, INTERVAL '40 minutes'),
+    (1, 'maria.gonzalez', 2800.00, INTERVAL '2 minutes'),
+    (2, 'ana.martinez',   1000.00, INTERVAL '40 minutes'),
+    (2, 'juan.perez',     1900.00, INTERVAL '2 minutes'),
+    (3, 'maria.gonzalez', 3000.00, INTERVAL '40 minutes'),
+    (3, 'ana.martinez',   6700.00, INTERVAL '2 minutes'),
+    (4, 'ana.martinez',   2000.00, INTERVAL '40 minutes'),
+    (4, 'maria.gonzalez', 3850.00, INTERVAL '2 minutes'),
+    (5, 'maria.gonzalez', 4000.00, INTERVAL '40 minutes'),
+    (5, 'juan.perez',     9400.00, INTERVAL '2 minutes'),
+    (6, 'juan.perez',     1000.00, INTERVAL '40 minutes'),
+    (6, 'ana.martinez',   2150.00, INTERVAL '2 minutes'),
+    (7, 'maria.gonzalez', 3000.00, INTERVAL '50 minutes'),
+    (7, 'juan.perez',     3200.00, INTERVAL '30 minutes'),
+    (7, 'maria.gonzalez', 3700.00, INTERVAL '10 minutes'),
+    (8, 'ana.martinez',    640.00, INTERVAL '45 minutes'),
+    (8, 'juan.perez',      700.00, INTERVAL '15 minutes')
+) AS b (auction_id, bidder, amount, ago)
+JOIN auctions a ON a.id = b.auction_id
+JOIN users u ON u.email = b.bidder || '@example.com'
+ORDER BY a.id, b.amount;
 
-INSERT INTO bids (auction_id, user_id, bid_amount, created_at, is_valid)
-SELECT a.id, u.id, a.current_highest_bid - 200.00, NOW() - INTERVAL '50 minutes', TRUE
-FROM auctions a CROSS JOIN users u
-WHERE a.title = 'iPhone 15 Pro Max 256GB' AND u.email = 'juan.perez@example.com';
-
-INSERT INTO bids (auction_id, user_id, bid_amount, created_at, is_valid)
-SELECT a.id, u.id, a.current_highest_bid, NOW() - INTERVAL '20 minutes', TRUE
-FROM auctions a CROSS JOIN users u
-WHERE a.title = 'PlayStation 5 Slim' AND u.email = 'ana.martinez@example.com';
-
-INSERT INTO bids (auction_id, user_id, bid_amount, created_at, is_valid)
-SELECT a.id, u.id, a.current_highest_bid, NOW() - INTERVAL '10 minutes', TRUE
-FROM auctions a CROSS JOIN users u
-WHERE a.title = 'Nintendo Switch OLED' AND u.email = 'carlos.lopez@example.com';
-
--- Marcar al mejor postor de cada subasta activa (highest_bidder_id)
+-- Precio, líder y ganador salen de las pujas. version: apertura + pujas + cierre.
 UPDATE auctions a
-SET highest_bidder_id = b.user_id
-FROM bids b
-WHERE b.auction_id = a.id
-  AND b.bid_amount = a.current_highest_bid
-  AND a.current_highest_bid IS NOT NULL;
+SET current_highest_bid = top.bid_amount,
+    highest_bidder_id = top.user_id,
+    final_price = CASE WHEN a.status = 'closed' THEN top.bid_amount END,
+    winner_id = CASE WHEN a.status = 'closed' THEN top.user_id END,
+    version = top.bid_count + CASE WHEN a.status = 'closed' THEN 2 ELSE 1 END
+FROM (
+    SELECT DISTINCT ON (auction_id) auction_id, user_id, bid_amount,
+           COUNT(*) OVER (PARTITION BY auction_id) AS bid_count
+    FROM bids
+    ORDER BY auction_id, bid_amount DESC, id
+) AS top
+WHERE top.auction_id = a.id;
 
--- PAYMENTS (cargo pendiente del mejor postor; amount es NOT NULL)
+-- PAYMENTS: solo se cobra lo ya ganado. El último sigue pendiente.
 INSERT INTO payments (user_id, auction_id, stripe_payment_intent_id, amount, currency, status, is_manual, created_at)
-SELECT a.highest_bidder_id, a.id,
-       'pi_example_' || a.id || '_' || substr(md5(random()::text), 1, 10),
-       a.current_highest_bid, 'MXN', 'pending', FALSE, NOW() - INTERVAL '5 minutes'
-FROM auctions a
-WHERE a.highest_bidder_id IS NOT NULL;
+SELECT winner_id, id, 'pi_example_' || id, final_price, currency,
+       CASE WHEN id = 6 THEN 'pending' ELSE 'succeeded' END, TRUE, ended_at + INTERVAL '1 day'
+FROM auctions
+WHERE winner_id IS NOT NULL;
 -- +goose StatementEnd
 
 -- +goose Down

@@ -36,7 +36,7 @@ The following technologies are mandated and must be used:
 - Minimal auth backend endpoints (gRPC)
 
 ### Phase 2: Auction Engine (Core Value)
-- Static catalog in PostgreSQL (manually managed for MVP)
+- Auction data in PostgreSQL (manually managed for MVP); text and photos of each piece in the repo, published with a deploy and joined by `id`
 - gRPC-Web bid handler in Go backend
 - NATS Core broadcast for live bid updates
 - WebSocket connection from the React bid screen to NATS for real-time streams
@@ -59,7 +59,7 @@ The MVP deliberately relies on manual/admin operations to reduce scope:
 
 1. **Auction timing:** Opening is manual (`/admin/open-auction` with a closing time). Closing is automatic. `/admin/extend-auction` and `/admin/close-auction` are for emergencies.
 2. **Charging:** No automatic payment capture. Admin manually processes charges via Stripe dashboard the next day.
-3. **Catalog management:** Items loaded via SQL scripts, not an admin UI.
+3. **Catalog management:** No admin UI. The auction is inserted with SQL using an explicit `id`; the text and photos of the piece live in the repo under the same `id`. Deploy the page before opening the auction. Steps in `api/docs/DATABASE.md`.
 4. **No complex fund retention:** Don't implement pre-auth or hold logic during bids. Just verify Stripe has a valid card on file.
 5. **Support:** Use external tools (Google Forms, mailto links) rather than custom ticketing.
 
@@ -84,7 +84,7 @@ React bid screen → gRPC-Web → Go (one queue per auction) → PostgreSQL tran
 
 ### Data Flow Patterns
 - **Writes (bids, registration):** gRPC-Web → Go handler → PostgreSQL → NATS broadcast (bids only)
-- **Reads (catalog, current bid):** Browser → Go → PostgreSQL. `GetAuction` and `ListAuctions` are public
+- **Reads (price, clock, status):** Browser → Go → PostgreSQL. Text and photos come from the static HTML. `GetAuction` and `ListAuctions` are public
 - **Real-time (live updates):** NATS Core over WebSocket → React bid screen
 
 ## Future Scaling Vision (Post-MVP)

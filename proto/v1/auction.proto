@@ -25,24 +25,27 @@ message ListAuctionsResponse {
   int32 total = 2;
 }
 
+// Solo el estado de la subasta. El texto y las fotos de la pieza viven en el
+// repositorio y se unen por id. Los campos deprecated llegan vacíos; se quitan
+// cuando /web deje de usarlos.
 message Auction {
   int32 id = 1;
-  string title = 2;
-  string subtitle = 3;
-  string description = 4;
-  string category = 5;
+  string title = 2 [deprecated = true];
+  string subtitle = 3 [deprecated = true];
+  string description = 4 [deprecated = true];
+  string category = 5 [deprecated = true];
   double base_price = 6;
   double current_highest_bid = 7;
-  repeated string image_urls = 8;
-  string thumbnail_url = 9;
+  repeated string image_urls = 8 [deprecated = true];
+  string thumbnail_url = 9 [deprecated = true];
   int64 scheduled_at_unix = 10;
   int64 started_at_unix = 11;
   int64 ended_at_unix = 12;
   string status = 13;
   int32 winner_id = 14;
   int32 highest_bidder_id = 15;
-  string sku = 16;
-  string condition = 17;
+  string sku = 16 [deprecated = true];
+  string condition = 17 [deprecated = true];
   // Hora oficial de cierre. Una puja en los últimos 2 minutos la mueve.
   // 0 = todavía no se abre.
   int64 closes_at_unix_ms = 18;

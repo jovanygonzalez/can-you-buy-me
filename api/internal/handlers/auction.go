@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -145,22 +144,14 @@ func (h *AuctionHandler) ListAuctions(ctx context.Context, req *pb.ListAuctionsR
 func auctionToProto(a db.Auction, now time.Time) *pb.Auction {
 	return &pb.Auction{
 		Id:                a.ID,
-		Title:             a.Title,
-		Subtitle:          textVal(a.Subtitle),
-		Description:       textVal(a.Description),
-		Category:          textVal(a.Category),
 		BasePrice:         numVal(a.BasePrice),
 		CurrentHighestBid: numVal(a.CurrentHighestBid),
-		ImageUrls:         splitURLs(textVal(a.ImageUrls)),
-		ThumbnailUrl:      textVal(a.ThumbnailUrl),
 		ScheduledAtUnix:   tsUnix(a.ScheduledAt),
 		StartedAtUnix:     tsUnix(a.StartedAt),
 		EndedAtUnix:       tsUnix(a.EndedAt),
 		Status:            textVal(a.Status),
 		WinnerId:          int4Val(a.WinnerID),
 		HighestBidderId:   int4Val(a.HighestBidderID),
-		Sku:               textVal(a.Sku),
-		Condition:         textVal(a.Condition),
 		ClosesAtUnixMs:    unixMs(a.ClosesAt.Time),
 		ServerNowUnixMs:   unixMs(now),
 		Version:           a.Version,
@@ -210,18 +201,4 @@ func unixMs(t time.Time) int64 {
 		return 0
 	}
 	return t.UnixMilli()
-}
-
-// splitURLs convierte el campo image_urls (TEXT, URLs separadas por coma) en slice.
-func splitURLs(s string) []string {
-	if s == "" {
-		return nil
-	}
-	var out []string
-	for _, p := range strings.Split(s, ",") {
-		if p = strings.TrimSpace(p); p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
 }

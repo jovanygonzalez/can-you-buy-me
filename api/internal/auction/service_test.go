@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -102,9 +103,9 @@ func scan[V any](f *fixture, sql string, args ...any) V {
 func (f *fixture) live(left time.Duration) int32 {
 	f.Helper()
 	return scan[int32](f, `
-		INSERT INTO auctions (title, base_price, min_raise, scheduled_at, status, closes_at)
-		VALUES ('test', 3000, 100, now(), 'active', clock_timestamp() + $1::bigint * interval '1 microsecond')
-		RETURNING id`, left.Microseconds())
+		INSERT INTO auctions (id, internal_name, base_price, min_raise, scheduled_at, status, closes_at)
+		SELECT COALESCE(MAX(id), 0) + 1, 'test', 3000, 100, now(), 'active', clock_timestamp() + $1::bigint * interval '1 microsecond'
+		FROM auctions RETURNING id`, left.Microseconds())
 }
 
 func (f *fixture) bid(auctionID, userID int32, amount Cents) BidResult {
@@ -368,10 +369,21 @@ func TestDowntimeGivesTwoMinutes(t *testing.T) {
 	check("after losing the database")
 }
 
+// El id une la subasta con su página: Postgres no debe inventar uno.
+func TestAuctionNeedsExplicitID(t *testing.T) {
+	f := setup(t)
+	_, err := f.pool.Exec(context.Background(),
+		`INSERT INTO auctions (internal_name, base_price, scheduled_at) VALUES ('sin id', 3000, now())`)
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "23502" || pgErr.ColumnName != "id" {
+		t.Fatalf("insert without id: got %v, want not-null violation on id", err)
+	}
+}
+
 func TestManualOperation(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	id := scan[int32](f, `INSERT INTO auctions (title, base_price, scheduled_at) VALUES ('draft', 3000, now()) RETURNING id`)
+	id := scan[int32](f, `INSERT INTO auctions (id, internal_name, base_price, scheduled_at) VALUES (1, 'draft', 3000, now()) RETURNING id`)
 
 	if _, err := f.service.Extend(ctx, id, time.Minute); !errors.Is(err, ErrNotActive) {
 		t.Errorf("extend draft: %v", err)
@@ -431,7 +443,7 @@ func BenchmarkPlaceBid(b *testing.B) {
 	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, 'b') RETURNING id`, email).Scan(&user); err != nil {
 		b.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `INSERT INTO auctions (title, base_price, min_raise, scheduled_at, status, closes_at) VALUES ('b', 1, 1, now(), 'active', now() + interval '1 day') RETURNING id`).Scan(&id); err != nil {
+	if err := pool.QueryRow(ctx, `INSERT INTO auctions (id, internal_name, base_price, min_raise, scheduled_at, status, closes_at) SELECT COALESCE(MAX(id), 0) + 1, 'b', 1, 1, now(), 'active', now() + interval '1 day' FROM auctions RETURNING id`).Scan(&id); err != nil {
 		b.Fatal(err)
 	}
 	svc := NewService(pool, &recorder{})

@@ -138,7 +138,7 @@ make db-seed
 
 Verificar:
 ```bash
-docker exec -it auction_postgres psql -U root -d auction_db -c "SELECT id, title, base_price FROM auctions;"
+docker exec -it auction_postgres psql -U root -d auction_db -c "SELECT id, internal_name, base_price FROM auctions;"
 ```
 
 ## Paso 9: Compilar el Servidor

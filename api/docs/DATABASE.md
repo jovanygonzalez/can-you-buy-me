@@ -22,7 +22,9 @@ Use in handlers/services
 ```
 db/
 ├── migrations/            (migraciones goose — fuente del schema; sqlc las lee)
-│   └── 00001_initial_schema.sql
+│   ├── 00001_initial_schema.sql
+│   ├── 00002_bidding_clock.sql
+│   └── 00003_auction_only.sql
 ├── seeds/                 (datos de ejemplo; goose -no-versioning)
 │   └── 00001_seed_data.sql
 ├── queries/               (queries fuente para sqlc)
@@ -36,6 +38,30 @@ db/
     ├── auctions.sql.go
     └── bids.sql.go
 ```
+
+## Qué va en Postgres y qué va en el repositorio
+
+| Dónde | Qué |
+|---|---|
+| Postgres (`auctions`) | Precio base, aumento mínimo, moneda, país, horarios, estado, puja más alta y ganador |
+| Repositorio (`/web`) | Título, textos, fotos y ficha de la pieza. Se publican con un despliegue |
+
+El `id` une ambas partes y es el de `/drops/<id>`. **Se escribe a mano**: Postgres no lo asigna, y olvidarlo da error. `internal_name` solo sirve para reconocer la pieza al operar; la API no lo devuelve.
+
+### Publicar una pieza
+
+1. Elegir el siguiente `id` libre e insertar la subasta. Queda en `draft`:
+
+   ```sql
+   INSERT INTO auctions (id, internal_name, base_price, min_raise, currency, country_code, scheduled_at)
+   VALUES (10, 'Nombre de la pieza', 3000, 100, 'MXN', 'MX', '2027-01-07 20:00-06'::timestamptz);
+   ```
+
+2. Desplegar la página de la pieza con el mismo `id`.
+3. Comprobar que `/drops/<id>` abre (`/br/drops/<id>` en Brasil).
+4. Abrir la subasta con `POST /admin/open-auction`.
+
+Los ids desde 900000 son de `make loadtest`.
 
 ## Instalación de SQLC
 
@@ -262,7 +288,8 @@ func main() {
 
 1. **Modificar schema:**
    ```bash
-   # Editar db/migrations/00001_initial_schema.sql
+   # Crear una migración nueva; no editar las que ya se aplicaron
+   make db-create NAME=nombre_del_cambio
    # Aplicar cambios a la BD local
    make db-up
    ```

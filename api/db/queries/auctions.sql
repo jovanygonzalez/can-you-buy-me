@@ -15,32 +15,6 @@ WHERE status = $1
 ORDER BY scheduled_at DESC
 LIMIT $2 OFFSET $3;
 
--- name: CreateAuction :one
-INSERT INTO auctions (
-  title,
-  subtitle,
-  description,
-  category,
-  base_price,
-  image_urls,
-  thumbnail_url,
-  scheduled_at,
-  status,
-  sku,
-  condition,
-  authentication_status,
-  created_at,
-  updated_at,
-  created_by,
-  country_code,
-  is_featured
-)
-VALUES (
-  $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-  $11, $12, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, $13, $14, $15
-)
-RETURNING *;
-
 -- =====================================================
 -- MOTOR DE PUJAS (internal/auction)
 -- Los montos entran y salen en centavos enteros; 0 = sin pujas.

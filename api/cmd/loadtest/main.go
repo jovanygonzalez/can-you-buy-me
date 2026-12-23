@@ -40,6 +40,8 @@ const (
 	bidders   = 500
 	basePrice = 1000
 	minRaise  = 100
+	// Lejos de los ids de piezas reales, que se escriben a mano.
+	firstAuctionID = 900000
 	// Se mide 1 de cada tantas versiones para no llenar la memoria.
 	sampleEvery = 5
 )
@@ -122,9 +124,10 @@ func run() error {
 		targets[i] = &target{}
 		targets[i].next.Store(basePrice)
 		if err := pool.QueryRow(ctx, `
-			INSERT INTO auctions (title, base_price, min_raise, scheduled_at, status, closes_at)
-			VALUES ('loadtest', $1::int, $2::int, now(), 'active', now() + interval '1 hour') RETURNING id`,
-			basePrice, minRaise).Scan(&targets[i].id); err != nil {
+			INSERT INTO auctions (id, internal_name, base_price, min_raise, scheduled_at, status, closes_at)
+			SELECT GREATEST(COALESCE(MAX(id), 0) + 1, $3::int), 'loadtest', $1::int, $2::int, now(), 'active', now() + interval '1 hour'
+			FROM auctions RETURNING id`,
+			basePrice, minRaise, firstAuctionID).Scan(&targets[i].id); err != nil {
 			return err
 		}
 	}
