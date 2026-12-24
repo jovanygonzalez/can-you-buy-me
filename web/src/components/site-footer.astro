@@ -9,11 +9,11 @@ interface Props {
 const { variant = 'default' } = Astro.props;
 const landing = variant === 'landing';
 
-// Las páginas que todavía no existen quedan en "#".
+// Los términos todavía no existen: quedan en "#".
 const links = [
 	{ label: 'Cómo funciona', href: '/como-funciona' },
 	{ label: 'Términos', href: '#' },
-	{ label: 'Privacidad', href: '#' },
+	{ label: 'Privacidad', href: '/privacidad' },
 	{ label: 'Contacto', href: contactHref() },
 ];
 ---

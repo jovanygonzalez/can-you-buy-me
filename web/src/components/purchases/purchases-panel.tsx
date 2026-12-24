@@ -10,12 +10,14 @@ import {
   type Address,
 } from "@/lib/mock/purchases";
 import { readParam } from "@/lib/url-param";
+import { useRequireSession } from "@/lib/use-session";
 
 /**
  * Isla de /account/compras. Se monta con client:only: son datos privados de
- * cada usuario y no deben quedar en el HTML estático.
+ * cada usuario y no deben quedar en el HTML estático. Sin sesión lleva a entrar.
  */
 export default function PurchasesPanel() {
+  const signedIn = useRequireSession();
   const [stage, setStage] = useState(() =>
     readParam("etapa", PURCHASE_STAGES, DEFAULT_STAGE),
   );
@@ -25,6 +27,8 @@ export default function PurchasesPanel() {
     setAddress(next);
     if (stage === "falta-direccion") setStage("pago-en-proceso");
   }
+
+  if (!signedIn) return null;
 
   return (
     <>

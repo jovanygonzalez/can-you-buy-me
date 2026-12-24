@@ -17,7 +17,8 @@ Every screen is an Astro page; what varies is how much React it contains.
 | Choose alias | `/login/alias` | Layout | Alias form, bid history preview | 1 | Mock (no backend) |
 | Account + card | `/account` | Layout, title | Current purchase, card, delivery address, alias, sign out | 1 | Mock (no Stripe, no backend) |
 | My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Mock (no backend) |
-| Terms / privacy | `/terminos`, `/privacidad` | Everything | — | Before public launch | Pending |
+| Terms | `/terminos` | Everything | — | Before public launch | Pending |
+| Privacy notice | `/privacidad` | Everything | — | Before public launch | Draft: data in brackets and legal review pending (`DRAFT` in the page) |
 | Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Current auction is live; past lots are a mock |
 | Drop detail + live bidding | `/drops/[id]` | Photos, story, spec sheet, link preview | Bid card, turntable | 2 | Price, clock, bids and bid history are live |
 | Closed lot | `/drops/[id]` | Photos, story, spec sheet, final price | Bid history, link to the current auction | 2 | Mock at `/drops/1` to `/drops/6` (no backend) |
@@ -143,14 +144,17 @@ cd web && npm run proto:gen    # proto/ → web/src/lib/grpc/gen
 ## 6. Session
 
 1. Login obtains a JWT from `AuthService`; `lib/auth.ts` stores it in `localStorage` (`cybm_jwt`).
-2. The auth interceptor adds `Authorization: Bearer <jwt>` to every call.
-3. `/account` redirects to `/login?next=<path>` when there is no token. `/drops/[id]` is public; placing a bid without a token does the same redirect. `lib/next-path.ts` builds these URLs and only accepts a `next` on this same origin, to avoid open redirects.
+2. The auth interceptor adds `Authorization: Bearer <jwt>` to every call. If the backend rejects the token, it clears the session.
+3. `/account` and `/account/compras` redirect to `/login?next=<path>` when there is no token. `/drops/[id]` is public; placing a bid without a token does the same redirect. `lib/next-path.ts` builds these URLs and only accepts a `next` on this same origin, to avoid open redirects.
 4. The first time, login goes through `/login/alias` before returning to `next`. The alias is the public name in the bid history; people can also keep a bidder number.
 5. Returning to a piece adds `pujar=<amount>`: the amount is preselected, but **the bid is never sent automatically**.
+6. Islands read the session with `lib/use-session.ts`, which follows changes from other islands and other tabs. `useSession()` is `"unknown"` in the static HTML, so never treat that as signed out. Private pages use `useRequireSession()`.
+7. The header (`components/site-header.astro`) is the same on every page. `components/session-menu.tsx` shows "Entrar", which returns to the current page, or the account menu.
+8. Someone already signed in never sees `/login`: it goes straight to `next`.
 
 ### Current state: mock
 
-Each button gets an `id_token` from its provider (`lib/providers/`) and exchanges it with `LoginWithProvider`. Google draws its own button. A provider without a client ID in `web/.env` signs in with a fake token in development (`lib/mock/session.ts`) and is hidden in production. Google blocks sign-in inside the Instagram, Facebook and TikTok browsers, so there the page offers a link to copy instead. The alias is kept in `localStorage` until the page is connected to `AccountService`. `/login?sesion=cerrada` clears the session and the alias, to repeat the first visit. Without `next`, login leads to `/account`, which has the sign-out button; signing out keeps the alias.
+Each button gets an `id_token` from its provider (`lib/providers/`) and exchanges it with `LoginWithProvider`. Google draws its own button. A provider without a client ID in `web/.env` signs in with a fake token in development (`lib/mock/session.ts`) and is hidden in production. Google blocks sign-in inside the Instagram, Facebook and TikTok browsers, so there the page offers a link to copy instead. The alias is kept in `localStorage` until the page is connected to `AccountService`. In development, `/login?sesion=cerrada` clears the session and the alias, to repeat the first visit. Without `next`, login leads to `/account`, which has a sign-out button, as does the header menu; signing out keeps the alias. Public pages stay open after signing out; private ones go to `/`.
 
 The token is readable from JS by design, so an XSS hole would expose it. Keep the TTL short; refresh tokens are post-MVP.
 

@@ -138,10 +138,11 @@ Once the MVP validates the market:
 
 ### Code Organization (Frontend — `/web/`)
 ```
-/web/src/pages/              # File-based routes: index, como-funciona, login, login/alias, account/index, account/compras, drops/index, drops/pagina/[page], drops/[id], br/drops/index, br/drops/[id]
+/web/src/pages/              # File-based routes: index, como-funciona, privacidad, login, login/alias, account/index, account/compras, drops/index, drops/pagina/[page], drops/[id], br/drops/index, br/drops/[id]
 /web/src/layouts/            # Shared Astro layout (head, SEO, global styles)
 /web/src/components/         # React islands (forms, countdowns) and Astro components
 /web/src/components/ui/      # shadcn/ui primitives
+/web/src/components/site-header.astro # Header of every page; session-menu.tsx is its "Entrar" / account menu
 /web/src/components/live/    # Bid card (six styles), turntable, fireworks
 /web/src/components/login/   # /login and /login/alias: provider buttons, alias form
 /web/src/components/landing/ # Landing (/): auction bar, hero, category wall, sold lots
@@ -156,6 +157,7 @@ Once the MVP validates the market:
 /web/src/lib/pieces.ts       # Reads the pieces at build time: getPieces(), getPiece(id)
 /web/src/lib/mock/           # Simulated bid card and current auction (`?momento=`, `?subasta=`, dev only), results of closed lots (/drops), purchases (/account/compras), account (/account); no backend yet. session.ts: alias, and sign-in for providers without a client ID (dev only)
 /web/src/lib/auth.ts         # Session in localStorage: JWT, provider, expiry
+/web/src/lib/use-session.ts  # Session state for islands: useSession, useUserId, useRequireSession
 /web/src/lib/providers/      # Google and Apple sign-in: each returns an id_token
 /web/src/lib/next-path.ts    # Return path after login (same-origin only) and pending bid amount
 /web/src/lib/market.ts       # Path, currency, number format and language per country (MX, BR) — SINGLE source

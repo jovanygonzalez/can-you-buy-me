@@ -2,7 +2,6 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { TIMEOUT_MS, leaderOf, useAuctionFeed } from "@/lib/auction-feed";
-import { clearSession, getUserId } from "@/lib/auth";
 import { useBidHistory } from "@/lib/bid-history";
 import { auctionClient } from "@/lib/grpc";
 import { BidRejection } from "@/lib/grpc/gen/v1/auction_pb";
@@ -12,6 +11,7 @@ import type {
   LiveAuction,
   RejectionReason,
 } from "@/lib/live-auction";
+import { useUserId } from "@/lib/use-session";
 import { useTimers } from "@/lib/use-timers";
 
 const PULSE_MS = 750;
@@ -38,9 +38,12 @@ export function useLiveAuction(auctionId: number): {
   const [extended, setExtended] = useState(false);
   const [sending, setSending] = useState(false);
   const [rejection, setRejection] = useState<RejectionReason | null>(null);
-  const [userId] = useState(getUserId);
+  const userId = useUserId();
   const schedule = useTimers();
   const busy = useRef(false);
+
+  // Lo que pujó una cuenta no cuenta para la siguiente, ni al cerrar sesión.
+  useEffect(() => setJustBid(false), [userId]);
 
   const state = data?.state;
   const previousState = useRef(state);
@@ -88,8 +91,8 @@ export function useLiveAuction(auctionId: number): {
       } catch (error) {
         console.warn("PlaceBid:", error);
         if (ConnectError.from(error).code === Code.Unauthenticated) {
-          // Al siguiente intento, el card lleva a entrar.
-          clearSession();
+          // La sesión ya se borró (interceptors/auth.ts): al siguiente
+          // intento, el card lleva a entrar.
           reason = "session";
         } else {
           reason = "failed";

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { AccountSection, SavedValue } from "@/components/account/account-section";
 import { AddressSection } from "@/components/account/address-section";
@@ -6,12 +6,7 @@ import { AliasSection } from "@/components/account/alias-section";
 import { CardSection } from "@/components/account/card-section";
 import { CurrentPurchase } from "@/components/account/current-purchase";
 import { Button } from "@/components/ui/button";
-import {
-  clearSession,
-  getEmail,
-  getProvider,
-  isAuthenticated,
-} from "@/lib/auth";
+import { clearSession, getEmail, getProvider } from "@/lib/auth";
 import { SUPPORT_EMAIL, supportHref } from "@/lib/contact";
 import { ACCOUNT_VIEWS, EMAIL, initialAccount } from "@/lib/mock/account";
 import {
@@ -19,31 +14,20 @@ import {
   PURCHASE_STAGES,
   activePurchase,
 } from "@/lib/mock/purchases";
-import { loginPath } from "@/lib/next-path";
 import { readParam } from "@/lib/url-param";
+import { useRequireSession } from "@/lib/use-session";
 
 /**
  * Isla de /account. Se monta con client:only: son datos privados y no deben
  * quedar en el HTML estático. Sin sesión lleva a entrar.
  */
 export default function AccountPanel() {
-  const [signedIn] = useState(isAuthenticated);
+  const signedIn = useRequireSession();
   const [view] = useState(() => readParam("cuenta", ACCOUNT_VIEWS, "lista"));
   const [stage] = useState(() =>
     readParam("etapa", PURCHASE_STAGES, DEFAULT_STAGE),
   );
   const [{ card, address }, setAccount] = useState(() => initialAccount(view));
-
-  useEffect(() => {
-    if (!signedIn) {
-      window.location.replace(loginPath(new URL(window.location.href)));
-    }
-  }, [signedIn]);
-
-  function signOut() {
-    clearSession();
-    window.location.assign("/");
-  }
 
   if (!signedIn) return null;
 
@@ -77,7 +61,7 @@ export default function AccountPanel() {
               action={
                 <Button
                   variant="outline"
-                  onClick={signOut}
+                  onClick={clearSession}
                   className="rounded-cybm text-base font-semibold"
                 >
                   Cerrar sesión

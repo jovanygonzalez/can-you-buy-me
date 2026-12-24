@@ -1,11 +1,11 @@
 import { useState } from "react";
 
 import { leaderOf, useAuctionFeed } from "@/lib/auction-feed";
-import { getUserId } from "@/lib/auth";
 import type { Bidder } from "@/lib/bidder";
 import { currentAuctionIds } from "@/lib/current-auction-ids";
 import { defaultCountry, type Country } from "@/lib/market";
 import { useMockCurrentAuction } from "@/lib/mock/current-auction";
+import { useUserId } from "@/lib/use-session";
 
 /** Quién va ganando o ganó; "me" si eres tú y `null` si nadie pujó. */
 type Leader = Bidder | "me" | null;
@@ -52,7 +52,7 @@ function useRealCurrentAuction(country: Country): CurrentAuctionState {
   const { data, problem, secondsLeft } = useAuctionFeed(
     currentAuctionIds[country],
   );
-  const [userId] = useState(getUserId);
+  const userId = useUserId();
 
   if (!data) {
     if (problem === "missing") return { status: "none" };

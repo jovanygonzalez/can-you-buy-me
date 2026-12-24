@@ -17,6 +17,28 @@ const PROVIDER_KEY = "cybm_provider";
 /** Tokens de la entrada simulada (lib/mock/session.ts); solo en desarrollo. */
 export const MOCK_TOKEN = "mock";
 
+/** Avisa a las islas de esta página; `storage` solo llega a las otras pestañas. */
+const changes = new EventTarget();
+const notify = () => changes.dispatchEvent(new Event("change"));
+
+/**
+ * Llama a `onChange` cuando la sesión pudo cambiar: aquí, en otra pestaña o al
+ * volver a la página, donde pudo vencer o quedar vieja con "atrás". Devuelve
+ * cómo dejar de escuchar.
+ */
+export function subscribeSession(onChange: () => void): () => void {
+  changes.addEventListener("change", onChange);
+  window.addEventListener("storage", onChange);
+  window.addEventListener("pageshow", onChange);
+  document.addEventListener("visibilitychange", onChange);
+  return () => {
+    changes.removeEventListener("change", onChange);
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener("pageshow", onChange);
+    document.removeEventListener("visibilitychange", onChange);
+  };
+}
+
 interface Claims {
   user_id?: number;
   email?: string;
@@ -53,6 +75,7 @@ export function setSession(token: string, provider: Provider): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(TOKEN_KEY, token);
   window.localStorage.setItem(PROVIDER_KEY, provider);
+  notify();
 }
 
 /** Borra la sesión (logout). */
@@ -60,6 +83,7 @@ export function clearSession(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(PROVIDER_KEY);
+  notify();
 }
 
 /** True si hay una sesión sin vencer. La firma la valida el backend. */

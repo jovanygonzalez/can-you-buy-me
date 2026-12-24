@@ -9,7 +9,11 @@ const es = {
     label: "Principal",
     auctions: "Subastas",
     how: "Cómo funciona",
+    sell: "Vender",
+    signIn: "Entrar",
     account: "Mi cuenta",
+    purchases: "Mis compras",
+    signOut: "Cerrar sesión",
   },
   switcher: {
     trigger: "Cambiar de subasta. Ahora: ",
@@ -146,7 +150,11 @@ const pt: Messages = {
     label: "Principal",
     auctions: "Leilões",
     how: "Como funciona",
+    sell: "Vender",
+    signIn: "Entrar",
     account: "Minha conta",
+    purchases: "Minhas compras",
+    signOut: "Sair",
   },
   switcher: {
     trigger: "Mudar de leilão. Agora: ",

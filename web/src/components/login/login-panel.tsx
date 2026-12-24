@@ -5,7 +5,7 @@ import { AccessLayout, type AccessPhoto } from "@/components/login/access-layout
 import { GoogleButton } from "@/components/login/google-button";
 import { InAppNotice } from "@/components/login/in-app-notice";
 import { ProviderButton } from "@/components/login/provider-button";
-import { setSession, type Provider } from "@/lib/auth";
+import { isAuthenticated, setSession, type Provider } from "@/lib/auth";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { formatPrice } from "@/lib/format";
 import { authClient } from "@/lib/grpc";
@@ -48,12 +48,24 @@ function messageFor(error: unknown): string {
   return "No pudimos completar el acceso. Revisa tu conexión e inténtalo de nuevo.";
 }
 
+/** `?sesion=cerrada` repite la primera entrada; solo en desarrollo. */
+function arrivesSignedIn(): boolean {
+  const reset =
+    import.meta.env.DEV &&
+    readParam("sesion", ["actual", "cerrada"], "actual") === "cerrada";
+  if (reset) resetSession();
+  return isAuthenticated();
+}
+
 /**
- * Isla de /login. Se monta con client:only porque el contenido depende de la
- * URL: quien viene de pujar ve su monto y su pieza.
+ * Isla de /login. Quien ya tiene sesión sigue directo a `next`. Se monta con
+ * client:only porque el contenido depende de la URL: quien viene de pujar ve su
+ * monto y su pieza.
  */
 export default function LoginPanel({ pieces }: LoginPanelProps) {
   const [next] = useState(readNext);
+  // Solo al llegar: al entrar aquí, una cuenta nueva pasa antes por su alias.
+  const [signedIn] = useState(arrivesSignedIn);
   const amount = readPendingBid(next.search);
   const path = next.pathname.replace(/\/$/, "");
   const bidPiece = amount
@@ -65,9 +77,8 @@ export default function LoginPanel({ pieces }: LoginPanelProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const session = readParam("sesion", ["actual", "cerrada"], "actual");
-    if (session === "cerrada") resetSession();
-  }, []);
+    if (signedIn) window.location.replace(next.href);
+  }, [signedIn, next]);
 
   useEffect(() => {
     // Si falla, se reintenta (y se avisa) al tocar el botón.
@@ -116,6 +127,8 @@ export default function LoginPanel({ pieces }: LoginPanelProps) {
     // replace: "atrás" regresa a la pieza, no al login.
     window.location.replace(firstTime ? aliasPath(next) : next.href);
   }
+
+  if (signedIn) return null;
 
   return (
     <AccessLayout
@@ -218,10 +231,10 @@ export default function LoginPanel({ pieces }: LoginPanelProps) {
             )}
           </div>
         </div>
-        {/* Esas páginas todavía no existen; igual que en el pie. */}
+        {/* La página de términos todavía no existe; igual que en el pie. */}
         <p className="mx-auto w-full max-w-[340px] text-sm leading-5 text-cybm-muted [&_a]:text-cybm-ink [&_a]:underline [&_a:hover]:text-cybm-muted">
-          Al continuar aceptas los <a href="#">Términos</a> y la{" "}
-          <a href="#">Política de privacidad</a>.
+          Al continuar aceptas los <a href="#">Términos</a> y el{" "}
+          <a href="/privacidad">Aviso de privacidad</a>.
         </p>
       </div>
     </AccessLayout>

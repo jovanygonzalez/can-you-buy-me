@@ -3,9 +3,8 @@ import { Image } from 'astro:assets';
 
 import toro from '@/assets/landing/toro.webp';
 import { LANDING_HEADING } from '@/components/landing/heading';
-import { buttonVariants } from '@/components/ui/button';
+import StartLink from '@/components/landing/start-link';
 import WaveBand from '@/components/wave-band.astro';
-import { cn } from '@/lib/utils';
 
 const steps = [
 	{
@@ -48,14 +47,6 @@ const steps = [
 				))
 			}
 		</ol>
-		<a
-			href="/login"
-			class={cn(
-				buttonVariants({ variant: 'outline', size: 'xl' }),
-				'self-start border-transparent px-7 text-lg text-cybm-ink focus-visible:ring-cybm-primary-ink'
-			)}
-		>
-			Crear mi cuenta
-		</a>
+		<StartLink client:visible />
 	</div>
 </WaveBand>
