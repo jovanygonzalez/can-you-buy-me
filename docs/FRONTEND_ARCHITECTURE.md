@@ -17,7 +17,7 @@ Every screen is an Astro page; what varies is how much React it contains.
 | Choose alias | `/login/alias` | Layout | Alias form, bid history preview | 1 | Mock (no backend) |
 | Account + card | `/account` | Layout, title | Current purchase, card, delivery address, alias, sign out | 1 | Live, except the card (no Stripe) |
 | My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Live; payment is simulated in development, shipping is filled in with SQL |
-| Public profile | `/postor?id=<bidder>` | Layout, piece photos | Shelf of won pieces, live auction, head to head with the visitor | 2 | Mock; `ProfileService` is ready but not connected. Only the live auction is real |
+| Public profile | `/postor?id=<bidder>` | Layout, piece photos | Shelf of won pieces, live auction, head to head with the visitor | 2 | Live |
 | Terms | `/terminos` | Everything | — | Before public launch | Pending |
 | Privacy notice | `/privacidad` | Everything | — | Before public launch | Draft: data in brackets and legal review pending (`DRAFT` in the page) |
 | Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Current auction is live; past lots are read at build time |
@@ -195,25 +195,28 @@ In development, these parameters replace the real data with samples (`lib/mock/`
 
 To go through a real win with your own account, use `make rehearse` (see `api/docs/SETUP.md`).
 
-`/postor` shows one user what another has won (`lib/mock/profiles.ts`). It is a single page that reads `id` in the browser, because static output cannot generate a page per user. Everything is a mock except the live auction, which comes from `lib/use-current-auction.ts`. Nothing links to it yet: the bid history has real bidder ids and the mock only knows these.
+`/postor` shows one user what another has won (`lib/profile.ts`, from `ProfileService`). It is a single page that reads `id` in the browser, because static output cannot generate a page per user; without `id` it shows your own. Only Mexico for now: pieces won in Brazil do not appear. Nothing links to it yet.
 
-The backend is ready (`ProfileService` in `proto/v1/profile.proto`) but the page does not use it yet. When connecting it:
-
-- `margin` has no value when nobody else bid: hide "Ganó por…".
-- `first_bid_at_unix_ms` decides between "Llegó en" and "Puja desde". Someone whose only bids are in the live auction has a value there and empty lists; the mock does not cover this case.
+- `margin` has no value when nobody else bid: the page hides "Ganó por…".
+- `first_bid_at_unix_ms` decides between "Llegó en" and "Puja desde". Someone whose only bids are in the live auction has a value there and empty lists.
 - Habits come as numbers, and only the ones that hold. The reply time is a median, so the text must not say "en promedio".
-- `GetHeadToHead` needs a session and is a separate call: an expired session must not hide the profile.
-- An auction can close before its piece has a published page: do not assume every `auction_id` has a title and photo.
+- `GetHeadToHead` needs a session and is a separate call: if it fails, the rest of the profile still shows.
+- When the live auction closes, the profile is read again so the piece moves to the winner's shelf.
+- Every piece should have a page, but a page built or opened before the last deploy does not know the newest one. Without it, the profile shows an icon and "Lote 09", with no link.
 
-| `id` | Profile |
+In development, `?perfil=` shows sample profiles (`lib/mock/profiles.ts`). Links inside them go to real profiles.
+
+| `perfil` | Profile |
 |---|---|
-| `52` (default) | `nopal_87`: won pieces, crossings with you, bidding habits |
-| `21` | `marea_21`: has bid, has not won |
-| `214` | Has never bid |
-| `31` | One won piece |
-| `482` | Your own, as others see it |
+| `con-piezas` | Won pieces (one without rivals), crossings with you, bidding habits |
+| `sin-ganar` | Has bid, has not won |
+| `sin-pujas` | Has never bid |
+| `una-pieza` | One won piece |
+| `en-vivo` | Has only bid in the live auction |
+| `sin-pagina` | Won a piece with no published page |
+| `propio` | Your own, as others see it |
 
-- In development, `subasta=en-vivo` makes `52` and `21` lead the simulated auction. Without a live auction, the shelf takes the full width.
+- With `subasta=en-vivo`, `con-piezas` and `sin-ganar` lead the simulated auction. Without a live auction, the shelf takes the full width.
 - Anything that compares with the visitor ("Tú contra…", "Te ganó por…") needs a session.
 - The copy describes what people do, never what they have not achieved. Do not show a win rate or how much someone else fell short.
 - It leaves out the real name, city and total spent: together they would point to who keeps valuable items at home. Pending: letting people hide their profile.

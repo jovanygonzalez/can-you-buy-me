@@ -159,7 +159,7 @@ Once the MVP validates the market:
 /web/src/content.config.ts   # Schema of pieza.yaml; an invalid piece stops the build
 /web/src/lib/pieces.ts       # Reads the pieces at build time: getPieces(), getPiece(id), getCurrentPiece(country)
 /web/src/lib/closed-lots.ts  # Sold lots and their bids, read from the backend at build time: the build needs the backend running
-/web/src/lib/mock/           # Simulated bid card and current auction (`?momento=`, `?subasta=`), purchases and account (`?etapa=`, `?cuenta=`), all dev only; the card in /account has no backend yet, and public profiles (/postor) are not connected to theirs (`ProfileService`). session.ts: alias, and sign-in for providers without a client ID (dev only)
+/web/src/lib/mock/           # Simulated bid card and current auction (`?momento=`, `?subasta=`), purchases and account (`?etapa=`, `?cuenta=`), public profiles (`?perfil=`), all dev only; the card in /account has no backend yet. session.ts: alias, and sign-in for providers without a client ID (dev only)
 /web/src/lib/testing/        # Simulated backend, NATS and clock, for tests only
 /web/src/lib/auth.ts         # Session in localStorage: JWT, provider, expiry
 /web/src/lib/use-session.ts  # Session state for islands: useSession, useUserId, useRequireSession
@@ -176,6 +176,7 @@ Once the MVP validates the market:
 /web/src/lib/use-current-auction.ts # Landing, catalog and country switcher
 /web/src/lib/current-auction-ids.ts # Which auction each country has now — edit when publishing a new piece
 /web/src/lib/purchases.ts    # What the user won (PurchaseService): usePurchases, stages
+/web/src/lib/profile.ts      # Public profile (ProfileService): useProfile, useCrossings, useCollections
 /web/src/lib/purchase-pieces.ts # Build only: title and photo of each piece for those pages
 /web/src/lib/address.ts      # Delivery address of the account, one per country: useAddress
 /web/src/lib/stripe.ts       # Stripe.js Elements + SetupIntent flow — to be created in Phase 1

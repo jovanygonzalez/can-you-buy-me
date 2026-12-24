@@ -1,6 +1,7 @@
-import type { PieceMap } from "@/components/profile/piece-info";
+import { PieceImage } from "@/components/profile/piece-image";
+import { lotLabel, type PieceMap } from "@/components/profile/piece-info";
 import { formatPrice, formatShortDateYear } from "@/lib/format";
-import type { Win } from "@/lib/mock/profiles";
+import type { Win } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
 import "./shelf.css";
@@ -22,12 +23,13 @@ export function Shelf({ wins, pieces, wonAgainstYou }: ShelfProps) {
   return (
     <ul className="shelf">
       {wins.map(({ pieceId, amount, closedAt, margin }) => {
-        const { title, href, photo } = pieces[pieceId];
+        const piece = pieces[pieceId];
+        const date = formatShortDateYear(closedAt);
         const againstYou = wonAgainstYou.has(pieceId);
         return (
           <li key={pieceId}>
             <a
-              href={href}
+              href={piece?.href}
               className="group/win flex flex-col gap-3.5 rounded-cybm outline-offset-4 focus-visible:outline-3 focus-visible:outline-cybm-ink"
             >
               <span
@@ -36,32 +38,34 @@ export function Shelf({ wins, pieces, wonAgainstYou }: ShelfProps) {
                   BOARD,
                 )}
               >
-                <img
-                  src={photo.src}
-                  alt={photo.alt}
-                  className="max-h-[82%] max-w-full object-contain"
-                />
+                <PieceImage piece={piece} className="max-h-[82%] max-w-full" />
               </span>
               <span className="flex flex-col gap-1 pr-4 text-[15px] leading-[21px]">
                 <span className="text-cybm-muted">
-                  Lote {String(pieceId).padStart(2, "0")},{" "}
-                  {formatShortDateYear(closedAt)}
+                  {piece ? `${lotLabel(pieceId)}, ${date}` : date}
                 </span>
-                <span className="text-lg leading-[23px] font-semibold text-balance underline-offset-4 group-hover/win:underline">
-                  {title}
+                <span
+                  className={cn(
+                    "text-lg leading-[23px] font-semibold text-balance underline-offset-4",
+                    piece && "group-hover/win:underline",
+                  )}
+                >
+                  {piece?.title ?? lotLabel(pieceId)}
                 </span>
                 <span className="text-[22px] leading-7 font-bold tracking-[-0.02em]">
                   {formatPrice(amount)}
                 </span>
-                <span
-                  className={
-                    againstYou
-                      ? "font-semibold text-cybm-danger"
-                      : "text-cybm-muted"
-                  }
-                >
-                  {againstYou ? "Te ganó" : "Ganó"} por {formatPrice(margin)}
-                </span>
+                {margin !== undefined && (
+                  <span
+                    className={
+                      againstYou
+                        ? "font-semibold text-cybm-danger"
+                        : "text-cybm-muted"
+                    }
+                  >
+                    {againstYou ? "Te ganó" : "Ganó"} por {formatPrice(margin)}
+                  </span>
+                )}
               </span>
             </a>
           </li>

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { PieceInfo } from "@/components/profile/piece-info";
+import { lotLabel, type PieceInfo } from "@/components/profile/piece-info";
 import { buttonVariants } from "@/components/ui/button";
 import { bidderHref, bidderName } from "@/lib/bidder";
 import { closingParts, formatPrice } from "@/lib/format";
@@ -54,7 +54,7 @@ export function LiveSlot({ auction, lot, piece, profileId }: LiveSlotProps) {
           />
           {t.status.live}
           <span className="ml-auto font-normal text-cybm-muted">
-            Lote {String(lot).padStart(2, "0")}
+            {lotLabel(lot)}
           </span>
         </div>
         <img

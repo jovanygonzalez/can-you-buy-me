@@ -5,7 +5,7 @@ import { SECTION_HEADING } from "@/components/piece/heading";
 import type { PieceMap } from "@/components/profile/piece-info";
 import { PieceRow } from "@/components/profile/piece-row";
 import { formatPrice } from "@/lib/format";
-import type { Crossing } from "@/lib/mock/profiles";
+import type { Crossing } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
 interface HeadToHeadProps {
@@ -73,6 +73,7 @@ export function HeadToHead({ name, crossings, pieces }: HeadToHeadProps) {
           return (
             <PieceRow
               key={pieceId}
+              pieceId={pieceId}
               piece={pieces[pieceId]}
               closedAt={closedAt}
               amounts={[

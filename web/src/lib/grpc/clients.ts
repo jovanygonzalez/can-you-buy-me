@@ -6,6 +6,7 @@ import { HealthService } from "./gen/v1/health_pb";
 import { AuthService } from "./gen/v1/auth_pb";
 import { AccountService } from "./gen/v1/account_pb";
 import { PurchaseService } from "./gen/v1/purchase_pb";
+import { ProfileService } from "./gen/v1/profile_pb";
 
 /**
  * Clientes gRPC-Web tipados, uno por servicio del contrato .proto.
@@ -25,3 +26,4 @@ export const healthClient = createClient(HealthService, transport);
 export const authClient = createClient(AuthService, transport);
 export const accountClient = createClient(AccountService, transport);
 export const purchaseClient = createClient(PurchaseService, transport);
+export const profileClient = createClient(ProfileService, transport);

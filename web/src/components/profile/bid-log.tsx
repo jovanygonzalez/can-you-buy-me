@@ -3,7 +3,7 @@ import type { PieceMap } from "@/components/profile/piece-info";
 import { PieceRow } from "@/components/profile/piece-row";
 import { bidderHref, bidderName } from "@/lib/bidder";
 import { messages } from "@/lib/messages";
-import type { LostBid } from "@/lib/mock/profiles";
+import type { LostBid } from "@/lib/profile";
 
 interface BidLogProps {
   bids: LostBid[];
@@ -21,6 +21,7 @@ export function BidLog({ bids, pieces }: BidLogProps) {
         {bids.map(({ pieceId, closedAt, lastBid, finalPrice, winner }) => (
           <PieceRow
             key={pieceId}
+            pieceId={pieceId}
             piece={pieces[pieceId]}
             closedAt={closedAt}
             amounts={[

@@ -5,4 +5,9 @@ export interface PieceInfo {
   photo: { src: string; alt: string };
 }
 
-export type PieceMap = Record<number, PieceInfo>;
+/** Por id. Falta la pieza que todavía no se publica con un despliegue. */
+export type PieceMap = Partial<Record<number, PieceInfo>>;
+
+/** "Lote 09" */
+export const lotLabel = (pieceId: number) =>
+  `Lote ${String(pieceId).padStart(2, "0")}`;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { BidLog } from "@/components/profile/bid-log";
 import { Habits } from "@/components/profile/habits";
@@ -7,17 +7,31 @@ import { LiveSlot } from "@/components/profile/live-slot";
 import { OtherCollections } from "@/components/profile/other-collections";
 import type { PieceMap } from "@/components/profile/piece-info";
 import { EmptyShelf, Shelf } from "@/components/profile/shelf";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { bidderBadge, bidderHref, bidderName } from "@/lib/bidder";
 import { messages } from "@/lib/messages";
 import {
-  otherCollections,
-  readProfile,
-  useProfileAuction,
-  type Profile,
+  readSample,
+  sampleCollections,
+  useSampleAuction,
 } from "@/lib/mock/profiles";
 import { BIDDER_NUMBER } from "@/lib/mock/session";
-import { useSession } from "@/lib/use-session";
+import {
+  hasNoHistory,
+  readBidderId,
+  useCollections,
+  useCrossings,
+  useProfile,
+  type Collection,
+  type Crossing,
+  type Profile,
+} from "@/lib/profile";
+import { isSimulated } from "@/lib/url-param";
+import {
+  useCurrentAuction,
+  type CurrentAuctionState,
+} from "@/lib/use-current-auction";
+import { useSession, useUserId } from "@/lib/use-session";
 
 interface ProfilePanelProps {
   /** Por id. */
@@ -26,55 +40,178 @@ interface ProfilePanelProps {
   currentId: number;
 }
 
-function since({ joinedAt, bidder, wins, lostBids }: Profile): string {
-  const month = joinedAt.toLocaleDateString("es-MX", { month: "long" });
-  const date = `${month} de ${joinedAt.getFullYear()}`;
-  if (wins.length + lostBids.length === 0) return `Llegó en ${date}`;
-  const active = `Puja desde ${date}`;
+/** "octubre de 2026" */
+const monthOf = (date: Date) =>
+  `${date.toLocaleDateString("es-MX", { month: "long" })} de ${date.getFullYear()}`;
+
+function since({ joinedAt, firstBidAt, bidder }: Profile): string {
+  if (!firstBidAt) return `Llegó en ${monthOf(joinedAt)}`;
+  const active = `Puja desde ${monthOf(firstBidAt)}`;
   // Sin alias, su número ya es el título.
   return bidder.alias ? `Postor ${bidder.id}. ${active}` : active;
 }
 
-function emptyShelfText(auctions: number, leads: boolean): string {
-  if (auctions === 0) return "Las piezas que gane aparecerán en esta repisa.";
-  const count = auctions === 1 ? "una subasta" : `${auctions} subastas`;
-  return `Ha pujado en ${count}${leads ? " y va ganando la de hoy" : ""}.`;
+/** Qué decir en la repisa de quien todavía no gana. */
+function emptyShelfText(
+  { firstBidAt, lostBids }: Profile,
+  live: boolean,
+  leads: boolean,
+): string {
+  const closed = lostBids.length;
+  if (closed > 0) {
+    const count = closed === 1 ? "una subasta" : `${closed} subastas`;
+    return `Ha pujado en ${count}${leads ? " y va ganando la que está en vivo" : ""}.`;
+  }
+  if (leads) return "Va ganando la subasta en vivo.";
+  // Ya pujó, pero en ninguna cerrada: solo puede ser en la que sigue abierta.
+  if (live && firstBidAt) return "Está pujando en la subasta en vivo.";
+  return "Las piezas que gane aparecerán en esta repisa.";
 }
 
 /**
  * Isla de /postor: lo que un usuario ve de otro. Se monta con client:only
- * porque depende de `?id=`, de la sesión y de la subasta en vivo. Lo que
- * compara contigo solo aparece con sesión.
+ * porque depende de `?id=`, de la sesión y de la subasta en vivo. En
+ * desarrollo, `?perfil=` muestra perfiles de ejemplo.
  */
-export default function ProfilePanel({ pieces, currentId }: ProfilePanelProps) {
-  const [profile] = useState(readProfile);
-  const signedIn = useSession() === "in";
-  const auction = useProfileAuction(profile);
+export default function ProfilePanel(props: ProfilePanelProps) {
+  return isSimulated("perfil") ? (
+    <SampleProfile {...props} />
+  ) : (
+    <RealProfile {...props} />
+  );
+}
 
-  if (!profile) {
+function RealProfile(props: ProfilePanelProps) {
+  const viewerId = useUserId();
+  const [requestedId] = useState(readBidderId);
+  // Sin `?id=`, el tuyo.
+  const { state, reload } = useProfile(requestedId ?? viewerId);
+  const profile = state.status === "ready" ? state.profile : null;
+  const crossings = useCrossings(profile);
+  const collections = useCollections(profile !== null && hasNoHistory(profile));
+  const auction = useCurrentAuction();
+
+  // La pieza que acaba de cerrar pasa a la repisa de quien la ganó.
+  const wasLive = useRef(false);
+  useEffect(() => {
+    if (wasLive.current && auction.status === "closed") reload();
+    wasLive.current = auction.status === "live";
+  }, [auction.status, reload]);
+
+  if (state.status === "loading") {
     return (
-      <div className="flex flex-col items-start gap-4">
-        <h1 className="text-[42px] leading-[47px] font-[650] tracking-[-0.02em]">
-          No encontramos este perfil
-        </h1>
-        <p className="leading-[25px] text-cybm-muted">
-          Revisa que el enlace esté completo.
-        </p>
-        <a href="/drops" className={buttonVariants({ size: "xl" })}>
-          Ver las subastas
-        </a>
-      </div>
+      <p
+        role="status"
+        className="min-h-[660px] text-[17px] leading-[25px] text-cybm-muted"
+      >
+        Cargando el perfil…
+      </p>
     );
   }
+  if (state.status === "failed") {
+    return (
+      <Notice
+        title="No pudimos cargar este perfil"
+        action={
+          <Button size="xl" onClick={reload}>
+            Intentar de nuevo
+          </Button>
+        }
+      >
+        Revisa tu conexión.
+      </Notice>
+    );
+  }
+  if (state.status === "missing") {
+    return (
+      <Notice
+        title="No encontramos este perfil"
+        action={
+          <a href="/drops" className={buttonVariants({ size: "xl" })}>
+            Ver las subastas
+          </a>
+        }
+      >
+        Revisa que el enlace esté completo.
+      </Notice>
+    );
+  }
+  return (
+    <ProfileView
+      {...props}
+      profile={state.profile}
+      crossings={crossings}
+      collections={collections}
+      auction={auction}
+      viewerId={viewerId}
+    />
+  );
+}
 
+function SampleProfile(props: ProfilePanelProps) {
+  const [sample] = useState(readSample);
+  const signedIn = useSession() === "in";
+  const auction = useSampleAuction(sample);
+  return (
+    <ProfileView
+      {...props}
+      profile={sample.profile}
+      crossings={signedIn ? sample.crossings : []}
+      collections={hasNoHistory(sample.profile) ? sampleCollections : []}
+      auction={auction}
+      viewerId={signedIn ? BIDDER_NUMBER : null}
+    />
+  );
+}
+
+function Notice({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-start gap-4">
+      <h1 className="text-[42px] leading-[47px] font-[650] tracking-[-0.02em]">
+        {title}
+      </h1>
+      <p className="leading-[25px] text-cybm-muted">{children}</p>
+      {action}
+    </div>
+  );
+}
+
+interface ProfileViewProps extends ProfilePanelProps {
+  profile: Profile;
+  /** Contra quien mira. */
+  crossings: Crossing[];
+  /** De otras personas; vacío si no hacen falta. */
+  collections: Collection[];
+  auction: CurrentAuctionState;
+  /** Quien mira; null sin sesión. */
+  viewerId: number | null;
+}
+
+function ProfileView({
+  pieces,
+  currentId,
+  profile,
+  crossings,
+  collections,
+  auction,
+  viewerId,
+}: ProfileViewProps) {
   const { bidder, wins, lostBids, habits } = profile;
   const name = bidderName(bidder, messages.MX);
-  const crossings = signedIn ? profile.crossings : [];
   const wonAgainstYou = new Set(
     crossings
       .filter(({ yourBid, theirBid }) => theirBid > yourBid)
       .map(({ pieceId }) => pieceId),
   );
+  const currentPiece = pieces[currentId];
   const live = auction.status === "live";
   const leads =
     live &&
@@ -126,17 +263,17 @@ export default function ProfilePanel({ pieces, currentId }: ProfilePanelProps) {
                 wonAgainstYou={wonAgainstYou}
               />
             ) : (
-              <EmptyShelf>{emptyShelfText(lostBids.length, leads)}</EmptyShelf>
+              <EmptyShelf>{emptyShelfText(profile, live, leads)}</EmptyShelf>
             )}
           </div>
           {/* Mientras carga se aparta su lugar. Sin subasta, la repisa ocupa todo. */}
           {(live || auction.status === "loading") && (
             <div className="min-h-[548px] min-w-0 flex-[1.5] max-[900px]:-order-1 max-[900px]:flex-none">
-              {live && (
+              {live && currentPiece && (
                 <LiveSlot
                   auction={auction}
                   lot={currentId}
-                  piece={pieces[currentId]}
+                  piece={currentPiece}
                   profileId={bidder.id}
                 />
               )}
@@ -149,19 +286,20 @@ export default function ProfilePanel({ pieces, currentId }: ProfilePanelProps) {
         <HeadToHead name={name} crossings={crossings} pieces={pieces} />
       )}
       {lostBids.length > 0 && <BidLog bids={lostBids} pieces={pieces} />}
-      {habits.length > 0 && <Habits name={name} habits={habits} />}
-      {wins.length + lostBids.length === 0 && (
+      <Habits name={name} habits={habits} />
+      {collections.length > 0 && (
         <OtherCollections
-          collections={otherCollections(signedIn)}
+          collections={collections}
           pieces={pieces}
+          viewerId={viewerId}
         />
       )}
 
-      {signedIn && bidder.id !== BIDDER_NUMBER && (
+      {viewerId !== null && bidder.id !== viewerId && (
         <p className="-mt-10 leading-[25px] text-cybm-muted">
           Los demás también pueden ver tus piezas y cómo pujas.{" "}
           <a
-            href={bidderHref(BIDDER_NUMBER)}
+            href={bidderHref(viewerId)}
             className="inline-block py-2.5 font-semibold text-cybm-ink underline underline-offset-4 hover:text-cybm-muted"
           >
             Ver mi perfil público
