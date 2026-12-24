@@ -210,8 +210,8 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 
 ## 8. Implementation order
 
-1. Finish auth end to end: connect the login mock to `LoginWithProvider`, add Apple, and connect `/login/alias` to `AccountService.SetAlias`.
-2. `/account`: replace the sample card fields with the Stripe Payment Element (SetupIntent), and connect the address and alias to `AccountService`. Pending: copy the address to the Stripe Customer.
+1. Finish auth end to end: connect the login mock to `LoginWithProvider` and add Apple. `/login/alias` and the alias on `/account` already use `AccountService`.
+2. `/account`: replace the sample card fields with the Stripe Payment Element (SetupIntent), and connect the address to `AccountService`. Pending: copy the address to the Stripe Customer.
 3. `/drops` catalog and closed lots: replace the mock with `ListAuctions` (final prices at build time), and check that every auction has its folder in `src/content/pieces`.
 4. Live bidding on `/drops/[id]`: done, including the bid history. Pending: real history on closed lots (step 3).
 5. Load test the bid screen with a burst of updates. The backend already has one (`make loadtest`).

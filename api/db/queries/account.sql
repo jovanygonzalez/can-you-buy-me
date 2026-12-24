@@ -7,6 +7,11 @@ UPDATE users
 SET alias = $1, updated_at = CURRENT_TIMESTAMP
 WHERE id = $2 AND is_active IS NOT FALSE;
 
+-- name: TakenAliases :many
+-- De los candidatos (en minúsculas), los que ya usa alguien.
+SELECT LOWER(alias)::text FROM users
+WHERE LOWER(alias) = ANY(@aliases::text[]);
+
 -- name: ListAddresses :many
 SELECT * FROM addresses
 WHERE user_id = $1

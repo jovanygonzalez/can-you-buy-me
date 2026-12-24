@@ -148,9 +148,10 @@ make build
 - Tiempo real: los navegadores se suscriben a `auction.<id>.state` por WebSocket (`:8443`)
 
 ### AccountService ✓
-Requiere sesión. Los tres devuelven la cuenta completa.
+Requiere sesión. Salvo `SuggestAliases`, todos devuelven la cuenta completa.
 - `GetAccount(GetAccountRequest) -> Account` — número de postor, alias y direcciones
 - `SetAlias(SetAliasRequest) -> Account` — nombre público en las pujas; vacío vuelve al número
+- `SuggestAliases(SuggestAliasesRequest) -> SuggestAliasesResponse` — 4 alias al azar que nadie usa
 - `SaveAddress(SaveAddressRequest) -> Account` — crea o reemplaza la dirección de un país (MX o BR)
 
 ### Operación manual (HTTP)

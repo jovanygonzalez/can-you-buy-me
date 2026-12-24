@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -68,6 +69,43 @@ func (h *AccountHandler) SetAlias(ctx context.Context, req *pb.SetAliasRequest) 
 		return nil, errUserNotFound
 	}
 	return h.load(ctx, userID)
+}
+
+// suggestionCount es una para el campo y tres como botones; se generan de más
+// para descartar las ocupadas con una sola consulta.
+const (
+	suggestionCount      = 4
+	suggestionCandidates = 24
+)
+
+// SuggestAliases propone alias al azar que nadie usa.
+func (h *AccountHandler) SuggestAliases(ctx context.Context, _ *pb.SuggestAliasesRequest) (*pb.SuggestAliasesResponse, error) {
+	userID, ok := middleware.GetUserIDFromContext(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "user_id not found in context")
+	}
+	free, err := h.freeAliases(ctx, account.Suggestions(suggestionCandidates))
+	if err == nil && len(free) < suggestionCount {
+		var spare []string
+		spare, err = h.freeAliases(ctx, account.SpareSuggestions(suggestionCandidates))
+		free = append(free, spare...)
+	}
+	if err != nil {
+		return nil, accountError("suggest aliases", userID, err)
+	}
+	return &pb.SuggestAliasesResponse{Aliases: free[:min(len(free), suggestionCount)]}, nil
+}
+
+// freeAliases quita los candidatos ocupados. Van en minúsculas, como los genera
+// internal/account.
+func (h *AccountHandler) freeAliases(ctx context.Context, candidates []string) ([]string, error) {
+	taken, err := h.queries.TakenAliases(ctx, candidates)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(candidates, func(alias string) bool {
+		return slices.Contains(taken, alias)
+	}), nil
 }
 
 // SaveAddress crea o reemplaza la dirección de entrega de un país.

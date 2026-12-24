@@ -10,6 +10,8 @@ service AccountService {
   rpc GetAccount(GetAccountRequest) returns (Account);
   // INVALID_ARGUMENT si no cumple el formato; ALREADY_EXISTS si ya está en uso.
   rpc SetAlias(SetAliasRequest) returns (Account);
+  // Alias al azar que nadie usa. No los aparta: eso lo hace SetAlias.
+  rpc SuggestAliases(SuggestAliasesRequest) returns (SuggestAliasesResponse);
   // Crea o reemplaza la dirección de ese país.
   rpc SaveAddress(SaveAddressRequest) returns (Account);
 }
@@ -25,6 +27,12 @@ message Account {
 
 message SetAliasRequest {
   string alias = 1;  // 3 a 20 letras, números o _; "" vuelve al número
+}
+
+message SuggestAliasesRequest {}
+
+message SuggestAliasesResponse {
+  repeated string aliases = 1;
 }
 
 message SaveAddressRequest {

@@ -85,12 +85,12 @@ export default function LoginPanel({ pieces }: LoginPanelProps) {
     setError(null);
     setEntering(true);
     try {
-      const { jwtToken } = await authClient.loginWithProvider({
+      const { jwtToken, isNewUser } = await authClient.loginWithProvider({
         provider,
         idToken,
       });
       setSession(jwtToken, provider);
-      leave();
+      leave(isNewUser);
     } catch (reason) {
       fail(reason);
     }
@@ -108,12 +108,13 @@ export default function LoginPanel({ pieces }: LoginPanelProps) {
 
   function enterMock(provider: Provider) {
     signIn(provider);
-    leave();
+    leave(getAlias() === null);
   }
 
-  function leave() {
+  /** La primera vez se elige el alias. */
+  function leave(firstTime: boolean) {
     // replace: "atrás" regresa a la pieza, no al login.
-    window.location.replace(getAlias() === null ? aliasPath(next) : next.href);
+    window.location.replace(firstTime ? aliasPath(next) : next.href);
   }
 
   return (

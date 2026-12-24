@@ -1,19 +1,30 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { AccountSection, SavedValue } from "@/components/account/account-section";
 import { AliasField } from "@/components/login/alias-field";
 import { Button } from "@/components/ui/button";
 import {
-  BIDDER_NUMBER,
+  SAVE_ERROR,
+  bidderNumber,
+  canSave,
   checkAlias,
-  getAlias,
+  loadAlias,
   saveAlias,
-} from "@/lib/mock/session";
+} from "@/lib/alias";
 
 /** Nombre público en el historial de pujas. */
 export function AliasSection() {
-  // Sin alias se puja con el número.
-  const [alias, setAlias] = useState(() => getAlias() ?? "");
+  const [number] = useState(bidderNumber);
+  // Sin alias se puja con el número; null mientras no responde el servidor.
+  const [alias, setAlias] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    loadAlias().then(setAlias, (reason: unknown) => {
+      console.error("Could not load account", reason);
+      setFailed(true);
+    });
+  }, []);
 
   return (
     <AccountSection
@@ -21,59 +32,93 @@ export function AliasSection() {
       description="Es lo único que ven los demás."
       form={(close) => (
         <AliasEditor
-          initial={alias}
+          initial={alias ?? ""}
           onCancel={close}
-          onSave={(next) => {
-            saveAlias(next);
+          onSaved={(next) => {
             setAlias(next);
             close();
           }}
         />
       )}
     >
-      {(edit) => (
-        <SavedValue
-          title={alias || `Postor ${BIDDER_NUMBER}`}
-          action={
-            <Button
-              variant="outline"
-              onClick={edit}
-              className="rounded-cybm text-base font-semibold"
-            >
-              {alias ? "Cambiar alias" : "Elegir alias"}
-            </Button>
-          }
-        >
-          {alias ? `Eres el postor ${BIDDER_NUMBER}` : "Pujas con tu número"}
-        </SavedValue>
-      )}
+      {(edit) =>
+        alias === null ? (
+          <p role="status" className="leading-[25px] text-cybm-muted">
+            {failed
+              ? "No pudimos cargar tu alias. Vuelve a cargar la página."
+              : "Cargando…"}
+          </p>
+        ) : (
+          <SavedValue
+            title={alias || `Postor ${number}`}
+            action={
+              <Button
+                variant="outline"
+                onClick={edit}
+                className="rounded-cybm text-base font-semibold"
+              >
+                {alias ? "Cambiar alias" : "Elegir alias"}
+              </Button>
+            }
+          >
+            {alias ? `Eres el postor ${number}` : "Pujas con tu número"}
+          </SavedValue>
+        )
+      }
     </AccountSection>
   );
 }
 
 function AliasEditor({
   initial,
-  onSave,
+  onSaved,
   onCancel,
 }: {
   initial: string;
-  onSave: (alias: string) => void;
+  onSaved: (alias: string) => void;
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState(initial);
-  const free = checkAlias(draft) === "free";
+  const [taken, setTaken] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const status = checkAlias(draft, [], taken);
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    if (free) onSave(draft);
+    if (!canSave(status) || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      if (await saveAlias(draft)) return onSaved(draft);
+      const lower = draft.toLowerCase();
+      setTaken((known) => [...known, lower]);
+    } catch (reason) {
+      console.error("Could not save alias", reason);
+      setError(SAVE_ERROR);
+    }
+    setSaving(false);
   }
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-2">
-      <AliasField value={draft} onChange={setDraft} />
+      <AliasField
+        value={draft}
+        status={status}
+        error={error}
+        onChange={(next) => {
+          setDraft(next);
+          setError(null);
+        }}
+      />
       <div className="mt-2 flex flex-wrap gap-3 max-[640px]:*:flex-auto">
-        <Button type="submit" size="xl" disabled={!free} className="px-6">
-          Guardar alias
+        <Button
+          type="submit"
+          size="xl"
+          disabled={!canSave(status) || saving}
+          className="px-6"
+        >
+          {saving ? "Guardando…" : "Guardar alias"}
         </Button>
         <Button type="button" size="xl" variant="ghost" onClick={onCancel}>
           Cancelar

@@ -4,6 +4,7 @@ import { transport } from "./transport";
 import { AuctionService } from "./gen/v1/auction_pb";
 import { HealthService } from "./gen/v1/health_pb";
 import { AuthService } from "./gen/v1/auth_pb";
+import { AccountService } from "./gen/v1/account_pb";
 
 /**
  * Clientes gRPC-Web tipados, uno por servicio del contrato .proto.
@@ -21,3 +22,4 @@ import { AuthService } from "./gen/v1/auth_pb";
 export const auctionClient = createClient(AuctionService, transport);
 export const healthClient = createClient(HealthService, transport);
 export const authClient = createClient(AuthService, transport);
+export const accountClient = createClient(AccountService, transport);

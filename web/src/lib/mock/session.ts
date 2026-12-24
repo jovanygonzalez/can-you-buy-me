@@ -2,8 +2,8 @@ import { MOCK_TOKEN, clearSession, setSession, type Provider } from "@/lib/auth"
 
 /**
  * Entrada simulada, sin proveedor ni backend: solo en desarrollo y solo para
- * el proveedor que no tiene Client ID en web/.env. El alias todavía no existe
- * en el .proto, por eso vive en localStorage.
+ * el proveedor que no tiene Client ID en web/.env. Sin backend, el alias vive
+ * en localStorage; con sesión real lo guarda el servidor (lib/alias.ts).
  */
 
 const ALIAS_KEY = "cybm_mock_alias";
@@ -11,8 +11,16 @@ const ALIAS_KEY = "cybm_mock_alias";
 /** Número que recibe quien no elige alias. */
 export const BIDDER_NUMBER = 482;
 
-export const SUGGESTED_ALIAS = "jade_verde";
-export const ALIAS_IDEAS = ["obsidiana_7", "colibri_mx", "luna_31"];
+const SUGGESTIONS = [
+  ["jade_verde", "obsidiana_7", "colibri_mx", "luna_31"],
+  ["cobre_solar", "ceiba_12", "ajolote_azul", "marea_serena"],
+];
+let round = 0;
+
+/** Alterna dos tandas fijas, para probar "Otras ideas". */
+export function suggestAliases(): string[] {
+  return SUGGESTIONS[round++ % SUGGESTIONS.length];
+}
 
 const TAKEN = ["nopal_87", "mascara", "admin"];
 

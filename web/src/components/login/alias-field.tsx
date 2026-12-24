@@ -1,10 +1,13 @@
 import { CircleAlert, CircleCheck } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
-import { checkAlias, type AliasStatus } from "@/lib/mock/session";
+import type { AliasStatus } from "@/lib/alias";
 import { cn } from "@/lib/utils";
 
-const STATUS_TEXT: Record<Exclude<AliasStatus, "empty">, string> = {
+const STATUS_TEXT: Record<
+  Exclude<AliasStatus, "empty" | "unchecked">,
+  string
+> = {
   free: "Disponible",
   taken: "Ya lo usa otra persona",
   invalid: "Usa de 3 a 20 letras, números o _",
@@ -12,15 +15,26 @@ const STATUS_TEXT: Record<Exclude<AliasStatus, "empty">, string> = {
 
 interface AliasFieldProps {
   value: string;
+  status: AliasStatus;
+  /** Falló el guardado; reemplaza al estado. */
+  error?: string | null;
   onChange: (alias: string) => void;
   /** id de un texto de ayuda que ya está en la página. */
   describedBy?: string;
 }
 
 /** Campo de alias con su estado. Lo usan /login/alias y /account. */
-export function AliasField({ value, onChange, describedBy }: AliasFieldProps) {
-  const status = checkAlias(value);
-  const failed = status === "taken" || status === "invalid";
+export function AliasField({
+  value,
+  status,
+  error,
+  onChange,
+  describedBy,
+}: AliasFieldProps) {
+  const failed = Boolean(error) || status === "taken" || status === "invalid";
+  const message =
+    error ||
+    (status === "empty" || status === "unchecked" ? "" : STATUS_TEXT[status]);
   return (
     <>
       <label
@@ -45,7 +59,7 @@ export function AliasField({ value, onChange, describedBy }: AliasFieldProps) {
         className="h-14 rounded-cybm px-4 text-lg font-semibold md:text-lg"
       />
       <div id="alias-estado" aria-live="polite" className="min-h-[21px]">
-        {status !== "empty" && (
+        {message && (
           <p
             className={cn(
               "flex items-center gap-2 text-[15px] leading-[21px] font-semibold",
@@ -65,7 +79,7 @@ export function AliasField({ value, onChange, describedBy }: AliasFieldProps) {
                 strokeWidth={1.7}
               />
             )}
-            {STATUS_TEXT[status]}
+            {message}
           </p>
         )}
       </div>

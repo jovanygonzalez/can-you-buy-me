@@ -1,44 +1,123 @@
+import { RefreshCw } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { BidRow } from "@/components/live/bid-row";
 import { AccessLayout, type AccessPhoto } from "@/components/login/access-layout";
 import { AliasField } from "@/components/login/alias-field";
 import { Button } from "@/components/ui/button";
-import { isAuthenticated } from "@/lib/auth";
 import {
-  ALIAS_IDEAS,
-  BIDDER_NUMBER,
-  SUGGESTED_ALIAS,
+  SAVE_ERROR,
+  bidderNumber,
+  canSave,
   checkAlias,
-  getAlias,
+  isMockSession,
+  loadAlias,
   saveAlias,
-} from "@/lib/mock/session";
+  suggestAliases,
+} from "@/lib/alias";
+import { isAuthenticated } from "@/lib/auth";
 import { loginPath, readNext } from "@/lib/next-path";
 
 /** Isla de /login/alias: el nombre público con el que se puja. */
 export default function AliasForm({ photo }: { photo: AccessPhoto }) {
   const [signedIn] = useState(isAuthenticated);
-  const [alias, setAlias] = useState(() => getAlias() ?? SUGGESTED_ALIAS);
-  const status = checkAlias(alias);
+  const [number] = useState(bidderNumber);
+  const [alias, setAlias] = useState("");
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  // Todo lo sugerido y lo rechazado, para seguir diciendo si está disponible.
+  const [free, setFree] = useState<string[]>([]);
+  const [taken, setTaken] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const status = checkAlias(alias, free, taken);
 
   useEffect(() => {
-    if (!signedIn) window.location.replace(loginPath(readNext()));
+    if (!signedIn) {
+      window.location.replace(loginPath(readNext()));
+      return;
+    }
+    let active = true;
+
+    async function start() {
+      // Si falla, se sigue: se puede escribir el alias o usar el número.
+      const saved = await loadAlias().catch((reason: unknown) => {
+        console.error("Could not load account", reason);
+        return "";
+      });
+      if (!active) return;
+      // En desarrollo se puede volver a esta pantalla a cambiarlo.
+      if (saved && !isMockSession()) {
+        window.location.replace(readNext().href);
+        return;
+      }
+      const ideas = await fetchIdeas();
+      if (!active) return;
+      // No pisa lo que la persona ya esté escribiendo.
+      setAlias((typed) => typed || saved || ideas[0] || "");
+    }
+
+    void start();
+    return () => {
+      active = false;
+    };
   }, [signedIn]);
 
-  function finish(chosen: string) {
-    saveAlias(chosen);
+  async function fetchIdeas(): Promise<string[]> {
+    setLoading(true);
+    try {
+      const ideas = await suggestAliases();
+      setSuggestions(ideas);
+      setFree((known) => [...known, ...ideas]);
+      return ideas;
+    } catch (reason) {
+      console.error("Could not suggest aliases", reason);
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function moreIdeas() {
+    const ideas = await fetchIdeas();
+    if (ideas[0]) change(ideas[0]);
+  }
+
+  function change(next: string) {
+    setAlias(next);
+    setError(null);
+  }
+
+  function leave() {
     window.location.replace(readNext().href);
   }
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    if (status === "free") finish(alias);
+    if (!canSave(status) || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      if (await saveAlias(alias)) return leave();
+      const lower = alias.toLowerCase();
+      setTaken((known) => [...known, lower]);
+    } catch (reason) {
+      console.error("Could not save alias", reason);
+      setError(SAVE_ERROR);
+    }
+    setSaving(false);
+  }
+
+  /** Sin alias puja con su número; una cuenta nueva no tiene nada que borrar. */
+  function skip() {
+    if (isMockSession()) void saveAlias("");
+    leave();
   }
 
   if (!signedIn) return null;
 
   return (
-    <AccessLayout aside={<Preview alias={alias} photo={photo} />}>
+    <AccessLayout aside={<Preview alias={alias} number={number} photo={photo} />}>
       <form
         noValidate
         onSubmit={submit}
@@ -57,7 +136,9 @@ export default function AliasForm({ photo }: { photo: AccessPhoto }) {
         <div className="flex flex-col gap-2">
           <AliasField
             value={alias}
-            onChange={setAlias}
+            status={status}
+            error={error}
+            onChange={change}
             describedBy="alias-regla"
           />
           <div
@@ -65,31 +146,42 @@ export default function AliasForm({ photo }: { photo: AccessPhoto }) {
             aria-label="Ideas de alias"
             className="flex flex-wrap gap-2 pt-1"
           >
-            {ALIAS_IDEAS.map((idea) => (
+            {/* La primera ya está en el campo al llegar. */}
+            {suggestions.slice(1).map((idea) => (
               <Button
                 key={idea}
                 type="button"
                 variant="outline"
-                onClick={() => setAlias(idea)}
+                onClick={() => change(idea)}
                 className="rounded-cybm px-3.5 text-[15px]"
               >
                 {idea}
               </Button>
             ))}
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={loading}
+              onClick={() => void moreIdeas()}
+              className="rounded-cybm px-3.5 text-[15px] font-semibold"
+            >
+              <RefreshCw aria-hidden="true" />
+              {loading ? "Buscando ideas…" : "Otras ideas"}
+            </Button>
           </div>
         </div>
 
         <div className="flex flex-col gap-2">
-          <Button type="submit" size="xl" disabled={status !== "free"}>
-            Guardar alias
+          <Button type="submit" size="xl" disabled={!canSave(status) || saving}>
+            {saving ? "Guardando…" : "Guardar alias"}
           </Button>
           <Button
             type="button"
             variant="ghost"
-            onClick={() => finish("")}
+            onClick={skip}
             className="text-[15px] font-semibold"
           >
-            Seguir como Postor {BIDDER_NUMBER}
+            Seguir como Postor {number}
           </Button>
         </div>
 
@@ -102,7 +194,15 @@ export default function AliasForm({ photo }: { photo: AccessPhoto }) {
 }
 
 /** Cómo se verá el alias en el historial de pujas. */
-function Preview({ alias, photo }: { alias: string; photo: AccessPhoto }) {
+function Preview({
+  alias,
+  number,
+  photo,
+}: {
+  alias: string;
+  number: number;
+  photo: AccessPhoto;
+}) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-8 px-5 py-10">
       <img
@@ -117,8 +217,8 @@ function Preview({ alias, photo }: { alias: string; photo: AccessPhoto }) {
         <ul className="flex flex-col gap-2">
           <BidRow
             mine
-            badge={alias ? alias.charAt(0).toUpperCase() : BIDDER_NUMBER}
-            name={alias || `Postor ${BIDDER_NUMBER}`}
+            badge={alias ? alias.charAt(0).toUpperCase() : number}
+            name={alias || `Postor ${number}`}
             time="Hace 1 min"
             amount={4300}
           />

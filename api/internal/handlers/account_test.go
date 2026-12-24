@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"testing"
 
@@ -90,6 +91,41 @@ func TestAliasRace(t *testing.T) {
 	wg.Wait()
 	if results != [2]codes.Code{codes.OK, codes.AlreadyExists} && results != [2]codes.Code{codes.AlreadyExists, codes.OK} {
 		t.Errorf("got %v, want one winner", results)
+	}
+}
+
+func TestSuggestAliases(t *testing.T) {
+	h, ana, other := setupAccount(t)
+	suggest := func() []string {
+		t.Helper()
+		res, err := h.SuggestAliases(ana, &pb.SuggestAliasesRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Aliases
+	}
+
+	first := suggest()
+	if len(first) != 4 {
+		t.Fatalf("got %v, want 4", first)
+	}
+	// Lo sugerido se puede guardar.
+	if got := setAlias(h, ana, first[0]); got != codes.OK {
+		t.Errorf("save %q: %v", first[0], got)
+	}
+
+	// Ocupado sin distinguir mayúsculas; sugerir no aparta los demás.
+	if got := setAlias(h, other, strings.ToUpper(first[1])); got != codes.OK {
+		t.Fatalf("save %q: %v", first[1], got)
+	}
+	free, err := h.freeAliases(context.Background(), []string{first[0], first[1], first[2]})
+	if err != nil || len(free) != 1 || free[0] != first[2] {
+		t.Errorf("got %v (%v), want only %q", free, err, first[2])
+	}
+
+	_, err = h.SuggestAliases(context.Background(), &pb.SuggestAliasesRequest{})
+	if got := status.Code(err); got != codes.Unauthenticated {
+		t.Errorf("no session: got %v", got)
 	}
 }
 
