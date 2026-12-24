@@ -149,16 +149,17 @@ make build
 
 ### AccountService ✓
 Requiere sesión. Salvo `SuggestAliases`, todos devuelven la cuenta completa.
-- `GetAccount(GetAccountRequest) -> Account` — número de postor, alias y direcciones
+- `GetAccount(GetAccountRequest) -> Account` — número de postor, alias, direcciones y si el perfil es privado
 - `SetAlias(SetAliasRequest) -> Account` — nombre público en las pujas; vacío vuelve al número
+- `SetProfileVisibility(SetProfileVisibilityRequest) -> Account` — perfil público o privado, en todos los países
 - `SuggestAliases(SuggestAliasesRequest) -> SuggestAliasesResponse` — 4 alias al azar que nadie usa
 - `SaveAddress(SaveAddressRequest) -> Account` — crea o reemplaza la dirección de un país (MX o BR)
 
 ### ProfileService ✓
 Perfil público de un postor (`/postor`). Cada petición es de un país (`MX` o `BR`) y solo usa subastas cerradas. Nunca devuelve nombre real, correo, ciudad ni total gastado.
-- `GetProfile(GetProfileRequest) -> Profile` — piezas ganadas, pujas perdidas y hábitos; no requiere sesión
-- `GetHeadToHead(GetHeadToHeadRequest) -> GetHeadToHeadResponse` — piezas por las que pujaron tú y esa persona; requiere sesión
-- `ListCollections(ListCollectionsRequest) -> ListCollectionsResponse` — quienes han ganado piezas; no requiere sesión
+- `GetProfile(GetProfileRequest) -> Profile` — piezas ganadas, pujas perdidas y hábitos; no requiere sesión. Si es privado, solo su dueño (por el JWT) lo recibe completo
+- `GetHeadToHead(GetHeadToHeadRequest) -> GetHeadToHeadResponse` — piezas por las que pujaron tú y esa persona; requiere sesión. Vacío si su perfil es privado
+- `ListCollections(ListCollectionsRequest) -> ListCollectionsResponse` — quienes han ganado piezas, sin los perfiles privados; no requiere sesión
 - Cuándo se muestra un hábito: `internal/profile/habits.go`
 
 ### Operación manual (HTTP)

@@ -17,12 +17,20 @@ interface LiveSlotProps {
   piece: PieceInfo;
   /** De quién es el perfil. */
   profileId: number;
+  /** No se ve su colección, así que tampoco se habla de su lugar en ella. */
+  shelfHidden: boolean;
 }
 
 const t = messages.MX;
 
 /** La subasta en vivo, como un lugar de la repisa que nadie ha ganado todavía. */
-export function LiveSlot({ auction, lot, piece, profileId }: LiveSlotProps) {
+export function LiveSlot({
+  auction,
+  lot,
+  piece,
+  profileId,
+  shelfHidden,
+}: LiveSlotProps) {
   const { bidder, amount, closesAt, secondsLeft } = auction;
   const leads = bidder !== null && bidder !== "me" && bidder.id === profileId;
   const closing = closingParts(closesAt, secondsLeft, t.status);
@@ -65,7 +73,7 @@ export function LiveSlot({ auction, lot, piece, profileId }: LiveSlotProps) {
       </div>
       <div className="flex flex-col gap-1">
         <h2 className="text-[22px] leading-[27px] font-[650] tracking-[-0.02em] text-balance">
-          {leads
+          {leads && !shelfHidden
             ? "Este lugar todavía no es suyo"
             : "Esta pieza todavía no tiene dueño"}
         </h2>

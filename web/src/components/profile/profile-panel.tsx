@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ErrorBoundary, reloadPage } from "@/components/errors/error-boundary";
@@ -8,16 +9,12 @@ import { HeadToHead } from "@/components/profile/head-to-head";
 import { LiveSlot } from "@/components/profile/live-slot";
 import { OtherCollections } from "@/components/profile/other-collections";
 import type { PieceMap } from "@/components/profile/piece-info";
-import { EmptyShelf, Shelf } from "@/components/profile/shelf";
+import { EmptyShelf, PrivateShelf, Shelf } from "@/components/profile/shelf";
 import { buttonVariants } from "@/components/ui/button";
 import { bidderBadge, bidderHref, bidderName } from "@/lib/bidder";
 import { useRetryOnReconnect } from "@/lib/connection";
 import { messages } from "@/lib/messages";
-import {
-  readSample,
-  sampleCollections,
-  useSampleAuction,
-} from "@/lib/mock/profiles";
+import { readSample, useSampleAuction } from "@/lib/mock/profiles";
 import { BIDDER_NUMBER } from "@/lib/mock/session";
 import {
   hasNoHistory,
@@ -47,7 +44,11 @@ interface ProfilePanelProps {
 const monthOf = (date: Date) =>
   `${date.toLocaleDateString("es-MX", { month: "long" })} de ${date.getFullYear()}`;
 
-function since({ joinedAt, firstBidAt, bidder }: Profile): string {
+function since({ joinedAt, firstBidAt, bidder, visibility }: Profile): string {
+  if (visibility === "hidden") {
+    const label = "Perfil privado";
+    return bidder.alias ? `Postor ${bidder.id}. ${label}` : label;
+  }
   if (!firstBidAt) return `Llegó en ${monthOf(joinedAt)}`;
   const active = `Puja desde ${monthOf(firstBidAt)}`;
   // Sin alias, su número ya es el título.
@@ -182,7 +183,7 @@ function SampleProfile(props: ProfilePanelProps) {
       {...props}
       profile={sample.profile}
       crossings={signedIn ? sample.crossings : []}
-      collections={hasNoHistory(sample.profile) ? sampleCollections : []}
+      collections={sample.collections}
       auction={auction}
       viewerId={signedIn ? BIDDER_NUMBER : null}
     />
@@ -209,6 +210,28 @@ function Notice({
   );
 }
 
+/** Para el dueño: lo que ve no es lo que ven los demás. */
+function PrivateNotice() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-cybm bg-cybm-mist px-4.5 py-2">
+      <p className="flex flex-[1_1_260px] items-center gap-2.5 py-[9px] leading-[22px] font-semibold">
+        <Lock
+          aria-hidden="true"
+          className="size-5 shrink-0"
+          strokeWidth={1.7}
+        />
+        Tu perfil es privado. Solo tú ves esta página completa.
+      </p>
+      <a
+        href="/account"
+        className="flex min-h-11 items-center font-semibold underline underline-offset-4 hover:text-cybm-muted"
+      >
+        Cambiar en Mi cuenta
+      </a>
+    </div>
+  );
+}
+
 interface ProfileViewProps extends ProfilePanelProps {
   profile: Profile;
   /** Contra quien mira. */
@@ -229,7 +252,8 @@ function ProfileView({
   auction,
   viewerId,
 }: ProfileViewProps) {
-  const { bidder, wins, lostBids, habits } = profile;
+  const { bidder, wins, lostBids, habits, visibility } = profile;
+  const hidden = visibility === "hidden";
   const name = bidderName(bidder, messages.MX);
   const wonAgainstYou = new Set(
     crossings
@@ -247,9 +271,10 @@ function ProfileView({
   return (
     <>
       <section
-        aria-label={`Colección de ${name}`}
+        aria-label={`${hidden ? "Perfil" : "Colección"} de ${name}`}
         className="flex flex-col gap-10"
       >
+        {visibility === "onlyYou" && <PrivateNotice />}
         <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-7">
           <div className="flex min-w-0 items-center gap-5">
             <span
@@ -281,7 +306,9 @@ function ProfileView({
 
         <div className="flex gap-6 max-[900px]:flex-col max-[900px]:gap-8">
           <div className="flex min-w-0 flex-[4] flex-col max-[900px]:flex-none">
-            {wins.length > 0 ? (
+            {hidden ? (
+              <PrivateShelf name={name} />
+            ) : wins.length > 0 ? (
               <Shelf
                 wins={wins}
                 pieces={pieces}
@@ -300,6 +327,7 @@ function ProfileView({
                   lot={currentId}
                   piece={currentPiece}
                   profileId={bidder.id}
+                  shelfHidden={hidden}
                 />
               )}
             </div>
@@ -320,14 +348,14 @@ function ProfileView({
         />
       )}
 
-      {viewerId !== null && bidder.id !== viewerId && (
+      {viewerId !== null && bidder.id !== viewerId && !hidden && (
         <p className="-mt-10 leading-[25px] text-cybm-muted">
-          Los demás también pueden ver tus piezas y cómo pujas.{" "}
+          Tú también tienes un perfil.{" "}
           <a
             href={bidderHref(viewerId)}
             className="inline-block py-2.5 font-semibold text-cybm-ink underline underline-offset-4 hover:text-cybm-muted"
           >
-            Ver mi perfil público
+            Ver mi perfil
           </a>
         </p>
       )}

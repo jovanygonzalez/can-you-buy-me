@@ -157,8 +157,8 @@ Implementado en: `internal/handlers/payment.go`
 
 #### Middleware de autenticación ✓
 `internal/middleware/auth.go` — `UnaryServerInterceptor` que valida el JWT
-en todos los RPC salvo los públicos (LoginWithProvider, GetAuction, ListAuctions, ListBids, Health Ping/Check) e
-inyecta `user_id`/`email` en el `context`.
+en todos los RPC salvo los públicos (LoginWithProvider, GetAuction, ListAuctions, ListBids, ListCollections, Health Ping/Check) e
+inyecta `user_id`/`email` en el `context`. En `GetProfile` la sesión es opcional: sin un token válido responde como a un visitante.
 
 #### AuctionService ✓ (implementado)
 ```protobuf
@@ -183,6 +183,7 @@ Implementado en: `internal/handlers/auction.go`
 service AccountService {
   rpc GetAccount(GetAccountRequest) returns (Account);
   rpc SetAlias(SetAliasRequest) returns (Account);
+  rpc SetProfileVisibility(SetProfileVisibilityRequest) returns (Account);
   rpc SuggestAliases(SuggestAliasesRequest) returns (SuggestAliasesResponse);
   rpc SaveAddress(SaveAddressRequest) returns (Account);
 }
@@ -193,6 +194,8 @@ Implementado en: `internal/handlers/account.go`; reglas en `internal/account/rul
 - **Alias**: único sin distinguir mayúsculas; lo decide un índice de Postgres. Vacío =
   puja con su número (`bidder_number`, el id del usuario). En uso o reservado:
   `ALREADY_EXISTS`.
+- **Perfil privado** (`users.is_profile_private`, público por defecto): `GetProfile` solo
+  entrega el perfil completo a su dueño. No oculta sus pujas ni lo que ganó en cada subasta.
 - **Sugerencias**: palabras en español combinadas al azar (`jade_verde`, `obsidiana_7`; listas
   en `internal/account/suggest.go`). Se devuelven 4 libres, sin apartarlas.
 - **Dirección**: una por país (MX y BR). Guardar reemplaza la de ese país. Un campo

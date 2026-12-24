@@ -85,12 +85,6 @@ export function AliasSection() {
             }
           >
             {alias ? `Eres el postor ${number}` : "Pujas con tu número"}
-            <a
-              href="/postor"
-              className="block w-fit py-2.5 font-semibold text-cybm-ink underline underline-offset-4 hover:text-cybm-muted"
-            >
-              Ver mi perfil público
-            </a>
           </SavedValue>
         )
       }

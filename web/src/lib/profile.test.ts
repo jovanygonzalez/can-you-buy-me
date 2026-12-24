@@ -122,3 +122,38 @@ it("sin la comparación, el perfil sigue", async () => {
   await waitFor(() => expect(console.warn).toHaveBeenCalled());
   expect(result.current).toEqual([]);
 });
+
+it("distingue un perfil privado ajeno del propio", () => {
+  const bidder = { id: 52, alias: "nopal_87" };
+  expect(toProfile(message({ bidder })).visibility).toBe("public");
+  expect(toProfile(message({ bidder, isPrivate: true }))).toMatchObject({
+    bidder,
+    visibility: "hidden",
+    wins: [],
+  });
+  expect(
+    toProfile(message({ bidder, isPrivate: true, joinedAtUnixMs: 5n }))
+      .visibility,
+  ).toBe("onlyYou");
+});
+
+it("no compara con un perfil privado", () => {
+  signIn(1);
+  const profile = toProfile(message({ bidder: { id: 52 }, isPrivate: true }));
+  renderHook(() => useCrossings(profile));
+  expect(getHeadToHead).not.toHaveBeenCalled();
+});
+
+it("al cerrar sesión quita tu perfil privado, aunque ya no se pueda leer", async () => {
+  signIn(52);
+  getProfile.mockResolvedValueOnce(
+    message({ bidder: { id: 52 }, isPrivate: true, joinedAtUnixMs: 5n }),
+  );
+  const { result } = renderHook(() => useProfile(52));
+  await waitFor(() => expect(result.current.state.status).toBe("ready"));
+
+  getProfile.mockRejectedValueOnce(new Error("sin red"));
+  act(() => clearSession());
+  expect(result.current.state.status).toBe("loading");
+  await waitFor(() => expect(result.current.state.status).toBe("failed"));
+});

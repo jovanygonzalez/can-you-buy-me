@@ -1,6 +1,11 @@
 import { BIDDER_NUMBER, getAlias } from "@/lib/mock/session";
 import type { Bidder } from "@/lib/bidder";
-import type { Collection, Crossing, Profile } from "@/lib/profile";
+import {
+  hasNoHistory,
+  type Collection,
+  type Crossing,
+  type Profile,
+} from "@/lib/profile";
 import {
   useCurrentAuction,
   type CurrentAuctionState,
@@ -19,6 +24,8 @@ const SAMPLE_NAMES = [
   "en-vivo",
   "sin-pagina",
   "propio",
+  "propio-privado",
+  "privado",
 ] as const;
 
 type SampleName = (typeof SAMPLE_NAMES)[number];
@@ -36,9 +43,21 @@ const CLOSED_AT: Record<number, Date> = {
 // El mismo número que en la subasta simulada (lib/mock/live.ts).
 const nopal: Bidder = { id: 52, alias: "nopal_87" };
 
+/** El tuyo. */
+const ownProfile = (): Profile => ({
+  bidder: { id: BIDDER_NUMBER, alias: getAlias() ?? "" },
+  visibility: "public",
+  joinedAt: new Date(2026, 9, 1),
+  firstBidAt: CLOSED_AT[1],
+  wins: [{ pieceId: 1, amount: 4100, closedAt: CLOSED_AT[1], margin: 200 }],
+  lostBids: [],
+  habits: {},
+});
+
 const PROFILES: Record<SampleName, () => Profile> = {
   "con-piezas": () => ({
     bidder: nopal,
+    visibility: "public",
     joinedAt: new Date(2026, 9, 1),
     firstBidAt: CLOSED_AT[1],
     wins: [
@@ -56,6 +75,7 @@ const PROFILES: Record<SampleName, () => Profile> = {
   }),
   "sin-ganar": () => ({
     bidder: { id: 21, alias: "marea_21" },
+    visibility: "public",
     joinedAt: new Date(2026, 10, 1),
     firstBidAt: CLOSED_AT[3],
     wins: [],
@@ -86,6 +106,7 @@ const PROFILES: Record<SampleName, () => Profile> = {
   }),
   "sin-pujas": () => ({
     bidder: { id: 214, alias: "" },
+    visibility: "public",
     joinedAt: new Date(2026, 11, 1),
     firstBidAt: null,
     wins: [],
@@ -94,6 +115,7 @@ const PROFILES: Record<SampleName, () => Profile> = {
   }),
   "una-pieza": () => ({
     bidder: { id: 31, alias: "" },
+    visibility: "public",
     joinedAt: new Date(2026, 10, 1),
     firstBidAt: CLOSED_AT[5],
     wins: [{ pieceId: 5, amount: 7800, closedAt: CLOSED_AT[5], margin: 100 }],
@@ -103,6 +125,7 @@ const PROFILES: Record<SampleName, () => Profile> = {
   "en-vivo": () => ({
     // Solo ha pujado en la subasta en vivo.
     bidder: { id: 64, alias: "" },
+    visibility: "public",
     joinedAt: new Date(2026, 11, 1),
     firstBidAt: new Date(2026, 11, 22),
     wins: [],
@@ -112,6 +135,7 @@ const PROFILES: Record<SampleName, () => Profile> = {
   "sin-pagina": () => ({
     // Ganó una pieza que no tiene página publicada.
     bidder: { id: 97, alias: "" },
+    visibility: "public",
     joinedAt: new Date(2026, 11, 1),
     firstBidAt: new Date(2026, 11, 20),
     wins: [
@@ -125,11 +149,15 @@ const PROFILES: Record<SampleName, () => Profile> = {
     lostBids: [],
     habits: {},
   }),
-  propio: () => ({
-    bidder: { id: BIDDER_NUMBER, alias: getAlias() ?? "" },
-    joinedAt: new Date(2026, 9, 1),
-    firstBidAt: CLOSED_AT[1],
-    wins: [{ pieceId: 1, amount: 4100, closedAt: CLOSED_AT[1], margin: 200 }],
+  propio: ownProfile,
+  "propio-privado": () => ({ ...ownProfile(), visibility: "onlyYou" }),
+  // Lo que manda el backend a quien no es su dueño.
+  privado: () => ({
+    bidder: nopal,
+    visibility: "hidden",
+    joinedAt: new Date(0),
+    firstBidAt: null,
+    wins: [],
     lostBids: [],
     habits: {},
   }),
@@ -141,31 +169,39 @@ const CROSSINGS: Crossing[] = [
   { pieceId: 1, closedAt: CLOSED_AT[1], yourBid: 4100, theirBid: 3900 },
 ];
 
+const SAMPLE_COLLECTIONS: Collection[] = [
+  { bidder: nopal, pieceIds: [6, 4, 3, 2], total: 4 },
+  { bidder: { id: 31, alias: "" }, pieceIds: [5], total: 1 },
+  { bidder: { id: BIDDER_NUMBER, alias: "" }, pieceIds: [1], total: 1 },
+];
+
 /** Los que van ganando la subasta simulada (`?subasta=en-vivo`). */
-const LEADERS: SampleName[] = ["con-piezas", "sin-ganar"];
+const LEADERS: SampleName[] = ["con-piezas", "sin-ganar", "privado"];
 
 export interface Sample {
   profile: Profile;
   /** Contra ti, si tienes sesión. */
   crossings: Crossing[];
+  /** De otras personas, si el perfil no tiene historial. */
+  collections: Collection[];
   leads: boolean;
 }
 
 /** El perfil de `?perfil=`; el primero si no es una opción. */
 export function readSample(): Sample {
   const name = readParam("perfil", SAMPLE_NAMES, SAMPLE_NAMES[0]);
+  const profile = PROFILES[name]();
   return {
-    profile: PROFILES[name](),
+    profile,
     crossings: name === "con-piezas" ? CROSSINGS : [],
+    collections: hasNoHistory(profile)
+      ? SAMPLE_COLLECTIONS.filter(
+          ({ bidder }) => bidder.id !== profile.bidder.id,
+        )
+      : [],
     leads: LEADERS.includes(name),
   };
 }
-
-export const sampleCollections: Collection[] = [
-  { bidder: nopal, pieceIds: [6, 4, 3, 2], total: 4 },
-  { bidder: { id: 31, alias: "" }, pieceIds: [5], total: 1 },
-  { bidder: { id: BIDDER_NUMBER, alias: "" }, pieceIds: [1], total: 1 },
-];
 
 /** La subasta actual, con la persona del perfil al frente si es su caso. */
 export function useSampleAuction({

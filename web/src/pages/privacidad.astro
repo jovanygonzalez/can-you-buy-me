@@ -13,8 +13,6 @@ const ADDRESS = "[Calle, número, colonia, código postal, ciudad y estado]";
 const UPDATED = "[Fecha de publicación]";
 const RETENTION = "[plazo definido con un abogado]";
 const CARRIER = "[Paquetería]";
-const PROFILE_OPT_OUT =
-  "[Definir con un abogado si puedes oponerte a tener perfil público y cómo]";
 const HOSTING = "[Proveedor de alojamiento, por ejemplo Amazon Web Services]";
 
 // Si cambia lo que guarda api/db/migrations, lo que muestra /postor o se agrega
@@ -122,7 +120,8 @@ const recipients = [
       </p>
       <p>
         Además, con tu actividad formamos tu perfil público, para que los demás
-        conozcan tu colección y contra quién pujan. {PROFILE_OPT_OUT}.
+        conozcan tu colección y contra quién pujan. Puedes hacerlo privado
+        cuando quieras en <a href="/account">Mi cuenta</a>.
       </p>
       <p>
         Como la tarjeta es un dato financiero, te pedimos tu consentimiento
@@ -150,6 +149,11 @@ const recipients = [
       <p>
         Si alguien con cuenta pujó por las mismas piezas que tú, también ve en
         tu perfil la comparación entre sus pujas y las tuyas.
+      </p>
+      <p>
+        Si haces privado tu perfil, los demás solo ven ahí tu alias, tu número
+        de postor y que es privado. En cada subasta siguen apareciendo tu
+        nombre, tus pujas y si ganaste.
       </p>
       <p>
         No mostramos tu correo, nombre ni dirección. Tu perfil muestra tu número

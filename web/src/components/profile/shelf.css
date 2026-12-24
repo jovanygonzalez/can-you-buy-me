@@ -17,6 +17,31 @@
   border-top-right-radius: var(--radius-cybm-media);
 }
 
+/* Cortina de una colección privada. */
+.shelf-curtain {
+  --fold: color-mix(
+    in srgb,
+    var(--color-cybm-border),
+    var(--color-cybm-idle) 20%
+  );
+  color: color-mix(
+    in srgb,
+    var(--color-cybm-border),
+    var(--color-cybm-idle) 10%
+  );
+}
+.shelf-curtain > div {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--fold) 0,
+    var(--color-cybm-border) 9px,
+    var(--color-cybm-mist) 25px,
+    color-mix(in srgb, var(--color-cybm-mist), var(--color-cybm-border) 60%)
+      40px,
+    var(--fold) 56px
+  );
+}
+
 @media (max-width: 900px) {
   .shelf {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -50,6 +50,7 @@ Any RPC can also return `DATABASE_UNAVAILABLE`, `INTERNAL`, `DEADLINE_EXCEEDED` 
 | `LoginWithProvider` | No | `INVALID_FIELDS`, `PROVIDER_DISABLED`, `PROVIDER_UNAVAILABLE`, `LOGIN_REJECTED`, `EMAIL_NOT_VERIFIED`, `ACCOUNT_DISABLED` |
 | `GetAccount` | Yes | `ACCOUNT_REMOVED` |
 | `SetAlias` | Yes | `ACCOUNT_REMOVED`, `INVALID_FIELDS`, `ALIAS_TAKEN` (also for reserved ones) |
+| `SetProfileVisibility` | Yes | `ACCOUNT_REMOVED` |
 | `SuggestAliases` | Yes | None |
 | `SaveAddress` | Yes | `ACCOUNT_REMOVED`, `INVALID_FIELDS` |
 | `GetAuction`, `ListBids` | No | `AUCTION_NOT_FOUND` |
@@ -57,7 +58,7 @@ Any RPC can also return `DATABASE_UNAVAILABLE`, `INTERNAL`, `DEADLINE_EXCEEDED` 
 | `PlaceBid` | Yes | `ACCOUNT_REMOVED`, `INVALID_FIELDS` (`bid_amount`), `AUCTION_NOT_FOUND`. Otherwise `BidRejection` |
 | `ListMyPurchases` | Yes | `ACCOUNT_REMOVED` |
 | `SetPurchaseAddress` | Yes | `ACCOUNT_REMOVED`, `INVALID_FIELDS`, `PURCHASE_NOT_FOUND`, `PURCHASE_SHIPPED` |
-| `GetProfile` | No | `INVALID_FIELDS` (`country_code`), `BIDDER_NOT_FOUND` |
+| `GetProfile` | Optional: an expired one counts as none | `INVALID_FIELDS` (`country_code`), `BIDDER_NOT_FOUND` |
 | `GetHeadToHead` | Yes | `ACCOUNT_REMOVED`, `INVALID_FIELDS` (`country_code`), `BIDDER_NOT_FOUND` |
 | `ListCollections` | No | `INVALID_FIELDS` (`country_code`) |
 | `InitializeStripePayment` | Yes | `ACCOUNT_REMOVED`, `PAYMENTS_UNAVAILABLE` |

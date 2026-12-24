@@ -9,6 +9,7 @@ import { AddressSection } from "@/components/account/address-section";
 import { AliasSection } from "@/components/account/alias-section";
 import { CardSection } from "@/components/account/card-section";
 import { CurrentPurchase } from "@/components/account/current-purchase";
+import { VisibilitySection } from "@/components/account/visibility-section";
 import { ErrorBoundary } from "@/components/errors/error-boundary";
 import { SessionEnded } from "@/components/errors/session-ended";
 import { Button } from "@/components/ui/button";
@@ -126,6 +127,7 @@ function AccountSections({
         <CardSection card={card} onChange={setCard} />
         <AddressSection {...address} />
         <AliasSection />
+        <VisibilitySection />
         <AccountSection
           title="Correo y acceso"
           description="Aquí te avisamos si ganas, del cobro y del envío."

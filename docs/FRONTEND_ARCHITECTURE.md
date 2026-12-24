@@ -185,7 +185,7 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 
 `/account/compras` shows what the signed-in user won (`lib/purchases.ts`, `PurchaseService` in `proto/v1/purchase.proto`). The backend creates the purchase when the auction closes and works out its stage. It is private data, so it is mounted with `client:only="react"` and never reaches the static HTML; only the title and photo of every piece do (`lib/purchase-pieces.ts`), and they are joined by auction id. A piece without a published page shows as "Lote 09". Saving an address changes that purchase only; if the account had none in that country, it is saved there too. What the backend does not know yet (card, tracking link, payment link, certificate) is left out, never made up. Changing an address is possible until the piece ships.
 
-`/account` shows the current purchase, the address in Mexico (`lib/address.ts`) and the alias, all real. **The card is still a sample**: the Stripe Payment Element goes there, and card numbers must never be typed into our own inputs.
+`/account` shows the current purchase, the address in Mexico (`lib/address.ts`), the alias and who can see the profile (`lib/profile-visibility.ts`), all real. **The card is still a sample**: the Stripe Payment Element goes there, and card numbers must never be typed into our own inputs.
 
 In development, these parameters replace the real data with samples (`lib/mock/`); production ignores them:
 
@@ -202,6 +202,7 @@ To go through a real win with your own account, use `make rehearse` (see `api/do
 - `first_bid_at_unix_ms` decides between "Llegó en" and "Puja desde". Someone whose only bids are in the live auction has a value there and empty lists.
 - Habits come as numbers, and only the ones that hold. The reply time is a median, so the text must not say "en promedio".
 - `GetHeadToHead` needs a session and is a separate call: if it fails, the rest of the profile still shows.
+- A private profile sends everyone else only the bidder and `is_private`: `visibility` is `hidden`. Its owner gets everything (`onlyYou`), so the page is read again when the session changes. Bids and winners stay visible on each auction.
 - When the live auction closes, the profile is read again so the piece moves to the winner's shelf.
 - Every piece should have a page, but a page built or opened before the last deploy does not know the newest one. Without it, the profile shows an icon and "Lote 09", with no link.
 
@@ -215,12 +216,14 @@ In development, `?perfil=` shows sample profiles (`lib/mock/profiles.ts`). Links
 | `una-pieza` | One won piece |
 | `en-vivo` | Has only bid in the live auction |
 | `sin-pagina` | Won a piece with no published page |
-| `propio` | Your own, as others see it |
+| `propio` | Your own, public |
+| `propio-privado` | Your own, private |
+| `privado` | Someone else's, private |
 
-- With `subasta=en-vivo`, `con-piezas` and `sin-ganar` lead the simulated auction. Without a live auction, the shelf takes the full width.
+- With `subasta=en-vivo`, `con-piezas`, `sin-ganar` and `privado` lead the simulated auction. Without a live auction, the shelf takes the full width.
 - Anything that compares with the visitor ("Tú contra…", "Te ganó por…") needs a session.
 - The copy describes what people do, never what they have not achieved. Do not show a win rate or how much someone else fell short.
-- It leaves out the real name, city and total spent: together they would point to who keeps valuable items at home. Pending: letting people hide their profile.
+- It leaves out the real name, city and total spent: together they would point to who keeps valuable items at home. People can also make their profile private in `/account`.
 
 **Winning is a commitment: there is no confirmation step.** Saving the card is the permission to charge the bid plus shipping.
 

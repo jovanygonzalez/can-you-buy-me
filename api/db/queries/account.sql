@@ -7,6 +7,11 @@ UPDATE users
 SET alias = $1, updated_at = CURRENT_TIMESTAMP
 WHERE id = $2 AND is_active IS NOT FALSE;
 
+-- name: SetProfileVisibility :execrows
+UPDATE users
+SET is_profile_private = @is_private, updated_at = CURRENT_TIMESTAMP
+WHERE id = @id AND is_active IS NOT FALSE;
+
 -- name: TakenAliases :many
 -- De los candidatos (en minúsculas), los que ya usa alguien.
 SELECT LOWER(alias)::text FROM users

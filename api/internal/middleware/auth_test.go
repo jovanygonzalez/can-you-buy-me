@@ -39,6 +39,17 @@ func TestProfileAccess(t *testing.T) {
 			t.Errorf("%s should be public: %v", method, code)
 		}
 	}
+	// Con sesión, GetProfile sabe si quien pregunta es el dueño.
+	if id, _ := call("GetProfile", token); id != 7 {
+		t.Errorf("GetProfile with a session: user %d; want 7", id)
+	}
+	if id, _ := call("GetProfile", "expired"); id != 0 {
+		t.Errorf("GetProfile with an expired session: user %d", id)
+	}
+	if _, err := intercept(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: "/profile.v1.ProfileService/GetProfile"},
+		func(context.Context, any) (any, error) { return nil, nil }); err != nil {
+		t.Errorf("GetProfile without a token: %v", err)
+	}
 	if _, code := call("GetHeadToHead", "expired"); code != codes.Unauthenticated {
 		t.Errorf("GetHeadToHead without a valid session: %v", code)
 	}

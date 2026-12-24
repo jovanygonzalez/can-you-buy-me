@@ -55,8 +55,15 @@ export interface Habits {
   quickReplySeconds?: number;
 }
 
+/**
+ * "onlyYou": es privado y es tuyo. "hidden": es privado y no es tuyo; de lo demás
+ * solo vale `bidder`, porque el backend no manda el resto.
+ */
+export type ProfileVisibility = "public" | "onlyYou" | "hidden";
+
 export interface Profile {
   bidder: Bidder;
+  visibility: ProfileVisibility;
   joinedAt: Date;
   /**
    * null si nunca ha pujado. Con valor y las listas vacías, solo ha pujado en la
@@ -96,10 +103,17 @@ const toBidder = (message?: BidderMessage): Bidder => ({
   alias: message?.alias ?? "",
 });
 
+function toVisibility(message: ProfileMessage): ProfileVisibility {
+  if (!message.isPrivate) return "public";
+  // Decide el backend y no el id de la sesión: pudo no aceptar el token.
+  return message.joinedAtUnixMs ? "onlyYou" : "hidden";
+}
+
 export function toProfile(message: ProfileMessage): Profile {
   const { habits, firstBidAtUnixMs } = message;
   return {
     bidder: toBidder(message.bidder),
+    visibility: toVisibility(message),
     joinedAt: toDate(message.joinedAtUnixMs),
     firstBidAt: firstBidAtUnixMs ? toDate(firstBidAtUnixMs) : null,
     wins: message.wins.map(({ auctionId, amount, closedAtUnixMs, margin }) => ({
@@ -136,6 +150,11 @@ export function useProfile(id: number | null): {
 } {
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const userId = useUserId();
+  const isYours = id !== null && id === userId;
+
+  // Al cerrar sesión, tu perfil privado no debe quedarse en pantalla.
+  useEffect(() => setState({ status: "loading" }), [id, isYours]);
 
   useEffect(() => {
     if (id === null) {
@@ -163,7 +182,7 @@ export function useProfile(id: number | null): {
     return () => {
       current = false;
     };
-  }, [id, attempt]);
+  }, [id, isYours, attempt]);
 
   const reload = useCallback(() => {
     setState((before) =>
@@ -177,7 +196,7 @@ export function useProfile(id: number | null): {
 
 /**
  * Las piezas por las que pujaron tú y ese postor. Vacío sin sesión, en tu propio
- * perfil o si no se pudo leer: el resto del perfil no depende de esto.
+ * perfil, si es privado o si no se pudo leer: el resto no depende de esto.
  */
 export function useCrossings(profile: Profile | null): Crossing[] {
   const userId = useUserId();
@@ -185,7 +204,12 @@ export function useCrossings(profile: Profile | null): Crossing[] {
 
   // Depende del perfil y no solo de su id: al releerlo pudo cerrar una subasta.
   useEffect(() => {
-    if (userId === null || !profile || profile.bidder.id === userId) {
+    if (
+      userId === null ||
+      !profile ||
+      profile.visibility !== "public" ||
+      profile.bidder.id === userId
+    ) {
       setCrossings([]);
       return;
     }

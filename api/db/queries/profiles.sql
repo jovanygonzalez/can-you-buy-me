@@ -7,6 +7,7 @@
 SELECT
   u.id,
   COALESCE(u.alias, '')::text AS alias,
+  u.is_profile_private,
   u.created_at::timestamptz AS joined_at,
   (
     SELECT MIN(b.created_at)
@@ -131,7 +132,7 @@ SELECT
   ARRAY_AGG(won.id ORDER BY won.closed_at DESC, won.id DESC)::int[] AS auction_ids
 FROM won
 JOIN users u ON u.id = won.winner_id
-WHERE u.is_active IS NOT FALSE
+WHERE u.is_active IS NOT FALSE AND NOT u.is_profile_private
 GROUP BY u.id
 ORDER BY MAX(won.closed_at) DESC, u.id
 LIMIT @max_rows::int;

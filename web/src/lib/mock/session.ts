@@ -12,6 +12,7 @@ import {
  */
 
 const ALIAS_KEY = "cybm_mock_alias";
+const PRIVATE_KEY = "cybm_mock_private_profile";
 
 /** Número que recibe quien no elige alias. */
 export const BIDDER_NUMBER = 482;
@@ -33,10 +34,11 @@ export function signIn(provider: Provider): void {
   setSession(MOCK_TOKEN, provider);
 }
 
-/** Borra también el alias, para repetir la primera entrada. */
+/** Borra también el alias y la privacidad, para repetir la primera entrada. */
 export function resetSession(): void {
   clearSession();
   window.localStorage.removeItem(ALIAS_KEY);
+  window.localStorage.removeItem(PRIVATE_KEY);
 }
 
 /** Alias guardado; "" si prefirió su número, null si todavía no elige. */
@@ -46,6 +48,13 @@ export function getAlias(): string | null {
 
 export function saveAlias(alias: string): void {
   window.localStorage.setItem(ALIAS_KEY, alias);
+}
+
+export const isProfilePrivate = (): boolean =>
+  window.localStorage.getItem(PRIVATE_KEY) === "1";
+
+export function saveProfilePrivate(isPrivate: boolean): void {
+  window.localStorage.setItem(PRIVATE_KEY, isPrivate ? "1" : "0");
 }
 
 export type AliasStatus = "empty" | "invalid" | "taken" | "free";

@@ -9,8 +9,10 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/can-you-buy-me/internal/middleware"
+	accountpb "github.com/can-you-buy-me/pkg/gen/account/v1"
 	pb "github.com/can-you-buy-me/pkg/gen/profile/v1"
 )
 
@@ -279,5 +281,76 @@ func TestProfileHabits(t *testing.T) {
 	}
 	if h := f.profile(beto, "MX").Habits; h.LateWins != nil || h.QuickReplies != nil {
 		t.Errorf("Beto won once and answers slowly: %v", h)
+	}
+}
+
+func TestPrivateProfile(t *testing.T) {
+	f := setupProfiles(t)
+	f.auction(1, "MX", "closed", bid{beto, 1000, 900}, bid{ana, 1100, 800})
+	f.auction(2, "MX", "closed", bid{ana, 1000, 900}, bid{beto, 1100, 800})
+	accounts := NewAccountHandler(f.h.queries)
+	as := func(user int32) context.Context {
+		return context.WithValue(context.Background(), middleware.ContextUserID, user)
+	}
+	setPrivate := func(private bool) {
+		t.Helper()
+		got, err := accounts.SetProfileVisibility(as(ana), &accountpb.SetProfileVisibilityRequest{IsPrivate: private})
+		if err != nil || got.IsProfilePrivate != private {
+			t.Fatalf("set private %v: %v, %v", private, got, err)
+		}
+	}
+	view := func(ctx context.Context) *pb.Profile {
+		t.Helper()
+		p, err := f.h.GetProfile(ctx, &pb.GetProfileRequest{BidderId: ana, CountryCode: "MX"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	collections := func() int {
+		t.Helper()
+		res, err := f.h.ListCollections(context.Background(), &pb.ListCollectionsRequest{CountryCode: "MX"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(res.Collections)
+	}
+
+	if view(context.Background()).IsPrivate || collections() != 2 {
+		t.Error("profiles should start public")
+	}
+
+	setPrivate(true)
+	// El mensaje completo: un campo nuevo que se filtre rompe esta prueba.
+	want := &pb.Profile{Bidder: &pb.Bidder{Id: ana, Alias: "ana_mx"}, Currency: "MXN", Habits: &pb.Habits{}, IsPrivate: true}
+	for name, ctx := range map[string]context.Context{"visitor": context.Background(), "someone else": as(beto)} {
+		if got := view(ctx); !proto.Equal(got, want) {
+			t.Errorf("%s sees %v", name, got)
+		}
+	}
+	if p := view(as(ana)); !p.IsPrivate || len(p.Wins) != 1 || len(p.LostBids) != 1 || p.FirstBidAtUnixMs == 0 {
+		t.Errorf("the owner should see everything: %v", p)
+	}
+	if got := f.crossings(beto, ana); len(got) != 0 {
+		t.Errorf("head to head with a private profile: %v", got)
+	}
+	if got := f.crossings(ana, beto); len(got) != 2 {
+		t.Errorf("a private bidder can still compare: %v", got)
+	}
+	if collections() != 1 {
+		t.Error("private profiles should not be listed")
+	}
+
+	setPrivate(false)
+	if p := view(context.Background()); p.IsPrivate || len(p.Wins) != 1 || collections() != 2 {
+		t.Errorf("public again: %v", p)
+	}
+
+	f.exec(`UPDATE users SET is_active = false WHERE id = $1`, ana)
+	for name, ctx := range map[string]context.Context{"removed account": as(ana), "no session": context.Background()} {
+		_, err := accounts.SetProfileVisibility(ctx, &accountpb.SetProfileVisibilityRequest{IsPrivate: true})
+		if status.Code(err) != codes.Unauthenticated {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }

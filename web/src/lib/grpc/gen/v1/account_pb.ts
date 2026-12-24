@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file v1/account.proto.
  */
 export const file_v1_account: GenFile = /*@__PURE__*/
-  fileDesc("ChB2MS9hY2NvdW50LnByb3RvEgphY2NvdW50LnYxIhMKEUdldEFjY291bnRSZXF1ZXN0IlcKB0FjY291bnQSFQoNYmlkZGVyX251bWJlchgBIAEoBRINCgVhbGlhcxgCIAEoCRImCglhZGRyZXNzZXMYAyADKAsyEy5hY2NvdW50LnYxLkFkZHJlc3MiIAoPU2V0QWxpYXNSZXF1ZXN0Eg0KBWFsaWFzGAEgASgJIhcKFVN1Z2dlc3RBbGlhc2VzUmVxdWVzdCIpChZTdWdnZXN0QWxpYXNlc1Jlc3BvbnNlEg8KB2FsaWFzZXMYASADKAkiOgoSU2F2ZUFkZHJlc3NSZXF1ZXN0EiQKB2FkZHJlc3MYASABKAsyEy5hY2NvdW50LnYxLkFkZHJlc3MirQEKB0FkZHJlc3MSFAoMY291bnRyeV9jb2RlGAEgASgJEhEKCXJlY2lwaWVudBgCIAEoCRINCgVwaG9uZRgDIAEoCRIOCgZzdHJlZXQYBCABKAkSFAoMbmVpZ2hib3Job29kGAUgASgJEhMKC3Bvc3RhbF9jb2RlGAYgASgJEgwKBGNpdHkYByABKAkSDQoFc3RhdGUYCCABKAkSEgoKcmVmZXJlbmNlcxgJIAEoCTKtAgoOQWNjb3VudFNlcnZpY2USQAoKR2V0QWNjb3VudBIdLmFjY291bnQudjEuR2V0QWNjb3VudFJlcXVlc3QaEy5hY2NvdW50LnYxLkFjY291bnQSPAoIU2V0QWxpYXMSGy5hY2NvdW50LnYxLlNldEFsaWFzUmVxdWVzdBoTLmFjY291bnQudjEuQWNjb3VudBJXCg5TdWdnZXN0QWxpYXNlcxIhLmFjY291bnQudjEuU3VnZ2VzdEFsaWFzZXNSZXF1ZXN0GiIuYWNjb3VudC52MS5TdWdnZXN0QWxpYXNlc1Jlc3BvbnNlEkIKC1NhdmVBZGRyZXNzEh4uYWNjb3VudC52MS5TYXZlQWRkcmVzc1JlcXVlc3QaEy5hY2NvdW50LnYxLkFjY291bnRCLlosZ2l0aHViLmNvbS9jYW4teW91LWJ1eS1tZS9wa2cvZ2VuL2FjY291bnQvdjFiBnByb3RvMw");
+  fileDesc("ChB2MS9hY2NvdW50LnByb3RvEgphY2NvdW50LnYxIhMKEUdldEFjY291bnRSZXF1ZXN0InMKB0FjY291bnQSFQoNYmlkZGVyX251bWJlchgBIAEoBRINCgVhbGlhcxgCIAEoCRImCglhZGRyZXNzZXMYAyADKAsyEy5hY2NvdW50LnYxLkFkZHJlc3MSGgoSaXNfcHJvZmlsZV9wcml2YXRlGAQgASgIIiAKD1NldEFsaWFzUmVxdWVzdBINCgVhbGlhcxgBIAEoCSIxChtTZXRQcm9maWxlVmlzaWJpbGl0eVJlcXVlc3QSEgoKaXNfcHJpdmF0ZRgBIAEoCCIXChVTdWdnZXN0QWxpYXNlc1JlcXVlc3QiKQoWU3VnZ2VzdEFsaWFzZXNSZXNwb25zZRIPCgdhbGlhc2VzGAEgAygJIjoKElNhdmVBZGRyZXNzUmVxdWVzdBIkCgdhZGRyZXNzGAEgASgLMhMuYWNjb3VudC52MS5BZGRyZXNzIq0BCgdBZGRyZXNzEhQKDGNvdW50cnlfY29kZRgBIAEoCRIRCglyZWNpcGllbnQYAiABKAkSDQoFcGhvbmUYAyABKAkSDgoGc3RyZWV0GAQgASgJEhQKDG5laWdoYm9yaG9vZBgFIAEoCRITCgtwb3N0YWxfY29kZRgGIAEoCRIMCgRjaXR5GAcgASgJEg0KBXN0YXRlGAggASgJEhIKCnJlZmVyZW5jZXMYCSABKAkygwMKDkFjY291bnRTZXJ2aWNlEkAKCkdldEFjY291bnQSHS5hY2NvdW50LnYxLkdldEFjY291bnRSZXF1ZXN0GhMuYWNjb3VudC52MS5BY2NvdW50EjwKCFNldEFsaWFzEhsuYWNjb3VudC52MS5TZXRBbGlhc1JlcXVlc3QaEy5hY2NvdW50LnYxLkFjY291bnQSVAoUU2V0UHJvZmlsZVZpc2liaWxpdHkSJy5hY2NvdW50LnYxLlNldFByb2ZpbGVWaXNpYmlsaXR5UmVxdWVzdBoTLmFjY291bnQudjEuQWNjb3VudBJXCg5TdWdnZXN0QWxpYXNlcxIhLmFjY291bnQudjEuU3VnZ2VzdEFsaWFzZXNSZXF1ZXN0GiIuYWNjb3VudC52MS5TdWdnZXN0QWxpYXNlc1Jlc3BvbnNlEkIKC1NhdmVBZGRyZXNzEh4uYWNjb3VudC52MS5TYXZlQWRkcmVzc1JlcXVlc3QaEy5hY2NvdW50LnYxLkFjY291bnRCLlosZ2l0aHViLmNvbS9jYW4teW91LWJ1eS1tZS9wa2cvZ2VuL2FjY291bnQvdjFiBnByb3RvMw");
 
 /**
  * @generated from message account.v1.GetAccountRequest
@@ -49,6 +49,13 @@ export type Account = Message<"account.v1.Account"> & {
    * @generated from field: repeated account.v1.Address addresses = 3;
    */
   addresses: Address[];
+
+  /**
+   * solo su dueño ve el perfil completo
+   *
+   * @generated from field: bool is_profile_private = 4;
+   */
+  isProfilePrivate: boolean;
 };
 
 /**
@@ -78,6 +85,23 @@ export const SetAliasRequestSchema: GenMessage<SetAliasRequest> = /*@__PURE__*/
   messageDesc(file_v1_account, 2);
 
 /**
+ * @generated from message account.v1.SetProfileVisibilityRequest
+ */
+export type SetProfileVisibilityRequest = Message<"account.v1.SetProfileVisibilityRequest"> & {
+  /**
+   * @generated from field: bool is_private = 1;
+   */
+  isPrivate: boolean;
+};
+
+/**
+ * Describes the message account.v1.SetProfileVisibilityRequest.
+ * Use `create(SetProfileVisibilityRequestSchema)` to create a new message.
+ */
+export const SetProfileVisibilityRequestSchema: GenMessage<SetProfileVisibilityRequest> = /*@__PURE__*/
+  messageDesc(file_v1_account, 3);
+
+/**
  * @generated from message account.v1.SuggestAliasesRequest
  */
 export type SuggestAliasesRequest = Message<"account.v1.SuggestAliasesRequest"> & {
@@ -88,7 +112,7 @@ export type SuggestAliasesRequest = Message<"account.v1.SuggestAliasesRequest"> 
  * Use `create(SuggestAliasesRequestSchema)` to create a new message.
  */
 export const SuggestAliasesRequestSchema: GenMessage<SuggestAliasesRequest> = /*@__PURE__*/
-  messageDesc(file_v1_account, 3);
+  messageDesc(file_v1_account, 4);
 
 /**
  * @generated from message account.v1.SuggestAliasesResponse
@@ -105,7 +129,7 @@ export type SuggestAliasesResponse = Message<"account.v1.SuggestAliasesResponse"
  * Use `create(SuggestAliasesResponseSchema)` to create a new message.
  */
 export const SuggestAliasesResponseSchema: GenMessage<SuggestAliasesResponse> = /*@__PURE__*/
-  messageDesc(file_v1_account, 4);
+  messageDesc(file_v1_account, 5);
 
 /**
  * @generated from message account.v1.SaveAddressRequest
@@ -122,7 +146,7 @@ export type SaveAddressRequest = Message<"account.v1.SaveAddressRequest"> & {
  * Use `create(SaveAddressRequestSchema)` to create a new message.
  */
 export const SaveAddressRequestSchema: GenMessage<SaveAddressRequest> = /*@__PURE__*/
-  messageDesc(file_v1_account, 5);
+  messageDesc(file_v1_account, 6);
 
 /**
  * @generated from message account.v1.Address
@@ -191,7 +215,7 @@ export type Address = Message<"account.v1.Address"> & {
  * Use `create(AddressSchema)` to create a new message.
  */
 export const AddressSchema: GenMessage<Address> = /*@__PURE__*/
-  messageDesc(file_v1_account, 6);
+  messageDesc(file_v1_account, 7);
 
 /**
  * AccountService: datos que el usuario edita en /account. El usuario siempre
@@ -216,6 +240,16 @@ export const AccountService: GenService<{
   setAlias: {
     methodKind: "unary";
     input: typeof SetAliasRequestSchema;
+    output: typeof AccountSchema;
+  },
+  /**
+   * Quién ve el perfil público (ProfileService), en todos los países.
+   *
+   * @generated from rpc account.v1.AccountService.SetProfileVisibility
+   */
+  setProfileVisibility: {
+    methodKind: "unary";
+    input: typeof SetProfileVisibilityRequestSchema;
     output: typeof AccountSchema;
   },
   /**

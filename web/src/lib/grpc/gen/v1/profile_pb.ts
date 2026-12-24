@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file v1/profile.proto.
  */
 export const file_v1_profile: GenFile = /*@__PURE__*/
-  fileDesc("ChB2MS9wcm9maWxlLnByb3RvEgpwcm9maWxlLnYxIiMKBkJpZGRlchIKCgJpZBgBIAEoBRINCgVhbGlhcxgCIAEoCSI8ChFHZXRQcm9maWxlUmVxdWVzdBIRCgliaWRkZXJfaWQYASABKAUSFAoMY291bnRyeV9jb2RlGAIgASgJIuMBCgdQcm9maWxlEiIKBmJpZGRlchgBIAEoCzISLnByb2ZpbGUudjEuQmlkZGVyEhAKCGN1cnJlbmN5GAIgASgJEhkKEWpvaW5lZF9hdF91bml4X21zGAMgASgDEhwKFGZpcnN0X2JpZF9hdF91bml4X21zGAQgASgDEh0KBHdpbnMYBSADKAsyDy5wcm9maWxlLnYxLldpbhImCglsb3N0X2JpZHMYBiADKAsyEy5wcm9maWxlLnYxLkxvc3RCaWQSIgoGaGFiaXRzGAcgASgLMhIucHJvZmlsZS52MS5IYWJpdHMiZAoDV2luEhIKCmF1Y3Rpb25faWQYASABKAUSGQoRY2xvc2VkX2F0X3VuaXhfbXMYAiABKAMSDgoGYW1vdW50GAMgASgBEhMKBm1hcmdpbhgEIAEoAUgAiAEBQgkKB19tYXJnaW4igwEKB0xvc3RCaWQSEgoKYXVjdGlvbl9pZBgBIAEoBRIZChFjbG9zZWRfYXRfdW5peF9tcxgCIAEoAxIQCghsYXN0X2JpZBgDIAEoARITCgtmaW5hbF9wcmljZRgEIAEoARIiCgZ3aW5uZXIYBSABKAsyEi5wcm9maWxlLnYxLkJpZGRlciKKAQoGSGFiaXRzEiQKCWxhdGVfd2lucxgBIAEoCzIRLnByb2ZpbGUudjEuUmF0aW8SKQoObWluaW11bV9yYWlzZXMYAiABKAsyES5wcm9maWxlLnYxLlJhdGlvEi8KDXF1aWNrX3JlcGxpZXMYAyABKAsyGC5wcm9maWxlLnYxLlF1aWNrUmVwbGllcyIlCgVSYXRpbxINCgVjb3VudBgBIAEoBRINCgV0b3RhbBgCIAEoBSImCgxRdWlja1JlcGxpZXMSFgoObWVkaWFuX3NlY29uZHMYASABKAUiPwoUR2V0SGVhZFRvSGVhZFJlcXVlc3QSEQoJYmlkZGVyX2lkGAEgASgFEhQKDGNvdW50cnlfY29kZRgCIAEoCSJAChVHZXRIZWFkVG9IZWFkUmVzcG9uc2USJwoJY3Jvc3NpbmdzGAEgAygLMhQucHJvZmlsZS52MS5Dcm9zc2luZyJeCghDcm9zc2luZxISCgphdWN0aW9uX2lkGAEgASgFEhkKEWNsb3NlZF9hdF91bml4X21zGAIgASgDEhAKCHlvdXJfYmlkGAMgASgBEhEKCXRoZWlyX2JpZBgEIAEoASI9ChZMaXN0Q29sbGVjdGlvbnNSZXF1ZXN0EhQKDGNvdW50cnlfY29kZRgBIAEoCRINCgVsaW1pdBgCIAEoBSJGChdMaXN0Q29sbGVjdGlvbnNSZXNwb25zZRIrCgtjb2xsZWN0aW9ucxgBIAMoCzIWLnByb2ZpbGUudjEuQ29sbGVjdGlvbiJUCgpDb2xsZWN0aW9uEiIKBmJpZGRlchgBIAEoCzISLnByb2ZpbGUudjEuQmlkZGVyEhMKC2F1Y3Rpb25faWRzGAIgAygFEg0KBXRvdGFsGAMgASgFMoQCCg5Qcm9maWxlU2VydmljZRJACgpHZXRQcm9maWxlEh0ucHJvZmlsZS52MS5HZXRQcm9maWxlUmVxdWVzdBoTLnByb2ZpbGUudjEuUHJvZmlsZRJUCg1HZXRIZWFkVG9IZWFkEiAucHJvZmlsZS52MS5HZXRIZWFkVG9IZWFkUmVxdWVzdBohLnByb2ZpbGUudjEuR2V0SGVhZFRvSGVhZFJlc3BvbnNlEloKD0xpc3RDb2xsZWN0aW9ucxIiLnByb2ZpbGUudjEuTGlzdENvbGxlY3Rpb25zUmVxdWVzdBojLnByb2ZpbGUudjEuTGlzdENvbGxlY3Rpb25zUmVzcG9uc2VCLlosZ2l0aHViLmNvbS9jYW4teW91LWJ1eS1tZS9wa2cvZ2VuL3Byb2ZpbGUvdjFiBnByb3RvMw");
+  fileDesc("ChB2MS9wcm9maWxlLnByb3RvEgpwcm9maWxlLnYxIiMKBkJpZGRlchIKCgJpZBgBIAEoBRINCgVhbGlhcxgCIAEoCSI8ChFHZXRQcm9maWxlUmVxdWVzdBIRCgliaWRkZXJfaWQYASABKAUSFAoMY291bnRyeV9jb2RlGAIgASgJIvcBCgdQcm9maWxlEiIKBmJpZGRlchgBIAEoCzISLnByb2ZpbGUudjEuQmlkZGVyEhAKCGN1cnJlbmN5GAIgASgJEhkKEWpvaW5lZF9hdF91bml4X21zGAMgASgDEhwKFGZpcnN0X2JpZF9hdF91bml4X21zGAQgASgDEh0KBHdpbnMYBSADKAsyDy5wcm9maWxlLnYxLldpbhImCglsb3N0X2JpZHMYBiADKAsyEy5wcm9maWxlLnYxLkxvc3RCaWQSIgoGaGFiaXRzGAcgASgLMhIucHJvZmlsZS52MS5IYWJpdHMSEgoKaXNfcHJpdmF0ZRgIIAEoCCJkCgNXaW4SEgoKYXVjdGlvbl9pZBgBIAEoBRIZChFjbG9zZWRfYXRfdW5peF9tcxgCIAEoAxIOCgZhbW91bnQYAyABKAESEwoGbWFyZ2luGAQgASgBSACIAQFCCQoHX21hcmdpbiKDAQoHTG9zdEJpZBISCgphdWN0aW9uX2lkGAEgASgFEhkKEWNsb3NlZF9hdF91bml4X21zGAIgASgDEhAKCGxhc3RfYmlkGAMgASgBEhMKC2ZpbmFsX3ByaWNlGAQgASgBEiIKBndpbm5lchgFIAEoCzISLnByb2ZpbGUudjEuQmlkZGVyIooBCgZIYWJpdHMSJAoJbGF0ZV93aW5zGAEgASgLMhEucHJvZmlsZS52MS5SYXRpbxIpCg5taW5pbXVtX3JhaXNlcxgCIAEoCzIRLnByb2ZpbGUudjEuUmF0aW8SLwoNcXVpY2tfcmVwbGllcxgDIAEoCzIYLnByb2ZpbGUudjEuUXVpY2tSZXBsaWVzIiUKBVJhdGlvEg0KBWNvdW50GAEgASgFEg0KBXRvdGFsGAIgASgFIiYKDFF1aWNrUmVwbGllcxIWCg5tZWRpYW5fc2Vjb25kcxgBIAEoBSI/ChRHZXRIZWFkVG9IZWFkUmVxdWVzdBIRCgliaWRkZXJfaWQYASABKAUSFAoMY291bnRyeV9jb2RlGAIgASgJIkAKFUdldEhlYWRUb0hlYWRSZXNwb25zZRInCgljcm9zc2luZ3MYASADKAsyFC5wcm9maWxlLnYxLkNyb3NzaW5nIl4KCENyb3NzaW5nEhIKCmF1Y3Rpb25faWQYASABKAUSGQoRY2xvc2VkX2F0X3VuaXhfbXMYAiABKAMSEAoIeW91cl9iaWQYAyABKAESEQoJdGhlaXJfYmlkGAQgASgBIj0KFkxpc3RDb2xsZWN0aW9uc1JlcXVlc3QSFAoMY291bnRyeV9jb2RlGAEgASgJEg0KBWxpbWl0GAIgASgFIkYKF0xpc3RDb2xsZWN0aW9uc1Jlc3BvbnNlEisKC2NvbGxlY3Rpb25zGAEgAygLMhYucHJvZmlsZS52MS5Db2xsZWN0aW9uIlQKCkNvbGxlY3Rpb24SIgoGYmlkZGVyGAEgASgLMhIucHJvZmlsZS52MS5CaWRkZXISEwoLYXVjdGlvbl9pZHMYAiADKAUSDQoFdG90YWwYAyABKAUyhAIKDlByb2ZpbGVTZXJ2aWNlEkAKCkdldFByb2ZpbGUSHS5wcm9maWxlLnYxLkdldFByb2ZpbGVSZXF1ZXN0GhMucHJvZmlsZS52MS5Qcm9maWxlElQKDUdldEhlYWRUb0hlYWQSIC5wcm9maWxlLnYxLkdldEhlYWRUb0hlYWRSZXF1ZXN0GiEucHJvZmlsZS52MS5HZXRIZWFkVG9IZWFkUmVzcG9uc2USWgoPTGlzdENvbGxlY3Rpb25zEiIucHJvZmlsZS52MS5MaXN0Q29sbGVjdGlvbnNSZXF1ZXN0GiMucHJvZmlsZS52MS5MaXN0Q29sbGVjdGlvbnNSZXNwb25zZUIuWixnaXRodWIuY29tL2Nhbi15b3UtYnV5LW1lL3BrZy9nZW4vcHJvZmlsZS92MWIGcHJvdG8z");
 
 /**
  * @generated from message profile.v1.Bidder
@@ -101,6 +101,14 @@ export type Profile = Message<"profile.v1.Profile"> & {
    * @generated from field: profile.v1.Habits habits = 7;
    */
   habits?: Habits | undefined;
+
+  /**
+   * El perfil es privado. A quien no es su dueño solo le llegan además bidder y
+   * currency: lo demás va vacío y no significa que no haya pujado.
+   *
+   * @generated from field: bool is_private = 8;
+   */
+  isPrivate: boolean;
 };
 
 /**
@@ -414,7 +422,8 @@ export const CollectionSchema: GenMessage<Collection> = /*@__PURE__*/
  */
 export const ProfileService: GenService<{
   /**
-   * Público. BIDDER_NOT_FOUND si no existe o desactivó su cuenta.
+   * Público. BIDDER_NOT_FOUND si no existe o desactivó su cuenta. Con sesión
+   * reconoce al dueño, el único que ve completo un perfil privado.
    *
    * @generated from rpc profile.v1.ProfileService.GetProfile
    */
@@ -425,7 +434,7 @@ export const ProfileService: GenService<{
   },
   /**
    * Requiere sesión: compara a quien pregunta (sale del JWT) con otro postor.
-   * Vacío si nunca coincidieron o si es tu propio perfil.
+   * Vacío si nunca coincidieron, si es tu propio perfil o si el suyo es privado.
    *
    * @generated from rpc profile.v1.ProfileService.GetHeadToHead
    */
@@ -435,7 +444,8 @@ export const ProfileService: GenService<{
     output: typeof GetHeadToHeadResponseSchema;
   },
   /**
-   * Público. Quienes han ganado piezas; primero quien ganó más recientemente.
+   * Público. Quienes han ganado piezas y no tienen el perfil privado; primero
+   * quien ganó más recientemente.
    *
    * @generated from rpc profile.v1.ProfileService.ListCollections
    */

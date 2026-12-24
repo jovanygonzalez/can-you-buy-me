@@ -19,6 +19,13 @@ const (
 
 // AuthInterceptor valida JWT tokens en Unary RPCs
 func AuthInterceptor(jwtManager *security.JWTManager) grpc.UnaryServerInterceptor {
+	// Públicos que además reconocen a quien tiene sesión. Un token vencido no
+	// impide usarlos: responden como a un visitante.
+	optionalAuthMethods := map[string]bool{
+		// Un perfil privado solo se muestra completo a su dueño.
+		"/profile.v1.ProfileService/GetProfile": true,
+	}
+
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
 		// Métodos públicos que no requieren autenticación
 		publicMethods := map[string]bool{
@@ -27,8 +34,7 @@ func AuthInterceptor(jwtManager *security.JWTManager) grpc.UnaryServerIntercepto
 			"/auction.v1.AuctionService/GetAuction":   true,
 			"/auction.v1.AuctionService/ListAuctions": true,
 			"/auction.v1.AuctionService/ListBids":     true,
-			// El perfil es público; compararte con alguien (GetHeadToHead) no.
-			"/profile.v1.ProfileService/GetProfile":      true,
+			// Compararte con alguien (GetHeadToHead) sí requiere sesión.
 			"/profile.v1.ProfileService/ListCollections": true,
 			"/health.v1.HealthService/Ping":              true,
 			"/health.v1.HealthService/Check":             true,
@@ -39,29 +45,12 @@ func AuthInterceptor(jwtManager *security.JWTManager) grpc.UnaryServerIntercepto
 			return handler(ctx, req)
 		}
 
-		// Extraer token del metadata
-		md, ok := metadata.FromIncomingContext(ctx)
-		if !ok {
-			return nil, apperr.ErrSessionInvalid
-		}
-
-		tokens := md.Get("authorization")
-		if len(tokens) == 0 {
-			return nil, apperr.ErrSessionInvalid
-		}
-
-		// El token viene como "Bearer <token>" — tolerar mayúsculas/minúsculas
-		// y espacios alrededor ("bearer ", "BEARER ", etc.)
-		tokenString := strings.TrimSpace(tokens[0])
-		const bearerPrefix = "Bearer "
-		if len(tokenString) >= len(bearerPrefix) && strings.EqualFold(tokenString[:len(bearerPrefix)], bearerPrefix) {
-			tokenString = strings.TrimSpace(tokenString[len(bearerPrefix):])
-		}
-
-		// Validar token
-		claims, err := jwtManager.ValidateToken(tokenString)
+		claims, err := claimsFrom(ctx, jwtManager)
 		if err != nil {
-			return nil, apperr.Wrap(apperr.SessionInvalid, "invalid session", err)
+			if optionalAuthMethods[info.FullMethod] {
+				return handler(ctx, req)
+			}
+			return nil, err
 		}
 
 		// Agregar información del usuario al contexto
@@ -73,6 +62,30 @@ func AuthInterceptor(jwtManager *security.JWTManager) grpc.UnaryServerIntercepto
 
 		return handler(ctx, req)
 	}
+}
+
+// claimsFrom valida el token que viene en el metadata.
+func claimsFrom(ctx context.Context, jwtManager *security.JWTManager) (*security.Claims, error) {
+	// Sin metadata, md es nil y Get no devuelve nada.
+	md, _ := metadata.FromIncomingContext(ctx)
+	tokens := md.Get("authorization")
+	if len(tokens) == 0 {
+		return nil, apperr.ErrSessionInvalid
+	}
+
+	// El token viene como "Bearer <token>" — tolerar mayúsculas/minúsculas
+	// y espacios alrededor ("bearer ", "BEARER ", etc.)
+	tokenString := strings.TrimSpace(tokens[0])
+	const bearerPrefix = "Bearer "
+	if len(tokenString) >= len(bearerPrefix) && strings.EqualFold(tokenString[:len(bearerPrefix)], bearerPrefix) {
+		tokenString = strings.TrimSpace(tokenString[len(bearerPrefix):])
+	}
+
+	claims, err := jwtManager.ValidateToken(tokenString)
+	if err != nil {
+		return nil, apperr.Wrap(apperr.SessionInvalid, "invalid session", err)
+	}
+	return claims, nil
 }
 
 // GetUserIDFromContext extrae el user_id del contexto

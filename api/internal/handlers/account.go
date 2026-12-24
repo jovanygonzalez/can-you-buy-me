@@ -28,7 +28,7 @@ func NewAccountHandler(queries *db.Queries) *AccountHandler {
 	return &AccountHandler{queries: queries}
 }
 
-// GetAccount devuelve el alias y las direcciones del usuario.
+// GetAccount devuelve el alias, las direcciones y la privacidad del usuario.
 func (h *AccountHandler) GetAccount(ctx context.Context, _ *pb.GetAccountRequest) (*pb.Account, error) {
 	return h.load(ctx)
 }
@@ -52,6 +52,22 @@ func (h *AccountHandler) SetAlias(ctx context.Context, req *pb.SetAliasRequest) 
 	}
 	if err != nil {
 		return nil, fmt.Errorf("set alias: %w", err)
+	}
+	if updated == 0 {
+		return nil, apperr.ErrAccountRemoved
+	}
+	return h.load(ctx)
+}
+
+// SetProfileVisibility decide si los demás ven el perfil público completo.
+func (h *AccountHandler) SetProfileVisibility(ctx context.Context, req *pb.SetProfileVisibilityRequest) (*pb.Account, error) {
+	userID, err := sessionUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	updated, err := h.queries.SetProfileVisibility(ctx, db.SetProfileVisibilityParams{IsPrivate: req.IsPrivate, ID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("set profile visibility: %w", err)
 	}
 	if updated == 0 {
 		return nil, apperr.ErrAccountRemoved
@@ -137,7 +153,7 @@ func (h *AccountHandler) load(ctx context.Context) (*pb.Account, error) {
 		return nil, fmt.Errorf("load addresses: %w", err)
 	}
 
-	out := &pb.Account{BidderNumber: user.ID, Alias: textVal(user.Alias)}
+	out := &pb.Account{BidderNumber: user.ID, Alias: textVal(user.Alias), IsProfilePrivate: user.IsProfilePrivate}
 	for _, a := range rows {
 		out.Addresses = append(out.Addresses, &pb.Address{
 			CountryCode:  a.CountryCode,

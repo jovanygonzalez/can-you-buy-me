@@ -11,12 +11,14 @@ option go_package = "github.com/can-you-buy-me/pkg/gen/profile/v1";
 // Cada petición es de un solo país ("MX" | "BR"): INVALID_FIELDS con otro.
 // Las listas van de la más reciente a la más antigua.
 service ProfileService {
-  // Público. BIDDER_NOT_FOUND si no existe o desactivó su cuenta.
+  // Público. BIDDER_NOT_FOUND si no existe o desactivó su cuenta. Con sesión
+  // reconoce al dueño, el único que ve completo un perfil privado.
   rpc GetProfile(GetProfileRequest) returns (Profile);
   // Requiere sesión: compara a quien pregunta (sale del JWT) con otro postor.
-  // Vacío si nunca coincidieron o si es tu propio perfil.
+  // Vacío si nunca coincidieron, si es tu propio perfil o si el suyo es privado.
   rpc GetHeadToHead(GetHeadToHeadRequest) returns (GetHeadToHeadResponse);
-  // Público. Quienes han ganado piezas; primero quien ganó más recientemente.
+  // Público. Quienes han ganado piezas y no tienen el perfil privado; primero
+  // quien ganó más recientemente.
   rpc ListCollections(ListCollectionsRequest) returns (ListCollectionsResponse);
 }
 
@@ -40,6 +42,9 @@ message Profile {
   repeated Win wins = 5;
   repeated LostBid lost_bids = 6;
   Habits habits = 7;
+  // El perfil es privado. A quien no es su dueño solo le llegan además bidder y
+  // currency: lo demás va vacío y no significa que no haya pujado.
+  bool is_private = 8;
 }
 
 message Win {
