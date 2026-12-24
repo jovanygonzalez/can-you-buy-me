@@ -68,8 +68,8 @@ export function ActivePurchase({
               {purchase.title}
             </a>
             <span className="text-cybm-muted">
-              Lote {purchase.lot}, ganad{purchase.gender === "f" ? "a" : "o"} por{" "}
-              {formatPrice(purchase.amount)} {defaultMarket.currency}
+              Lote {purchase.lot}, ganad{purchase.gender === "f" ? "a" : "o"}{" "}
+              por {formatPrice(purchase.amount)} {defaultMarket.currency}
             </span>
           </div>
           <div

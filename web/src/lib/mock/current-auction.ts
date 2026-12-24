@@ -63,5 +63,11 @@ export function useMockCurrentAuction(
   }
   return state === "cerrada" || secondsLeft === 0
     ? { status: "closed", finalPrice: amount, bidder }
-    : { status: "live", amount, bidder, closesAt: new Date(target), secondsLeft };
+    : {
+        status: "live",
+        amount,
+        bidder,
+        closesAt: new Date(target),
+        secondsLeft,
+      };
 }

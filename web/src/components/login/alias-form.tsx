@@ -2,7 +2,10 @@ import { RefreshCw } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { BidRow } from "@/components/live/bid-row";
-import { AccessLayout, type AccessPhoto } from "@/components/login/access-layout";
+import {
+  AccessLayout,
+  type AccessPhoto,
+} from "@/components/login/access-layout";
 import { AliasField } from "@/components/login/alias-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -117,7 +120,9 @@ export default function AliasForm({ photo }: { photo: AccessPhoto }) {
   if (!signedIn) return null;
 
   return (
-    <AccessLayout aside={<Preview alias={alias} number={number} photo={photo} />}>
+    <AccessLayout
+      aside={<Preview alias={alias} number={number} photo={photo} />}
+    >
       <form
         noValidate
         onSubmit={submit}
@@ -223,7 +228,12 @@ function Preview({
             amount={4300}
           />
           <BidRow badge="N" name="nopal_87" time="Hace 2 min" amount={4200} />
-          <BidRow badge={118} name="Postor 118" time="Hace 5 min" amount={4100} />
+          <BidRow
+            badge={118}
+            name="Postor 118"
+            time="Hace 5 min"
+            amount={4100}
+          />
         </ul>
       </section>
     </div>

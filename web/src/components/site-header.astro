@@ -1,93 +1,112 @@
 ---
-import { getImage } from 'astro:assets';
+import { getImage } from "astro:assets";
 
-import CountrySwitcher, { type CountryOption } from '@/components/country-switcher';
-import SessionMenu from '@/components/session-menu';
-import { countries, defaultCountry, marketPath, markets, type Country } from '@/lib/market';
-import { messages } from '@/lib/messages';
-import { getCurrentPiece } from '@/lib/pieces';
+import CountrySwitcher, {
+  type CountryOption,
+} from "@/components/country-switcher";
+import SessionMenu from "@/components/session-menu";
+import {
+  countries,
+  defaultCountry,
+  marketPath,
+  markets,
+  type Country,
+} from "@/lib/market";
+import { messages } from "@/lib/messages";
+import { getCurrentPiece } from "@/lib/pieces";
 
 interface Props {
-	/** Enlace de la sección actual. */
-	current?: 'auctions' | 'how';
-	country?: Country;
-	/** La landing es más ancha y no lleva borde; los enlaces son los mismos. */
-	variant?: 'default' | 'landing';
+  /** Enlace de la sección actual. */
+  current?: "auctions" | "how";
+  country?: Country;
+  /** La landing es más ancha y no lleva borde; los enlaces son los mismos. */
+  variant?: "default" | "landing";
 }
 
-const { current, country = defaultCountry, variant = 'default' } = Astro.props;
-const landing = variant === 'landing';
+const { current, country = defaultCountry, variant = "default" } = Astro.props;
+const landing = variant === "landing";
 const { nav } = messages[country];
 const isDefault = country === defaultCountry;
 
 interface NavLink {
-	label: string;
-	href: string;
-	key?: Props['current'];
-	hreflang?: string;
-	class?: string;
+  label: string;
+  href: string;
+  key?: Props["current"];
+  hreflang?: string;
+  class?: string;
 }
 
 const links: NavLink[] = [
-	{ key: 'auctions', label: nav.auctions, href: marketPath(country, '/drops') },
-	// Cómo funciona todavía existe solo en español.
-	{
-		key: 'how',
-		label: nav.how,
-		href: '/como-funciona',
-		hreflang: isDefault ? undefined : markets[defaultCountry].lang,
-	},
+  { key: "auctions", label: nav.auctions, href: marketPath(country, "/drops") },
+  // Cómo funciona todavía existe solo en español.
+  {
+    key: "how",
+    label: nav.how,
+    href: "/como-funciona",
+    hreflang: isDefault ? undefined : markets[defaultCountry].lang,
+  },
 ];
 // Solo se reciben piezas en México. En teléfono no cabe; la sección sigue en la landing.
-if (isDefault) links.push({ label: nav.sell, href: '/#vender', class: 'max-[640px]:hidden' });
+if (isDefault)
+  links.push({
+    label: nav.sell,
+    href: "/#vender",
+    class: "max-[640px]:hidden",
+  });
 
 const options: CountryOption[] = await Promise.all(
-	countries.map(async (id) => {
-		const { title, names, cover } = await getCurrentPiece(id);
-		const photo = await getImage({ src: cover.src, width: 128, quality: 85 });
-		return { country: id, piece: names[country] ?? title, photo: photo.src };
-	})
+  countries.map(async (id) => {
+    const { title, names, cover } = await getCurrentPiece(id);
+    const photo = await getImage({ src: cover.src, width: 128, quality: 85 });
+    return { country: id, piece: names[country] ?? title, photo: photo.src };
+  }),
 );
 ---
 
-<header class:list={[!landing && 'border-b border-cybm-border']}>
-	<!-- En pantallas chicas son dos filas: marca y sesión; país y enlaces. -->
-	<div
-		class:list={[
-			'mx-auto flex flex-wrap items-center gap-x-5 gap-y-2 px-8 py-3.5 max-[640px]:gap-x-3',
-			landing ? 'max-w-[1304px] max-[900px]:px-5' : 'max-w-[1240px] max-[900px]:px-4',
-		]}
-	>
-		<a
-			href={isDefault ? '/' : marketPath(country, '/drops')}
-			class="flex h-11 items-center text-[22px] leading-[27px] font-[650] tracking-[-0.02em] whitespace-nowrap max-[900px]:flex-1 max-[360px]:text-[19px]"
-		>
-			Can You Buy Me
-		</a>
-		<div class="max-[900px]:order-2">
-			<CountrySwitcher client:load country={country} options={options} />
-		</div>
-		<nav aria-label={nav.label} class="ml-auto flex gap-7 text-base font-semibold max-[900px]:order-2 max-[640px]:gap-4">
-			{
-				links.map(({ key, label, href, hreflang, class: className }) => (
-					<a
-						href={href}
-						hreflang={hreflang}
-						aria-current={key && key === current ? 'page' : undefined}
-						class:list={[
-							'flex h-11 items-center whitespace-nowrap underline-offset-8 hover:text-cybm-muted aria-[current=page]:underline aria-[current=page]:decoration-2',
-							className,
-						]}
-					>
-						{label}
-					</a>
-				))
-			}
-		</nav>
-		<!-- Ancho fijo por fila: el cambio de "Entrar" a "Mi cuenta" no mueve nada. -->
-		<div class="flex justify-end min-[900px]:min-w-[136px] max-[900px]:order-1">
-			<SessionMenu client:load country={country} />
-		</div>
-		<span aria-hidden="true" class="order-1 h-0 basis-full min-[900px]:hidden"></span>
-	</div>
+<header class:list={[!landing && "border-b border-cybm-border"]}>
+  <!-- En pantallas chicas son dos filas: marca y sesión; país y enlaces. -->
+  <div
+    class:list={[
+      "mx-auto flex flex-wrap items-center gap-x-5 gap-y-2 px-8 py-3.5 max-[640px]:gap-x-3",
+      landing
+        ? "max-w-[1304px] max-[900px]:px-5"
+        : "max-w-[1240px] max-[900px]:px-4",
+    ]}
+  >
+    <a
+      href={isDefault ? "/" : marketPath(country, "/drops")}
+      class="flex h-11 items-center text-[22px] leading-[27px] font-[650] tracking-[-0.02em] whitespace-nowrap max-[900px]:flex-1 max-[360px]:text-[19px]"
+    >
+      Can You Buy Me
+    </a>
+    <div class="max-[900px]:order-2">
+      <CountrySwitcher client:load country={country} options={options} />
+    </div>
+    <nav
+      aria-label={nav.label}
+      class="ml-auto flex gap-7 text-base font-semibold max-[900px]:order-2 max-[640px]:gap-4"
+    >
+      {links.map(({ key, label, href, hreflang, class: className }) => (
+        <a
+          href={href}
+          hreflang={hreflang}
+          aria-current={key && key === current ? "page" : undefined}
+          class:list={[
+            "flex h-11 items-center whitespace-nowrap underline-offset-8 hover:text-cybm-muted aria-[current=page]:underline aria-[current=page]:decoration-2",
+            className,
+          ]}
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
+    <!-- Ancho fijo por fila: el cambio de "Entrar" a "Mi cuenta" no mueve nada. -->
+    <div class="flex justify-end min-[900px]:min-w-[136px] max-[900px]:order-1">
+      <SessionMenu client:load country={country} />
+    </div>
+    <span
+      aria-hidden="true"
+      class="order-1 h-0 basis-full min-[900px]:hidden"
+    ></span>
+  </div>
 </header>

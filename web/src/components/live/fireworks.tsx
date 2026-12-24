@@ -67,10 +67,7 @@ function makeShells(width: number, height: number, colors: string[]): Shell[] {
 /** Posición de una chispa `t` segundos después del estallido. */
 function sparkAt(shell: Shell, spark: Spark, t: number): [number, number] {
   const drag = (1 - Math.exp(-3.4 * t)) / 3.4;
-  return [
-    shell.x + spark.vx * drag,
-    shell.y + spark.vy * drag + 34 * t * t,
-  ];
+  return [shell.x + spark.vx * drag, shell.y + spark.vy * drag + 34 * t * t];
 }
 
 /**

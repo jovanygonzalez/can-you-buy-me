@@ -1,119 +1,159 @@
 ---
-import { LANDING_HEADING } from '@/components/landing/heading';
-import TurningPiece from '@/components/landing/turning-piece.astro';
-import { shapePath, shapeRadii } from '@/lib/blob-shapes';
-import { landingPieces } from '@/lib/landing-pieces';
+import { LANDING_HEADING } from "@/components/landing/heading";
+import TurningPiece from "@/components/landing/turning-piece.astro";
+import { shapePath, shapeRadii } from "@/lib/blob-shapes";
+import { landingPieces } from "@/lib/landing-pieces";
 
-const { coleccionables, escultura, pinturas, artesanias, diseno } = landingPieces;
+const { coleccionables, escultura, pinturas, artesanias, diseno } =
+  landingPieces;
 
-const ARTICLE = 'flex flex-col gap-5 max-[640px]:mt-0';
-const STAGE = 'relative flex justify-center';
-const SHAPES = 'absolute overflow-visible';
-const TEXT = 'flex flex-col gap-1.5';
-const TITLE = 'text-[34px] leading-[1.1] font-[650] tracking-[-0.025em]';
+const ARTICLE = "flex flex-col gap-5 max-[640px]:mt-0";
+const STAGE = "relative flex justify-center";
+const SHAPES = "absolute overflow-visible";
+const TEXT = "flex flex-col gap-1.5";
+const TITLE = "text-[34px] leading-[1.1] font-[650] tracking-[-0.025em]";
 ---
 
 <section
-	id="piezas"
-	class="relative mx-auto max-w-[1304px] px-8 pt-[136px] max-[640px]:px-5 max-[640px]:pt-[88px]"
+  id="piezas"
+  class="relative mx-auto max-w-[1304px] px-8 pt-[136px] max-[640px]:px-5 max-[640px]:pt-[88px]"
 >
-	<h2 class:list={[LANDING_HEADING, 'mb-14 max-w-[780px] max-[1100px]:max-w-[420px]']}>
-		Nadie lo necesita. Todos lo quieren.
-	</h2>
+  <h2
+    class:list={[
+      LANDING_HEADING,
+      "mb-14 max-w-[780px] max-[1100px]:max-w-[420px]",
+    ]}
+  >
+    Nadie lo necesita. Todos lo quieren.
+  </h2>
 
-	<div
-		class="grid grid-cols-12 gap-x-8 gap-y-[88px] max-[1100px]:gap-x-6 max-[640px]:flex max-[640px]:flex-col max-[640px]:gap-14"
-	>
-		<article data-campo="coleccionables" class:list={[ARTICLE, 'col-span-7']}>
-			<div class:list={[STAGE, 'h-[clamp(340px,42vw,560px)] items-center']}>
-				<svg aria-hidden="true" viewBox="-600 -450 1200 900" class:list={[SHAPES, 'inset-0 size-full']}>
-					<circle cx="290" cy="-130" r="240" class="fill-(--campo-3)"></circle>
-					<circle cx="210" cy="250" r="190" class="fill-(--campo-4)"></circle>
-					<circle cx="-170" cy="10" r="390" class="fill-(--campo-2)"></circle>
-				</svg>
-				<TurningPiece piece={coleccionables} class="h-[96%]" />
-			</div>
-			<div class={TEXT}>
-				<h3 class={TITLE}>{coleccionables.category}</h3>
-				<p class="max-w-[460px] text-cybm-muted">Lo que ya nadie fabrica y alguien sigue buscando.</p>
-			</div>
-		</article>
+  <div class="grid grid-cols-12 gap-x-8 gap-y-[88px] max-[1100px]:gap-x-6 max-[640px]:flex max-[640px]:flex-col max-[640px]:gap-14">
+    <article data-campo="coleccionables" class:list={[ARTICLE, "col-span-7"]}>
+      <div class:list={[STAGE, "h-[clamp(340px,42vw,560px)] items-center"]}>
+        <svg
+          aria-hidden="true"
+          viewBox="-600 -450 1200 900"
+          class:list={[SHAPES, "inset-0 size-full"]}
+        >
+          <circle cx="290" cy="-130" r="240" class="fill-(--campo-3)"></circle>
+          <circle cx="210" cy="250" r="190" class="fill-(--campo-4)"></circle>
+          <circle cx="-170" cy="10" r="390" class="fill-(--campo-2)"></circle>
+        </svg>
+        <TurningPiece piece={coleccionables} class="h-[96%]" />
+      </div>
+      <div class={TEXT}>
+        <h3 class={TITLE}>{coleccionables.category}</h3>
+        <p class="max-w-[460px] text-cybm-muted">
+          Lo que ya nadie fabrica y alguien sigue buscando.
+        </p>
+      </div>
+    </article>
 
-		<article data-campo="escultura" class:list={[ARTICLE, 'col-span-5 -mt-[120px]']}>
-			<div class:list={[STAGE, 'h-[clamp(400px,44vw,580px)] items-end']}>
-				<svg
-					aria-hidden="true"
-					viewBox="-560 -560 1120 1120"
-					class:list={[SHAPES, 'bottom-[-3%] left-0 h-[88%] w-full']}
-				>
-					<path d={shapePath(shapeRadii('escultura'))} class="fill-(--campo-2)"></path>
-				</svg>
-				<TurningPiece piece={escultura} class="h-[98%]" />
-			</div>
-			<div class={TEXT}>
-				<h3 class={TITLE}>{escultura.category}</h3>
-				<p class="max-w-[400px] text-cybm-muted">Para ver por todos lados. Gírala antes de pujar.</p>
-			</div>
-		</article>
+    <article
+      data-campo="escultura"
+      class:list={[ARTICLE, "col-span-5 -mt-[120px]"]}
+    >
+      <div class:list={[STAGE, "h-[clamp(400px,44vw,580px)] items-end"]}>
+        <svg
+          aria-hidden="true"
+          viewBox="-560 -560 1120 1120"
+          class:list={[SHAPES, "bottom-[-3%] left-0 h-[88%] w-full"]}
+        >
+          <path
+            d={shapePath(shapeRadii("escultura"))}
+            class="fill-(--campo-2)"
+          ></path>
+        </svg>
+        <TurningPiece piece={escultura} class="h-[98%]" />
+      </div>
+      <div class={TEXT}>
+        <h3 class={TITLE}>{escultura.category}</h3>
+        <p class="max-w-[400px] text-cybm-muted">
+          Para ver por todos lados. Gírala antes de pujar.
+        </p>
+      </div>
+    </article>
 
-		<article data-campo="pinturas" class:list={[ARTICLE, 'col-span-6']}>
-			<div class:list={[STAGE, 'h-[clamp(360px,42vw,540px)] items-center']}>
-				<svg
-					aria-hidden="true"
-					viewBox="-560 -560 1120 1120"
-					class:list={[SHAPES, 'top-[-2%] left-[-10%] h-[104%] w-[120%] max-w-none']}
-				>
-					<path d={shapePath(shapeRadii('pinturas', 1.2))} class="fill-(--campo-2)"></path>
-				</svg>
-				<TurningPiece piece={pinturas} class="h-[82%] -rotate-4" />
-			</div>
-			<div class={TEXT}>
-				<h3 class={TITLE}>{pinturas.category}</h3>
-				<p class="max-w-[440px] text-cybm-muted">
-					Óleos con todo y marco. Te enseñamos el frente, el canto y la firma.
-				</p>
-			</div>
-		</article>
+    <article data-campo="pinturas" class:list={[ARTICLE, "col-span-6"]}>
+      <div class:list={[STAGE, "h-[clamp(360px,42vw,540px)] items-center"]}>
+        <svg
+          aria-hidden="true"
+          viewBox="-560 -560 1120 1120"
+          class:list={[
+            SHAPES,
+            "top-[-2%] left-[-10%] h-[104%] w-[120%] max-w-none",
+          ]}
+        >
+          <path
+            d={shapePath(shapeRadii("pinturas", 1.2))}
+            class="fill-(--campo-2)"
+          ></path>
+        </svg>
+        <TurningPiece piece={pinturas} class="h-[82%] -rotate-4" />
+      </div>
+      <div class={TEXT}>
+        <h3 class={TITLE}>{pinturas.category}</h3>
+        <p class="max-w-[440px] text-cybm-muted">
+          Óleos con todo y marco. Te enseñamos el frente, el canto y la firma.
+        </p>
+      </div>
+    </article>
 
-		<article data-campo="artesanias" class:list={[ARTICLE, 'col-span-6 mt-24']}>
-			<div class:list={[STAGE, 'h-[clamp(360px,42vw,540px)] items-center']}>
-				<svg aria-hidden="true" viewBox="-560 -560 1120 1120" class:list={[SHAPES, 'inset-0 size-full']}>
-					<path d={shapePath(shapeRadii('artesanias', 1.1))} class="fill-(--campo-2)"></path>
-					<circle r="330" class="fill-(--campo-4)"></circle>
-				</svg>
-				<TurningPiece piece={artesanias} class="h-[92%]" />
-			</div>
-			<div class={TEXT}>
-				<h3 class={TITLE}>{artesanias.category}</h3>
-				<p class="max-w-[460px] text-cybm-muted">
-					Oficios que vienen de siglos. Esta máscara lleva 881 piezas de piedra y ninguna se repite.
-				</p>
-			</div>
-		</article>
+    <article data-campo="artesanias" class:list={[ARTICLE, "col-span-6 mt-24"]}>
+      <div class:list={[STAGE, "h-[clamp(360px,42vw,540px)] items-center"]}>
+        <svg
+          aria-hidden="true"
+          viewBox="-560 -560 1120 1120"
+          class:list={[SHAPES, "inset-0 size-full"]}
+        >
+          <path
+            d={shapePath(shapeRadii("artesanias", 1.1))}
+            class="fill-(--campo-2)"
+          ></path>
+          <circle r="330" class="fill-(--campo-4)"></circle>
+        </svg>
+        <TurningPiece piece={artesanias} class="h-[92%]" />
+      </div>
+      <div class={TEXT}>
+        <h3 class={TITLE}>{artesanias.category}</h3>
+        <p class="max-w-[460px] text-cybm-muted">
+          Oficios que vienen de siglos. Esta máscara lleva 881 piezas de piedra
+          y ninguna se repite.
+        </p>
+      </div>
+    </article>
 
-		<article data-campo="diseno" class="col-span-full flex flex-wrap items-center gap-x-12 gap-y-6">
-			<div
-				class:list={[
-					STAGE,
-					'aspect-[16/10] min-w-0 flex-[3_1_520px] items-end max-[1100px]:basis-[360px] max-[640px]:flex-[0_0_100%]',
-				]}
-			>
-				<svg
-					aria-hidden="true"
-					viewBox="-600 -600 1200 750"
-					class:list={[SHAPES, 'top-0 left-[-14%] h-full w-[120%] max-w-none']}
-				>
-					<path
-						d="M-430 90 V-120 A430 430 0 0 1 430 -120 V90 Q430 140 380 140 H-380 Q-430 140 -430 90Z"
-						class="fill-(--campo-2)"></path>
-					<circle cx="420" cy="-420" r="130" class="fill-(--campo-1)"></circle>
-				</svg>
-				<TurningPiece piece={diseno} class="mb-[-3%] h-[98%]" />
-			</div>
-			<div class="flex flex-[1_1_280px] flex-col gap-3.5 max-[1100px]:basis-[200px] max-[640px]:flex-[0_0_100%]">
-				<h3 class="text-[clamp(44px,6vw,80px)] leading-none font-[650] tracking-[-0.04em]">{diseno.category}</h3>
-				<p class="max-w-[340px] text-cybm-muted">Muebles con más presencia que algunas visitas.</p>
-			</div>
-		</article>
-	</div>
+    <article
+      data-campo="diseno"
+      class="col-span-full flex flex-wrap items-center gap-x-12 gap-y-6"
+    >
+      <div
+        class:list={[
+          STAGE,
+          "aspect-[16/10] min-w-0 flex-[3_1_520px] items-end max-[1100px]:basis-[360px] max-[640px]:flex-[0_0_100%]",
+        ]}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="-600 -600 1200 750"
+          class:list={[SHAPES, "top-0 left-[-14%] h-full w-[120%] max-w-none"]}
+        >
+          <path
+            d="M-430 90 V-120 A430 430 0 0 1 430 -120 V90 Q430 140 380 140 H-380 Q-430 140 -430 90Z"
+            class="fill-(--campo-2)"
+          ></path>
+          <circle cx="420" cy="-420" r="130" class="fill-(--campo-1)"></circle>
+        </svg>
+        <TurningPiece piece={diseno} class="mb-[-3%] h-[98%]" />
+      </div>
+      <div class="flex flex-[1_1_280px] flex-col gap-3.5 max-[1100px]:basis-[200px] max-[640px]:flex-[0_0_100%]">
+        <h3 class="text-[clamp(44px,6vw,80px)] leading-none font-[650] tracking-[-0.04em]">
+          {diseno.category}
+        </h3>
+        <p class="max-w-[340px] text-cybm-muted">
+          Muebles con más presencia que algunas visitas.
+        </p>
+      </div>
+    </article>
+  </div>
 </section>

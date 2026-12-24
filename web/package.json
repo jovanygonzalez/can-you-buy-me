@@ -11,7 +11,9 @@
     "preview": "astro preview",
     "astro": "astro",
     "proto:gen": "buf generate",
-    "check": "astro check"
+    "check": "astro check",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@astrojs/react": "^5.0.7",
@@ -39,6 +41,9 @@
     "@astrojs/check": "^0.9.12",
     "@bufbuild/buf": "^1.47.2",
     "@bufbuild/protoc-gen-es": "^2.2.3",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "5.9"
   },
   "overrides": {

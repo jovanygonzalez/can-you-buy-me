@@ -1,27 +1,34 @@
 ---
-import { Plus } from 'lucide-react';
+import { Plus } from "lucide-react";
 
-import { faqs } from '@/components/how-it-works/faqs';
-import { CONTAINER, HEADING } from '@/components/how-it-works/styles';
+import { faqs } from "@/components/how-it-works/faqs";
+import { CONTAINER, HEADING } from "@/components/how-it-works/styles";
 ---
 
 <section
-	id="preguntas"
-	aria-labelledby="preguntas-titulo"
-	class:list={[CONTAINER, 'mt-32 flex flex-wrap items-start gap-x-16 gap-y-10 max-[740px]:mt-20']}
+  id="preguntas"
+  aria-labelledby="preguntas-titulo"
+  class:list={[
+    CONTAINER,
+    "mt-32 flex flex-wrap items-start gap-x-16 gap-y-10 max-[740px]:mt-20",
+  ]}
 >
-	<h2 id="preguntas-titulo" class:list={[HEADING, 'flex-[1_1_340px]']}>Preguntas frecuentes</h2>
-	<div class="min-w-0 flex-[2_1_640px]">
-		{
-			faqs.map(({ question, answer }, i) => (
-				<details open={i === 0} class="group border-b border-cybm-border">
-					<summary class="flex min-h-16 cursor-pointer list-none items-center gap-4 py-2.5 leading-6 font-semibold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-cybm-ink [&::-webkit-details-marker]:hidden">
-						<span class="min-w-0 flex-1">{question}</span>
-						<Plus aria-hidden="true" className="size-[22px] shrink-0 group-open:rotate-45" strokeWidth={1.7} />
-					</summary>
-					<p class="max-w-[620px] pb-6 text-pretty text-cybm-muted">{answer}</p>
-				</details>
-			))
-		}
-	</div>
+  <h2 id="preguntas-titulo" class:list={[HEADING, "flex-[1_1_340px]"]}>
+    Preguntas frecuentes
+  </h2>
+  <div class="min-w-0 flex-[2_1_640px]">
+    {faqs.map(({ question, answer }, i) => (
+      <details open={i === 0} class="group border-b border-cybm-border">
+        <summary class="flex min-h-16 cursor-pointer list-none items-center gap-4 py-2.5 leading-6 font-semibold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-cybm-ink [&::-webkit-details-marker]:hidden">
+          <span class="min-w-0 flex-1">{question}</span>
+          <Plus
+            aria-hidden="true"
+            className="size-[22px] shrink-0 group-open:rotate-45"
+            strokeWidth={1.7}
+          />
+        </summary>
+        <p class="max-w-[620px] pb-6 text-pretty text-cybm-muted">{answer}</p>
+      </details>
+    ))}
+  </div>
 </section>

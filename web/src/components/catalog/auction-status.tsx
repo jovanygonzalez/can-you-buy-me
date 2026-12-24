@@ -26,7 +26,12 @@ export function AuctionStatus({ auction }: { auction: ActiveAuction }) {
       </span>
       <span className="text-cybm-muted">
         {live
-          ? formatClosing(auction.closesAt, auction.secondsLeft, t.status, market)
+          ? formatClosing(
+              auction.closesAt,
+              auction.secondsLeft,
+              t.status,
+              market,
+            )
           : auction.opensAt && formatWeekdayTime(auction.opensAt, market)}
       </span>
     </span>

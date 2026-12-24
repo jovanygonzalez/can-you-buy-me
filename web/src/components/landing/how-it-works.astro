@@ -1,52 +1,56 @@
 ---
-import { Image } from 'astro:assets';
+import { Image } from "astro:assets";
 
-import toro from '@/assets/landing/toro.webp';
-import { LANDING_HEADING } from '@/components/landing/heading';
-import StartLink from '@/components/landing/start-link';
-import WaveBand from '@/components/wave-band.astro';
+import toro from "@/assets/landing/toro.webp";
+import { LANDING_HEADING } from "@/components/landing/heading";
+import StartLink from "@/components/landing/start-link";
+import WaveBand from "@/components/wave-band.astro";
 
 const steps = [
-	{
-		title: 'Guarda tu tarjeta',
-		body: 'Stripe la verifica y la guarda. Registrarla no genera ningún cargo.',
-	},
-	{
-		title: 'Puja en vivo',
-		body: 'Todos ven la misma cifra al mismo tiempo. Si te superan, lo sabes al instante.',
-	},
-	{
-		title: 'Llévatela',
-		body: 'Solo se cobra a tu tarjeta si ganas. Si no, no se cobra nada.',
-	},
+  {
+    title: "Guarda tu tarjeta",
+    body: "Stripe la verifica y la guarda. Registrarla no genera ningún cargo.",
+  },
+  {
+    title: "Puja en vivo",
+    body: "Todos ven la misma cifra al mismo tiempo. Si te superan, lo sabes al instante.",
+  },
+  {
+    title: "Llévatela",
+    body: "Solo se cobra a tu tarjeta si ganas. Si no, no se cobra nada.",
+  },
 ];
 ---
 
 <!-- El fondo sigue a la pieza elegida en el inicio (data-campo de la página). -->
-<WaveBand id="como-funciona" class="mt-[200px] max-[640px]:mt-[150px]" fillClass="landing-tint">
-	<div class="relative mx-auto flex max-w-[1304px] flex-col gap-16 px-8 pt-6 pb-[104px] max-[640px]:px-5">
-		<Image
-			src={toro}
-			alt="Cabeza de toro en bronce"
-			data-float="0.05"
-			class="absolute top-[-250px] right-12 h-auto w-[clamp(130px,19vw,250px)]"
-		/>
-		<h2 class:list={[LANDING_HEADING, 'max-w-[800px]']}>Pujar es gratis. Solo paga quien gana.</h2>
-		<ol
-			class="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-12 max-[1100px]:grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] max-[1100px]:gap-8"
-		>
-			{
-				steps.map(({ title, body }, i) => (
-					<li class="flex flex-col gap-2.5">
-						<span class="text-[88px] leading-[0.9] font-bold tracking-[-0.03em] max-[640px]:text-[60px]">
-							{i + 1}
-						</span>
-						<strong class="text-[26px] leading-[1.2] font-[650] tracking-[-0.02em]">{title}</strong>
-						<span class="max-w-80">{body}</span>
-					</li>
-				))
-			}
-		</ol>
-		<StartLink client:visible />
-	</div>
+<WaveBand
+  id="como-funciona"
+  class="mt-[200px] max-[640px]:mt-[150px]"
+  fillClass="landing-tint"
+>
+  <div class="relative mx-auto flex max-w-[1304px] flex-col gap-16 px-8 pt-6 pb-[104px] max-[640px]:px-5">
+    <Image
+      src={toro}
+      alt="Cabeza de toro en bronce"
+      data-float="0.05"
+      class="absolute top-[-250px] right-12 h-auto w-[clamp(130px,19vw,250px)]"
+    />
+    <h2 class:list={[LANDING_HEADING, "max-w-[800px]"]}>
+      Pujar es gratis. Solo paga quien gana.
+    </h2>
+    <ol class="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-12 max-[1100px]:grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] max-[1100px]:gap-8">
+      {steps.map(({ title, body }, i) => (
+        <li class="flex flex-col gap-2.5">
+          <span class="text-[88px] leading-[0.9] font-bold tracking-[-0.03em] max-[640px]:text-[60px]">
+            {i + 1}
+          </span>
+          <strong class="text-[26px] leading-[1.2] font-[650] tracking-[-0.02em]">
+            {title}
+          </strong>
+          <span class="max-w-80">{body}</span>
+        </li>
+      ))}
+    </ol>
+    <StartLink client:visible />
+  </div>
 </WaveBand>

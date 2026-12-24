@@ -63,8 +63,7 @@ const es = {
     payBody:
       "Guardamos tu tarjeta para validar tu puja. El cobro se hace después del cierre.",
     commitTitle: "Tu puja es un compromiso",
-    commitBody:
-      "Si nadie la supera, la pieza es tuya al precio que ofreciste.",
+    commitBody: "Si nadie la supera, la pieza es tuya al precio que ofreciste.",
   },
   bid: {
     card: "Pujas",
@@ -204,7 +203,8 @@ const pt: Messages = {
     payBody:
       "Guardamos seu cartão para validar seu lance. A cobrança é feita depois do encerramento.",
     commitTitle: "Seu lance é um compromisso",
-    commitBody: "Se ninguém superar, a peça é sua pelo preço que você ofereceu.",
+    commitBody:
+      "Se ninguém superar, a peça é sua pelo preço que você ofereceu.",
   },
   bid: {
     card: "Lances",

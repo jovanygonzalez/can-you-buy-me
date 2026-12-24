@@ -41,7 +41,10 @@ function SessionButton() {
   }
   if (session === "in") return <AccountMenu />;
   return (
-    <a href={loginPath(new URL(window.location.href))} className={cn(BUTTON, "px-5")}>
+    <a
+      href={loginPath(new URL(window.location.href))}
+      className={cn(BUTTON, "px-5")}
+    >
       {t.nav.signIn}
     </a>
   );

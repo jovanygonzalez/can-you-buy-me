@@ -102,7 +102,9 @@ async function listBids(auctionId: number): Promise<ClosedBid[]> {
     { timeoutMs: TIMEOUT_MS },
   );
   if (bids.length === 0) {
-    throw new Error(`la subasta ${auctionId} tiene precio final, pero no pujas`);
+    throw new Error(
+      `la subasta ${auctionId} tiene precio final, pero no pujas`,
+    );
   }
   return bids.map(({ bidderId, bidderAlias, amount, placedAtUnixMs }) => ({
     bidder: { id: bidderId, alias: bidderAlias },

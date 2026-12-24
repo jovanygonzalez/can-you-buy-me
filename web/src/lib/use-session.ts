@@ -1,10 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import {
-  getUserId,
-  isAuthenticated,
-  subscribeSession,
-} from "@/lib/auth";
+import { getUserId, isAuthenticated, subscribeSession } from "@/lib/auth";
 import { loginPath } from "@/lib/next-path";
 
 /** "unknown": en el HTML estático y al hidratar todavía no se puede saber. */

@@ -1,24 +1,31 @@
 ---
-import LiveDrop from '@/components/piece/live-drop.astro';
-import SiteHeader from '@/components/site-header.astro';
-import Layout from '@/layouts/Layout.astro';
-import { getPieces, type Piece } from '@/lib/pieces';
+import LiveDrop from "@/components/piece/live-drop.astro";
+import SiteHeader from "@/components/site-header.astro";
+import Layout from "@/layouts/Layout.astro";
+import { getPieces, type Piece } from "@/lib/pieces";
 
 export async function getStaticPaths() {
-	// Todas en vivo, también las cerradas: la página de una pieza vendida solo está en español.
-	const pieces = (await getPieces()).filter((piece) => piece.country === 'BR');
-	return pieces.map((piece) => ({ params: { id: String(piece.id) }, props: { piece } }));
+  // Todas en vivo, también las cerradas: la página de una pieza vendida solo está en español.
+  const pieces = (await getPieces()).filter((piece) => piece.country === "BR");
+  return pieces.map((piece) => ({
+    params: { id: String(piece.id) },
+    props: { piece },
+  }));
 }
 
 interface Props {
-	piece: Piece;
+  piece: Piece;
 }
 
 const { piece } = Astro.props;
 const { title, summary, description = summary } = piece;
 ---
 
-<Layout title={`${title} — Can You Buy Me`} description={description} country="BR">
-	<SiteHeader current="auctions" country="BR" />
-	<LiveDrop piece={piece} />
+<Layout
+  title={`${title} — Can You Buy Me`}
+  description={description}
+  country="BR"
+>
+  <SiteHeader current="auctions" country="BR" />
+  <LiveDrop piece={piece} />
 </Layout>

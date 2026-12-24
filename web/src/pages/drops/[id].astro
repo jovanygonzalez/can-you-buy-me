@@ -1,23 +1,28 @@
 ---
-import ClosedLot from '@/components/piece/closed-lot.astro';
-import LiveDrop from '@/components/piece/live-drop.astro';
-import SiteHeader from '@/components/site-header.astro';
-import Layout from '@/layouts/Layout.astro';
-import { getClosedLots, type ClosedLot as Lot } from '@/lib/closed-lots';
-import { currentAuctionIds } from '@/lib/current-auction-ids';
-import { getPieces, type Piece } from '@/lib/pieces';
+import ClosedLot from "@/components/piece/closed-lot.astro";
+import LiveDrop from "@/components/piece/live-drop.astro";
+import SiteHeader from "@/components/site-header.astro";
+import Layout from "@/layouts/Layout.astro";
+import { getClosedLots, type ClosedLot as Lot } from "@/lib/closed-lots";
+import { currentAuctionIds } from "@/lib/current-auction-ids";
+import { getPieces, type Piece } from "@/lib/pieces";
 
 export async function getStaticPaths() {
-	const lots = new Map((await getClosedLots()).map((lot) => [lot.piece.id, lot]));
-	// La subasta actual sigue en vivo aunque ya cerró: ahí ve su resultado quien ganó.
-	lots.delete(currentAuctionIds.MX);
+  const lots = new Map(
+    (await getClosedLots()).map((lot) => [lot.piece.id, lot]),
+  );
+  // La subasta actual sigue en vivo aunque ya cerró: ahí ve su resultado quien ganó.
+  lots.delete(currentAuctionIds.MX);
 
-	return (await getPieces())
-		.filter((piece) => piece.country === 'MX')
-		.map((piece) => {
-			const lot = lots.get(piece.id);
-			return { params: { id: String(piece.id) }, props: lot ? { lot } : { piece } };
-		});
+  return (await getPieces())
+    .filter((piece) => piece.country === "MX")
+    .map((piece) => {
+      const lot = lots.get(piece.id);
+      return {
+        params: { id: String(piece.id) },
+        props: lot ? { lot } : { piece },
+      };
+    });
 }
 
 /** Una pieza que se puede pujar o una ya vendida. */
@@ -28,6 +33,6 @@ const { title, summary, description = summary } = piece ?? lot.piece;
 ---
 
 <Layout title={`${title} — Can You Buy Me`} description={description}>
-	<SiteHeader current="auctions" />
-	{piece ? <LiveDrop piece={piece} /> : <ClosedLot lot={lot} />}
+  <SiteHeader current="auctions" />
+  {piece ? <LiveDrop piece={piece} /> : <ClosedLot lot={lot} />}
 </Layout>

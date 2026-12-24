@@ -1,0 +1,2 @@
+# Mismos finales de línea en Windows, Linux y el CI (Prettier exige LF)
+* text=auto eol=lf

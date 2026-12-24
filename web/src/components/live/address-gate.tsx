@@ -51,9 +51,7 @@ export function AddressGate({ onSaved, onClosed }: AddressGateProps) {
         open={open}
         onOpenChange={setOpen}
         title={t.address.formTitle}
-        onClosed={() =>
-          button.current ? button.current.focus() : onClosed()
-        }
+        onClosed={() => (button.current ? button.current.focus() : onClosed())}
       >
         <div className="px-3">
           <AddressForm embedded onSave={onSaved} />

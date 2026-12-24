@@ -30,9 +30,7 @@ export function PurchaseDetails({
         {stage === "pago-en-proceso" && <p>Estamos preparando tu pieza.</p>}
         {!pending && <p>Paquetería asegurada</p>}
         <p>
-          {pending
-            ? "Aquí verás tu número de guía."
-            : `Guía ${trackingNumber}`}
+          {pending ? "Aquí verás tu número de guía." : `Guía ${trackingNumber}`}
         </p>
       </Detail>
       <Detail title="Dirección">

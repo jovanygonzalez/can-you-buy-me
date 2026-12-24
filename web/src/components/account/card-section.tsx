@@ -1,7 +1,10 @@
 import { CircleAlert, CircleCheck, CreditCard, Lock } from "lucide-react";
 import type { FormEvent } from "react";
 
-import { AccountSection, SavedValue } from "@/components/account/account-section";
+import {
+  AccountSection,
+  SavedValue,
+} from "@/components/account/account-section";
 import { StatusStrip } from "@/components/live/status-strip";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -35,7 +38,13 @@ export function CardSection({ card, onSave }: CardSectionProps) {
   );
 }
 
-function CurrentCard({ card, onEdit }: { card: CardState; onEdit: () => void }) {
+function CurrentCard({
+  card,
+  onEdit,
+}: {
+  card: CardState;
+  onEdit: () => void;
+}) {
   if (card.status === "declined") {
     return (
       <div className="flex flex-col items-start gap-4">
@@ -56,7 +65,11 @@ function CurrentCard({ card, onEdit }: { card: CardState; onEdit: () => void }) 
         icon={CreditCard}
         title="Agrega una tarjeta para pujar"
         action={
-          <Button size="xl" onClick={onEdit} className="px-6 max-[640px]:w-full">
+          <Button
+            size="xl"
+            onClick={onEdit}
+            className="px-6 max-[640px]:w-full"
+          >
             Agregar tarjeta
           </Button>
         }
@@ -101,7 +114,12 @@ function CurrentCard({ card, onEdit }: { card: CardState; onEdit: () => void }) 
  * Element de Stripe. Nunca capturar un número de tarjeta en un campo propio.
  */
 const SAMPLE_FIELDS = [
-  { id: "numero", label: "Número de tarjeta", value: "4242 4242 4242 4242", wide: true },
+  {
+    id: "numero",
+    label: "Número de tarjeta",
+    value: "4242 4242 4242 4242",
+    wide: true,
+  },
   { id: "vencimiento", label: "Vencimiento", value: "08 / 29" },
   { id: "codigo", label: "Código de seguridad", value: "123" },
 ];
@@ -140,7 +158,11 @@ function CardForm({
           ))}
         </div>
         <p className="flex gap-2 text-[15px] leading-[21px] text-cybm-muted">
-          <Lock aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.7} />
+          <Lock
+            aria-hidden="true"
+            className="size-5 shrink-0"
+            strokeWidth={1.7}
+          />
           Stripe guarda tu tarjeta. Nosotros no vemos el número completo.
         </p>
       </div>

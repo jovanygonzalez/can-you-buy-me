@@ -1,59 +1,77 @@
 ---
-import { getImage } from 'astro:assets';
+import { getImage } from "astro:assets";
 
-import AuctionBar from '@/components/landing/auction-bar';
-import CategoryWall from '@/components/landing/category-wall.astro';
-import HeroStage from '@/components/landing/hero-stage';
-import HowItWorks from '@/components/landing/how-it-works.astro';
-import SellPiece from '@/components/landing/sell-piece.astro';
-import SoldLots from '@/components/landing/sold-lots.astro';
-import SiteFooter from '@/components/site-footer.astro';
-import SiteHeader from '@/components/site-header.astro';
-import Layout from '@/layouts/Layout.astro';
-import { heroPieces } from '@/lib/landing-pieces';
-import { getCurrentPiece } from '@/lib/pieces';
+import AuctionBar from "@/components/landing/auction-bar";
+import CategoryWall from "@/components/landing/category-wall.astro";
+import HeroStage from "@/components/landing/hero-stage";
+import HowItWorks from "@/components/landing/how-it-works.astro";
+import SellPiece from "@/components/landing/sell-piece.astro";
+import SoldLots from "@/components/landing/sold-lots.astro";
+import SiteFooter from "@/components/site-footer.astro";
+import SiteHeader from "@/components/site-header.astro";
+import Layout from "@/layouts/Layout.astro";
+import { heroPieces } from "@/lib/landing-pieces";
+import { getCurrentPiece } from "@/lib/pieces";
 
-import '@/components/landing/landing.css';
+import "@/components/landing/landing.css";
 
-const ROOT_ID = 'landing';
+const ROOT_ID = "landing";
 
-const { id, title, cover } = await getCurrentPiece('MX');
+const { id, title, cover } = await getCurrentPiece("MX");
 const href = `/drops/${id}`;
 const photo = await getImage({ src: cover.src, width: 160, quality: 85 });
 const pieces = await heroPieces();
+
+const ARTIC_LICENSE = "https://www.artic.edu/open-access/open-access-images";
 ---
 
 <Layout
-	title="Can You Buy Me — subastas en vivo de una sola pieza"
-	description="Una pieza a la vez, en vivo. Ver es gratis, pujar también: solo paga quien gana."
+  title="Can You Buy Me — subastas en vivo de una sola pieza"
+  description="Una pieza a la vez, en vivo. Ver es gratis, pujar también: solo paga quien gana."
 >
-	<!-- data-campo cambia con la pieza elegida en el inicio y tiñe la página. -->
-	<div id={ROOT_ID} data-campo="artesanias" class="overflow-x-clip text-lg leading-[1.5]">
-		<SiteHeader variant="landing" />
-		<main>
-			<!-- Precio y estado solo existen en el navegador: nada de eso va en el HTML. -->
-			<section
-				aria-label="Subasta destacada"
-				class="relative z-4 mx-auto max-w-[1304px] px-8 pt-[22px] max-[640px]:px-5"
-			>
-				<AuctionBar client:only="react" href={href} title={title} photo={photo.src}>
-					<div slot="fallback" class="h-[82px] max-[640px]:h-[236px]"></div>
-				</AuctionBar>
-			</section>
-			<HeroStage client:load pieces={pieces} initial="artesanias" auctionHref={href} rootId={ROOT_ID} />
-			<CategoryWall />
-			<HowItWorks />
-			<SoldLots />
-			<SellPiece />
-		</main>
-		<SiteFooter variant="landing">
-			Imágenes ilustrativas. Cámara, sillón, esculturas, jarrón, elefante y marco:
-			<a href="https://polyhaven.com/license">Poly Haven</a>, CC0. Pinturas:
-			<a href="https://www.artic.edu/open-access/open-access-images">Art Institute of Chicago</a>, CC0.
-		</SiteFooter>
-	</div>
+  <!-- data-campo cambia con la pieza elegida en el inicio y tiñe la página. -->
+  <div
+    id={ROOT_ID}
+    data-campo="artesanias"
+    class="overflow-x-clip text-lg leading-[1.5]"
+  >
+    <SiteHeader variant="landing" />
+    <main>
+      <!-- Precio y estado solo existen en el navegador: nada de eso va en el HTML. -->
+      <section
+        aria-label="Subasta destacada"
+        class="relative z-4 mx-auto max-w-[1304px] px-8 pt-[22px] max-[640px]:px-5"
+      >
+        <AuctionBar
+          client:only="react"
+          href={href}
+          title={title}
+          photo={photo.src}
+        >
+          <div slot="fallback" class="h-[82px] max-[640px]:h-[236px]"></div>
+        </AuctionBar>
+      </section>
+      <HeroStage
+        client:load
+        pieces={pieces}
+        initial="artesanias"
+        auctionHref={href}
+        rootId={ROOT_ID}
+      />
+      <CategoryWall />
+      <HowItWorks />
+      <SoldLots />
+      <SellPiece />
+    </main>
+    <SiteFooter variant="landing">
+      Imágenes ilustrativas. Cámara, sillón, esculturas, jarrón, elefante y
+      marco:
+      <a href="https://polyhaven.com/license">Poly Haven</a>, CC0. Pinturas:
+      <a href={ARTIC_LICENSE}>Art Institute of Chicago</a>, CC0.
+    </SiteFooter>
+  </div>
 </Layout>
 
 <script>
-	import '@/components/landing/scroll-motion';
+  import "@/components/landing/scroll-motion";
 </script>

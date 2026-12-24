@@ -1,7 +1,10 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useEffect, useState } from "react";
 
-import { AccessLayout, type AccessPhoto } from "@/components/login/access-layout";
+import {
+  AccessLayout,
+  type AccessPhoto,
+} from "@/components/login/access-layout";
 import { GoogleButton } from "@/components/login/google-button";
 import { InAppNotice } from "@/components/login/in-app-notice";
 import { ProviderButton } from "@/components/login/provider-button";
@@ -170,7 +173,8 @@ export default function LoginPanel({ pieces }: LoginPanelProps) {
             <h1
               className={cn(
                 "text-[42px] leading-[47px] font-[650] tracking-[-0.02em] text-balance",
-                bidPiece && "max-[900px]:text-[29px] max-[900px]:leading-[33px]",
+                bidPiece &&
+                  "max-[900px]:text-[29px] max-[900px]:leading-[33px]",
               )}
             >
               {bidPiece && amount

@@ -20,37 +20,39 @@
 
 @theme {
   /* -- Brand / interactive ------------------------------------------------ */
-  --color-cybm-primary: #20231f;        /* primary action (bid, CTA) — "Tinta" */
-  --color-cybm-primary-ink: #ffffff;    /* text/icon on primary */
+  --color-cybm-primary: #20231f; /* primary action (bid, CTA) — "Tinta" */
+  --color-cybm-primary-ink: #ffffff; /* text/icon on primary */
 
   /* -- Surfaces ----------------------------------------------------------- */
-  --color-cybm-bg: #ffffff;             /* page background — "Blanco" */
-  --color-cybm-surface: #ffffff;        /* cards, panels */
-  --color-cybm-mist: #f4f4f1;           /* behind photos, neutral strips — "Niebla" */
-  --color-cybm-border: #e2e2dd;         /* hairlines, dividers — "Línea" */
-  --color-cybm-border-strong: #858881;  /* outline of inputs and outline buttons (3.6:1) */
+  --color-cybm-bg: #ffffff; /* page background — "Blanco" */
+  --color-cybm-surface: #ffffff; /* cards, panels */
+  --color-cybm-mist: #f4f4f1; /* behind photos, neutral strips — "Niebla" */
+  --color-cybm-border: #e2e2dd; /* hairlines, dividers — "Línea" */
+  --color-cybm-border-strong: #858881; /* outline of inputs and outline buttons (3.6:1) */
 
   /* -- Text --------------------------------------------------------------- */
-  --color-cybm-ink: #20231f;            /* primary text — "Tinta" */
-  --color-cybm-muted: #62655f;          /* secondary text — "Gris" */
-  --color-cybm-idle: #a5a8a1;           /* inactive dot (auction closed) */
+  --color-cybm-ink: #20231f; /* primary text — "Tinta" */
+  --color-cybm-muted: #62655f; /* secondary text — "Gris" */
+  --color-cybm-idle: #a5a8a1; /* inactive dot (auction closed) */
 
   /* -- Feedback ----------------------------------------------------------- */
-  --color-cybm-success: #1c6444;        /* winning / bid accepted */
+  --color-cybm-success: #1c6444; /* winning / bid accepted */
   --color-cybm-success-soft: #e8f2eb;
-  --color-cybm-danger: #97400f;         /* outbid / error */
+  --color-cybm-danger: #97400f; /* outbid / error */
   --color-cybm-danger-soft: #fbeee4;
 
   /* -- Typography (installed via @fontsource-variable/hanken-grotesk) ----- */
   --font-sans: "Hanken Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Hanken Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-display:
+    "Hanken Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
 
   /* -- Shape -------------------------------------------------------------- */
   --radius-cybm: 0.75rem;
-  --radius-cybm-cta: 0.875rem;          /* main action button */
-  --radius-cybm-card: 1.25rem;          /* bid card, small photos */
-  --radius-cybm-media: 1.5rem;          /* large photos */
-  --shadow-cybm-card: 0 1px 2px rgb(32 35 31 / 0.05), 0 12px 32px rgb(32 35 31 / 0.09);
+  --radius-cybm-cta: 0.875rem; /* main action button */
+  --radius-cybm-card: 1.25rem; /* bid card, small photos */
+  --radius-cybm-media: 1.5rem; /* large photos */
+  --shadow-cybm-card:
+    0 1px 2px rgb(32 35 31 / 0.05), 0 12px 32px rgb(32 35 31 / 0.09);
 }
 
 @theme inline {

@@ -86,7 +86,8 @@ export function useLiveAuction(auctionId: number): {
           { timeoutMs: TIMEOUT_MS },
         );
         if (response.success) setJustBid(true);
-        else if (response.rejection === BidRejection.NOT_OPEN) reason = "closed";
+        else if (response.rejection === BidRejection.NOT_OPEN)
+          reason = "closed";
         else reason = "outpaced";
       } catch (error) {
         console.warn("PlaceBid:", error);

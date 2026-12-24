@@ -1,4 +1,9 @@
-import { MOCK_TOKEN, clearSession, setSession, type Provider } from "@/lib/auth";
+import {
+  MOCK_TOKEN,
+  clearSession,
+  setSession,
+  type Provider,
+} from "@/lib/auth";
 
 /**
  * Entrada simulada, sin proveedor ni backend: solo en desarrollo y solo para

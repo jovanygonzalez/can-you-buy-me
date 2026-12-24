@@ -60,9 +60,7 @@ function Auction({
         <h2 className="text-lg leading-6 font-semibold">
           {t.catalog.noneTitle}
         </h2>
-        <p className="leading-[25px] text-cybm-muted">
-          {t.catalog.noneBody}
-        </p>
+        <p className="leading-[25px] text-cybm-muted">{t.catalog.noneBody}</p>
       </section>
     );
   }
@@ -77,9 +75,7 @@ function Auction({
       <div
         className={cn(
           "flex h-[clamp(300px,32vw,400px)] min-w-0 flex-[1_1_min(560px,100%)] items-center justify-center rounded-cybm-media p-6",
-          live
-            ? "piece-border"
-            : "border-4 border-transparent bg-cybm-mist",
+          live ? "piece-border" : "border-4 border-transparent bg-cybm-mist",
         )}
       >
         <img

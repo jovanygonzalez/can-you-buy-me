@@ -31,25 +31,25 @@ Al cerrar la subasta no hay que cambiar nada aquí.
 
 Los textos van en el idioma del país.
 
-| Campo | | Para qué |
-|---|---|---|
-| `country` | Obligatorio | `MX` o `BR` |
-| `title` | Obligatorio | Nombre de la pieza |
-| `summary` | Obligatorio | Una línea para el catálogo |
-| `category` | Obligatorio | Se usa en el buscador |
-| `cover` | Obligatorio | Foto principal, recortada |
-| `card.palette` | Obligatorio | Colores de la pieza |
-| `specs` | Obligatorio | Ficha: lista de `label` y `value` |
-| `subtitle` | | Línea bajo el título; sin ella, una pieza cerrada muestra `summary` |
-| `description` | | Texto para Google y WhatsApp; sin él se usa `summary` |
-| `names` | | Nombre en el idioma del otro país, por ejemplo `BR: Vaso de barro preto` |
-| `keywords` | | Palabras extra para el buscador |
-| `facts` | | Datos destacados con ícono |
-| `story`, `closeUps`, `process` | | Secciones con fotos; la que falte no se muestra |
-| `disclosure` | | Advertencia propia de la pieza |
-| `turntable` | | Fotos del giro; sin él se muestra `cover` |
-| `card.style` | | Estilo del card de puja; por defecto `filo` |
-| `card.art` | | Imágenes que piden los estilos `textura`, `vitrina` y `asomada` |
+| Campo                          |             | Para qué                                                                 |
+| ------------------------------ | ----------- | ------------------------------------------------------------------------ |
+| `country`                      | Obligatorio | `MX` o `BR`                                                              |
+| `title`                        | Obligatorio | Nombre de la pieza                                                       |
+| `summary`                      | Obligatorio | Una línea para el catálogo                                               |
+| `category`                     | Obligatorio | Se usa en el buscador                                                    |
+| `cover`                        | Obligatorio | Foto principal, recortada                                                |
+| `card.palette`                 | Obligatorio | Colores de la pieza                                                      |
+| `specs`                        | Obligatorio | Ficha: lista de `label` y `value`                                        |
+| `subtitle`                     |             | Línea bajo el título; sin ella, una pieza cerrada muestra `summary`      |
+| `description`                  |             | Texto para Google y WhatsApp; sin él se usa `summary`                    |
+| `names`                        |             | Nombre en el idioma del otro país, por ejemplo `BR: Vaso de barro preto` |
+| `keywords`                     |             | Palabras extra para el buscador                                          |
+| `facts`                        |             | Datos destacados con ícono                                               |
+| `story`, `closeUps`, `process` |             | Secciones con fotos; la que falte no se muestra                          |
+| `disclosure`                   |             | Advertencia propia de la pieza                                           |
+| `turntable`                    |             | Fotos del giro; sin él se muestra `cover`                                |
+| `card.style`                   |             | Estilo del card de puja; por defecto `filo`                              |
+| `card.art`                     |             | Imágenes que piden los estilos `textura`, `vitrina` y `asomada`          |
 
 `07-mascara-maya` usa casi todos. Las reglas y las opciones de cada lista están en `src/content.config.ts`.
 

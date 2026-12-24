@@ -1,34 +1,41 @@
 ---
-import { getImage } from 'astro:assets';
+import { getImage } from "astro:assets";
 
-import LoginPanel, { type LoginPiece } from '@/components/login/login-panel';
-import Layout from '@/layouts/Layout.astro';
-import { countries, defaultCountry, marketPath, type Country } from '@/lib/market';
-import { getCurrentPiece } from '@/lib/pieces';
+import LoginPanel, { type LoginPiece } from "@/components/login/login-panel";
+import Layout from "@/layouts/Layout.astro";
+import {
+  countries,
+  defaultCountry,
+  marketPath,
+  type Country,
+} from "@/lib/market";
+import { getCurrentPiece } from "@/lib/pieces";
 
 async function pieceOf(country: Country): Promise<LoginPiece> {
-	const { id, title, names, cover } = await getCurrentPiece(country);
-	// Esta página existe solo en español.
-	const name = names[defaultCountry] ?? title;
-	const photo = await getImage({ src: cover.src, width: 880, quality: 85 });
-	return {
-		path: marketPath(country, `/drops/${id}`),
-		country,
-		name,
-		photo: { src: photo.src, alt: name },
-	};
+  const { id, title, names, cover } = await getCurrentPiece(country);
+  // Esta página existe solo en español.
+  const name = names[defaultCountry] ?? title;
+  const photo = await getImage({ src: cover.src, width: 880, quality: 85 });
+  return {
+    path: marketPath(country, `/drops/${id}`),
+    country,
+    name,
+    photo: { src: photo.src, alt: name },
+  };
 }
 
 const { story, cover } = await getCurrentPiece(defaultCountry);
 const main = await pieceOf(defaultCountry);
 const featured: LoginPiece = {
-	...main,
-	detail: story?.title,
-	photo: { ...main.photo, alt: cover.alt },
+  ...main,
+  detail: story?.title,
+  photo: { ...main.photo, alt: cover.alt },
 };
-const others = await Promise.all(countries.filter((id) => id !== defaultCountry).map(pieceOf));
+const others = await Promise.all(
+  countries.filter((id) => id !== defaultCountry).map(pieceOf),
+);
 ---
 
 <Layout title="Entrar — Can You Buy Me">
-	<LoginPanel client:only="react" pieces={[featured, ...others]} />
+  <LoginPanel client:only="react" pieces={[featured, ...others]} />
 </Layout>

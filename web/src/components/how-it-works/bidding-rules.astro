@@ -1,39 +1,44 @@
 ---
-import { CONTAINER, HEADING } from '@/components/how-it-works/styles';
+import { CONTAINER, HEADING } from "@/components/how-it-works/styles";
 
 const rules = [
-	{
-		title: 'Guarda una tarjeta',
-		body: 'Stripe la verifica y la guarda. No genera ningún cargo y nosotros solo vemos los últimos cuatro dígitos.',
-	},
-	{
-		title: 'Sube $100 o más',
-		body: 'Elige $100, $200 o $500, o escribe tu monto. Si escribes el triple de la puja actual o más, te pedimos confirmarlo.',
-	},
-	{
-		title: 'Cada puja es un compromiso de compra',
-		body: 'Si nadie la supera, la pieza es tuya al precio que ofreciste.',
-	},
-	{
-		title: 'No hay empates',
-		body: 'Si dos personas mandan el mismo monto, cuenta la puja que llegó primero. La otra tiene que subir.',
-	},
+  {
+    title: "Guarda una tarjeta",
+    body: "Stripe la verifica y la guarda. No genera ningún cargo y nosotros solo vemos los últimos cuatro dígitos.",
+  },
+  {
+    title: "Sube $100 o más",
+    body: "Elige $100, $200 o $500, o escribe tu monto. Si escribes el triple de la puja actual o más, te pedimos confirmarlo.",
+  },
+  {
+    title: "Cada puja es un compromiso de compra",
+    body: "Si nadie la supera, la pieza es tuya al precio que ofreciste.",
+  },
+  {
+    title: "No hay empates",
+    body: "Si dos personas mandan el mismo monto, cuenta la puja que llegó primero. La otra tiene que subir.",
+  },
 ];
 ---
 
 <section
-	aria-labelledby="reglas"
-	class:list={[CONTAINER, 'mt-24 flex flex-wrap gap-x-16 gap-y-10 max-[740px]:mt-20']}
+  aria-labelledby="reglas"
+  class:list={[
+    CONTAINER,
+    "mt-24 flex flex-wrap gap-x-16 gap-y-10 max-[740px]:mt-20",
+  ]}
 >
-	<h2 id="reglas" class:list={[HEADING, 'flex-[1_1_340px]']}>Las reglas para pujar</h2>
-	<div class="min-w-0 flex-[2_1_640px] divide-y divide-cybm-border">
-		{
-			rules.map(({ title, body }) => (
-				<div class="flex flex-wrap gap-x-8 gap-y-2 py-7 first:pt-2">
-					<h3 class="flex-[1_1_260px] text-[22px] leading-7 font-[650] tracking-[-0.02em] text-balance">{title}</h3>
-					<p class="flex-[1.4_1_360px] text-pretty text-cybm-muted">{body}</p>
-				</div>
-			))
-		}
-	</div>
+  <h2 id="reglas" class:list={[HEADING, "flex-[1_1_340px]"]}>
+    Las reglas para pujar
+  </h2>
+  <div class="min-w-0 flex-[2_1_640px] divide-y divide-cybm-border">
+    {rules.map(({ title, body }) => (
+      <div class="flex flex-wrap gap-x-8 gap-y-2 py-7 first:pt-2">
+        <h3 class="flex-[1_1_260px] text-[22px] leading-7 font-[650] tracking-[-0.02em] text-balance">
+          {title}
+        </h3>
+        <p class="flex-[1.4_1_360px] text-pretty text-cybm-muted">{body}</p>
+      </div>
+    ))}
+  </div>
 </section>

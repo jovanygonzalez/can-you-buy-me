@@ -9,12 +9,7 @@ import { accountClient } from "@/lib/grpc";
 import * as mock from "@/lib/mock/session";
 
 /** "unchecked": el formato es válido; si está ocupado se sabe al guardar. */
-export type AliasStatus =
-  | "empty"
-  | "invalid"
-  | "taken"
-  | "free"
-  | "unchecked";
+export type AliasStatus = "empty" | "invalid" | "taken" | "free" | "unchecked";
 
 export const isMockSession = () => getToken() === MOCK_TOKEN;
 

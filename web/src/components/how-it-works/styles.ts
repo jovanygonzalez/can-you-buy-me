@@ -10,5 +10,4 @@ export const ROW =
   "flex flex-wrap items-center max-[1100px]:flex-nowrap max-[1100px]:gap-10 max-[740px]:flex-col max-[740px]:items-stretch";
 
 /** Columna de ROW; la base se define en cada sección. */
-export const COLUMN =
-  "min-w-0 max-[1100px]:flex-[1_1_0] max-[740px]:flex-none";
+export const COLUMN = "min-w-0 max-[1100px]:flex-[1_1_0] max-[740px]:flex-none";

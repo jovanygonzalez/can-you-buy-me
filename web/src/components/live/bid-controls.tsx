@@ -48,7 +48,9 @@ export function BidControls({
 
   // Al volver de entrar: el monto rápido elegido o, si no era uno, el campo libre.
   const [pending] = useState(() => readPendingBid(window.location.search));
-  const pendingRaise = raises.find((value) => currentAmount + value === pending);
+  const pendingRaise = raises.find(
+    (value) => currentAmount + value === pending,
+  );
   const pendingCustom = pending !== null && pendingRaise === undefined;
 
   const [mode, setMode] = useState<Mode>(pendingCustom ? "custom" : "quick");

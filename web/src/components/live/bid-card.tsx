@@ -45,11 +45,7 @@ interface BidCardProps {
 }
 
 /** Contenido del card de puja, igual en todos los estilos. */
-export function BidCard({
-  auction,
-  phase,
-  stackedHeader,
-}: BidCardProps) {
+export function BidCard({ auction, phase, stackedHeader }: BidCardProps) {
   const { country, market, t } = useMarket();
   const { price, leader, standing, connection, rejection, bids } = auction;
   // Simulado: la dirección vive en memoria, igual que las pujas.
@@ -82,11 +78,7 @@ export function BidCard({
 
   return (
     <div className="relative flex flex-col gap-4 p-6 max-[900px]:gap-2.5 max-[900px]:p-4">
-      <CardHeader
-        phase={phase}
-        auction={auction}
-        stacked={stackedHeader}
-      />
+      <CardHeader phase={phase} auction={auction} stacked={stackedHeader} />
 
       <div>
         <p className="text-[15px] leading-[21px] text-cybm-muted">
@@ -105,9 +97,7 @@ export function BidCard({
           >
             {formatPrice(price, market)}
           </span>
-          <span className="text-base text-cybm-muted">
-            {market.currency}
-          </span>
+          <span className="text-base text-cybm-muted">{market.currency}</span>
         </p>
       </div>
 

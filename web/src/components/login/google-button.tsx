@@ -9,7 +9,11 @@ interface GoogleButtonProps {
 }
 
 /** Botón oficial de Google. Su alto se reserva para que la página no salte. */
-export function GoogleButton({ disabled, onToken, onError }: GoogleButtonProps) {
+export function GoogleButton({
+  disabled,
+  onToken,
+  onError,
+}: GoogleButtonProps) {
   const container = useRef<HTMLDivElement>(null);
   // Google se queda con la primera función que recibe: la ref le da la actual.
   const handlers = useRef({ onToken, onError });

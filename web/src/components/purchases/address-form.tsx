@@ -218,43 +218,45 @@ export function AddressForm({
         </h3>
       )}
       <div className="grid grid-cols-2 items-start gap-4 max-[640px]:grid-cols-1">
-        {fields.map(({ name, label, error, clean, pattern, wide, ...input }) => {
-          const failed = invalid.has(name);
-          const inputId = `${id}-${name}`;
-          return (
-            <Field
-              key={name}
-              data-invalid={failed}
-              className={cn("gap-1.5", wide && "col-span-full")}
-            >
-              <FieldLabel
-                htmlFor={inputId}
-                className="text-[15px] leading-[21px] font-semibold"
+        {fields.map(
+          ({ name, label, error, clean, pattern, wide, ...input }) => {
+            const failed = invalid.has(name);
+            const inputId = `${id}-${name}`;
+            return (
+              <Field
+                key={name}
+                data-invalid={failed}
+                className={cn("gap-1.5", wide && "col-span-full")}
               >
-                {label}
-              </FieldLabel>
-              <Input
-                id={inputId}
-                name={name}
-                required={error !== undefined}
-                defaultValue={initial?.[name]}
-                aria-invalid={failed}
-                aria-describedby={failed ? `${inputId}-error` : undefined}
-                onChange={() => clearError(name)}
-                className="h-12 rounded-cybm px-3.5 text-cybm-ink md:text-base"
-                {...input}
-              />
-              {failed && (
-                <FieldError
-                  id={`${inputId}-error`}
-                  className="text-[15px] leading-[21px]"
+                <FieldLabel
+                  htmlFor={inputId}
+                  className="text-[15px] leading-[21px] font-semibold"
                 >
-                  {error}
-                </FieldError>
-              )}
-            </Field>
-          );
-        })}
+                  {label}
+                </FieldLabel>
+                <Input
+                  id={inputId}
+                  name={name}
+                  required={error !== undefined}
+                  defaultValue={initial?.[name]}
+                  aria-invalid={failed}
+                  aria-describedby={failed ? `${inputId}-error` : undefined}
+                  onChange={() => clearError(name)}
+                  className="h-12 rounded-cybm px-3.5 text-cybm-ink md:text-base"
+                  {...input}
+                />
+                {failed && (
+                  <FieldError
+                    id={`${inputId}-error`}
+                    className="text-[15px] leading-[21px]"
+                  >
+                    {error}
+                  </FieldError>
+                )}
+              </Field>
+            );
+          },
+        )}
       </div>
       <div className="flex flex-wrap gap-3 max-[640px]:*:flex-auto">
         <Button type="submit" size="xl" className="px-6">

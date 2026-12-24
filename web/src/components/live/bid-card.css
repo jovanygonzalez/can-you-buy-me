@@ -35,7 +35,11 @@
     0 0 90px color-mix(in srgb, var(--pieza-3) 55%, transparent);
 }
 
-.bid-frame:is([data-estilo="textura"], [data-estilo="asomada"], [data-estilo="vitrina"]) {
+.bid-frame:is(
+  [data-estilo="textura"],
+  [data-estilo="asomada"],
+  [data-estilo="vitrina"]
+) {
   --bid-cta: var(--pieza-1);
 }
 
@@ -44,7 +48,8 @@
   border: 4px solid transparent;
   border-radius: calc(var(--radius-cybm-card) + 2px);
   background:
-    linear-gradient(var(--color-cybm-surface), var(--color-cybm-surface)) padding-box,
+    linear-gradient(var(--color-cybm-surface), var(--color-cybm-surface))
+      padding-box,
     conic-gradient(
         from var(--filo-giro),
         var(--pieza-1),

@@ -1,178 +1,214 @@
 ---
-import { CONTAINER } from '@/components/how-it-works/styles';
-import SiteFooter from '@/components/site-footer.astro';
-import SiteHeader from '@/components/site-header.astro';
-import Layout from '@/layouts/Layout.astro';
-import { SUPPORT_EMAIL, supportHref } from '@/lib/contact';
+import { CONTAINER } from "@/components/how-it-works/styles";
+import SiteFooter from "@/components/site-footer.astro";
+import SiteHeader from "@/components/site-header.astro";
+import Layout from "@/layouts/Layout.astro";
+import { SUPPORT_EMAIL, supportHref } from "@/lib/contact";
 
 // Lo que falta va entre corchetes. Al llenarlo todo y con la revisión de un
 // abogado, poner DRAFT en false para quitar el aviso de borrador.
 const DRAFT = true;
-const RESPONSIBLE = '[Nombre completo o razón social]';
-const ADDRESS = '[Calle, número, colonia, código postal, ciudad y estado]';
-const UPDATED = '[Fecha de publicación]';
-const RETENTION = '[plazo definido con un abogado]';
-const CARRIER = '[Paquetería]';
-const HOSTING = '[Proveedor de alojamiento, por ejemplo Amazon Web Services]';
+const RESPONSIBLE = "[Nombre completo o razón social]";
+const ADDRESS = "[Calle, número, colonia, código postal, ciudad y estado]";
+const UPDATED = "[Fecha de publicación]";
+const RETENTION = "[plazo definido con un abogado]";
+const CARRIER = "[Paquetería]";
+const HOSTING = "[Proveedor de alojamiento, por ejemplo Amazon Web Services]";
 
 // Si cambia lo que guarda api/db/migrations o se agrega analítica, actualizar.
 const data = [
-	{
-		title: 'Tu cuenta',
-		text: 'Correo, nombre y foto de perfil, si Google o Apple nos los dan; tu identificador con ese proveedor, tu alias y la fecha de tu último acceso. Nunca recibimos tu contraseña.',
-	},
-	{
-		title: 'Tu entrega',
-		text: 'Quién recibe, teléfono, dirección y las referencias que quieras agregar.',
-	},
-	{
-		title: 'Tu pago',
-		text: 'Stripe recibe y guarda tu tarjeta. Nosotros guardamos los identificadores que nos da Stripe, si tienes una tarjeta activa, y el monto y estado de tus cobros. Son datos financieros. No vemos el número completo de tu tarjeta.',
-	},
-	{
-		title: 'Tu actividad',
-		text: 'Tus pujas, con monto, fecha y hora, y las subastas que ganas.',
-	},
+  {
+    title: "Tu cuenta",
+    text: "Correo, nombre y foto de perfil, si Google o Apple nos los dan; tu identificador con ese proveedor, tu alias y la fecha de tu último acceso. Nunca recibimos tu contraseña.",
+  },
+  {
+    title: "Tu entrega",
+    text: "Quién recibe, teléfono, dirección y las referencias que quieras agregar.",
+  },
+  {
+    title: "Tu pago",
+    text: "Stripe recibe y guarda tu tarjeta. Nosotros guardamos los identificadores que nos da Stripe, si tienes una tarjeta activa, y el monto y estado de tus cobros. Son datos financieros. No vemos el número completo de tu tarjeta.",
+  },
+  {
+    title: "Tu actividad",
+    text: "Tus pujas, con monto, fecha y hora, y las subastas que ganas.",
+  },
 ];
 
 const purposes = [
-	'Crear tu cuenta y darte acceso.',
-	'Recibir tus pujas, mostrar el historial y determinar quién gana.',
-	'Guardar tu tarjeta y cobrarte la puja y el envío si ganas.',
-	'Entregarte la pieza y atender tus dudas o problemas.',
-	'Prevenir fraudes, aclarar disputas y cumplir obligaciones legales.',
+  "Crear tu cuenta y darte acceso.",
+  "Recibir tus pujas, mostrar el historial y determinar quién gana.",
+  "Guardar tu tarjeta y cobrarte la puja y el envío si ganas.",
+  "Entregarte la pieza y atender tus dudas o problemas.",
+  "Prevenir fraudes, aclarar disputas y cumplir obligaciones legales.",
 ];
 
 const recipients = [
-	{ name: 'Google y Apple', reason: 'confirman tu identidad cuando entras con ellos.' },
-	{ name: 'Stripe', reason: 'recibe tu correo, nombre y tarjeta para guardarla y procesar los cobros.' },
-	{ name: CARRIER, reason: 'recibe los datos de entrega si ganas una pieza.' },
-	{ name: HOSTING, reason: 'aloja el sitio y la base de datos.' },
-	{ name: 'Autoridades', reason: 'solo cuando la ley nos obliga.' },
+  {
+    name: "Google y Apple",
+    reason: "confirman tu identidad cuando entras con ellos.",
+  },
+  {
+    name: "Stripe",
+    reason:
+      "recibe tu correo, nombre y tarjeta para guardarla y procesar los cobros.",
+  },
+  { name: CARRIER, reason: "recibe los datos de entrega si ganas una pieza." },
+  { name: HOSTING, reason: "aloja el sitio y la base de datos." },
+  { name: "Autoridades", reason: "solo cuando la ley nos obliga." },
 ];
 ---
 
 <Layout
-	title="Aviso de privacidad — Can You Buy Me"
-	description="Qué datos personales usamos, para qué, con quién los compartimos y cómo ejercer tus derechos."
+  title="Aviso de privacidad — Can You Buy Me"
+  description="Qué datos personales usamos, para qué, con quién los compartimos y cómo ejercer tus derechos."
 >
-	<SiteHeader />
-	<main class:list={[CONTAINER, 'pt-14 pb-[104px] text-lg leading-[1.6] max-[740px]:pt-9 max-[740px]:pb-[72px]']}>
-		<article
-			class="max-w-[720px] [&_a]:underline [&_a:hover]:text-cybm-muted [&_h2]:mt-14 [&_h2]:mb-4 [&_h2]:text-[28px] [&_h2]:leading-[1.2] [&_h2]:font-[650] [&_h2]:tracking-[-0.02em] [&_li]:mt-2 [&_p+p]:mt-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul+p]:mt-4"
-		>
-			{
-				DRAFT && (
-					<p role="note" class="mb-8 rounded-cybm border border-cybm-border px-5 py-4 text-base">
-						<strong>Borrador.</strong> Faltan los datos entre corchetes y la revisión de un abogado.
-					</p>
-				)
-			}
-			<h1
-				class="mb-6 text-[clamp(40px,5vw,64px)] leading-[1.02] font-[650] tracking-[-0.035em] text-balance"
-			>
-				Aviso de privacidad
-			</h1>
-			<p class="text-cybm-muted">Última actualización: {UPDATED}</p>
+  <SiteHeader />
+  <main
+    class:list={[
+      CONTAINER,
+      "pt-14 pb-[104px] text-lg leading-[1.6] max-[740px]:pt-9 max-[740px]:pb-[72px]",
+    ]}
+  >
+    <article class="max-w-[720px] [&_a]:underline [&_a:hover]:text-cybm-muted [&_h2]:mt-14 [&_h2]:mb-4 [&_h2]:text-[28px] [&_h2]:leading-[1.2] [&_h2]:font-[650] [&_h2]:tracking-[-0.02em] [&_li]:mt-2 [&_p+p]:mt-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul+p]:mt-4">
+      {DRAFT && (
+        <p
+          role="note"
+          class="mb-8 rounded-cybm border border-cybm-border px-5 py-4 text-base"
+        >
+          <strong>Borrador.</strong> Faltan los datos entre corchetes y la
+          revisión de un abogado.
+        </p>
+      )}
+      <h1 class="mb-6 text-[clamp(40px,5vw,64px)] leading-[1.02] font-[650] tracking-[-0.035em] text-balance">
+        Aviso de privacidad
+      </h1>
+      <p class="text-cybm-muted">Última actualización: {UPDATED}</p>
 
-			<h2>Quién es responsable de tus datos</h2>
-			<p>
-				{RESPONSIBLE}, con domicilio en {ADDRESS}, opera Can You Buy Me y es responsable de tus datos
-				personales. Para cualquier tema de privacidad escribe a
-				<a href={supportHref('Privacidad')}>{SUPPORT_EMAIL}</a>.
-			</p>
-			<p>Este aviso aplica a las personas que usan el sitio en México.</p>
+      <h2>Quién es responsable de tus datos</h2>
+      <p>
+        {RESPONSIBLE}, con domicilio en {ADDRESS}, opera Can You Buy Me y es
+        responsable de tus datos personales. Para cualquier tema de privacidad
+        escribe a <a href={supportHref("Privacidad")}>{SUPPORT_EMAIL}</a>.
+      </p>
+      <p>Este aviso aplica a las personas que usan el sitio en México.</p>
 
-			<h2>Qué datos usamos</h2>
-			<ul>
-				{data.map(({ title, text }) => <li><strong>{title}.</strong> {text}</li>)}
-			</ul>
-			<p>No te pedimos datos personales sensibles, como los de salud, religión u origen étnico.</p>
+      <h2>Qué datos usamos</h2>
+      <ul>
+        {data.map(({ title, text }) => (
+          <li>
+            <strong>{title}.</strong> {text}
+          </li>
+        ))}
+      </ul>
+      <p>
+        No te pedimos datos personales sensibles, como los de salud, religión u
+        origen étnico.
+      </p>
 
-			<h2>Para qué los usamos</h2>
-			<ul>
-				{purposes.map((purpose) => <li>{purpose}</li>)}
-			</ul>
-			<p>
-				Todas estas finalidades son necesarias para darte el servicio. No usamos tus datos para
-				publicidad ni los vendemos. Si eso cambia, primero te pediremos permiso.
-			</p>
-			<p>
-				Como la tarjeta es un dato financiero, te pedimos tu consentimiento expreso al guardarla.
-			</p>
+      <h2>Para qué los usamos</h2>
+      <ul>
+        {purposes.map((purpose) => (
+          <li>{purpose}</li>
+        ))}
+      </ul>
+      <p>
+        Todas estas finalidades son necesarias para darte el servicio. No usamos
+        tus datos para publicidad ni los vendemos. Si eso cambia, primero te
+        pediremos permiso.
+      </p>
+      <p>
+        Como la tarjeta es un dato financiero, te pedimos tu consentimiento
+        expreso al guardarla.
+      </p>
 
-			<h2>Qué ven los demás</h2>
-			<p>
-				El historial de pujas es público. Muestra tu alias o, si no elegiste uno, tu número de postor,
-				junto con el monto y la hora. No muestra tu correo, nombre ni dirección. Evita usar tu nombre
-				real como alias si no quieres que se vea.
-			</p>
+      <h2>Qué ven los demás</h2>
+      <p>
+        El historial de pujas es público. Muestra tu alias o, si no elegiste
+        uno, tu número de postor, junto con el monto y la hora. No muestra tu
+        correo, nombre ni dirección. Evita usar tu nombre real como alias si no
+        quieres que se vea.
+      </p>
 
-			<h2>Con quién los compartimos</h2>
-			<ul>
-				{recipients.map(({ name, reason }) => <li><strong>{name}:</strong> {reason}</li>)}
-			</ul>
-			<p>
-				Algunas de estas empresas pueden tratar tus datos fuera de México. Los compartimos solo para
-				darte el servicio o cumplir la ley, casos en los que no se requiere tu consentimiento. Para
-				cualquier otra transferencia te lo pediremos antes.
-			</p>
+      <h2>Con quién los compartimos</h2>
+      <ul>
+        {recipients.map(({ name, reason }) => (
+          <li>
+            <strong>{name}:</strong> {reason}
+          </li>
+        ))}
+      </ul>
+      <p>
+        Algunas de estas empresas pueden tratar tus datos fuera de México. Los
+        compartimos solo para darte el servicio o cumplir la ley, casos en los
+        que no se requiere tu consentimiento. Para cualquier otra transferencia
+        te lo pediremos antes.
+      </p>
 
-			<h2 id="cookies">Cookies y almacenamiento del navegador</h2>
-			<ul>
-				<li>
-					<strong>Nuestro sitio</strong> guarda tu sesión en el almacenamiento local del navegador para
-					que no tengas que entrar en cada página. Vence a las 24 horas y se borra al cerrar sesión.
-				</li>
-				<li>
-					<strong>Google, Apple y Stripe</strong> pueden usar cookies y tecnologías similares, y recibir
-					datos como tu dirección IP y tu navegador, cuando usas el acceso o el formulario de tarjeta.
-					Sirven para reconocer tu cuenta y prevenir fraudes.
-				</li>
-			</ul>
-			<p>
-				No usamos cookies de publicidad ni de analítica. Puedes borrar o bloquear las cookies y el
-				almacenamiento en la configuración de tu navegador, en la sección de privacidad. Si lo haces,
-				podrás ver las piezas, pero quizá no entrar, guardar una tarjeta o pujar.
-			</p>
+      <h2 id="cookies">Cookies y almacenamiento del navegador</h2>
+      <ul>
+        <li>
+          <strong>Nuestro sitio</strong> guarda tu sesión en el almacenamiento
+          local del navegador para que no tengas que entrar en cada página.
+          Vence a las 24 horas y se borra al cerrar sesión.
+        </li>
+        <li>
+          <strong>Google, Apple y Stripe</strong> pueden usar cookies y
+          tecnologías similares, y recibir datos como tu dirección IP y tu
+          navegador, cuando usas el acceso o el formulario de tarjeta. Sirven
+          para reconocer tu cuenta y prevenir fraudes.
+        </li>
+      </ul>
+      <p>
+        No usamos cookies de publicidad ni de analítica. Puedes borrar o
+        bloquear las cookies y el almacenamiento en la configuración de tu
+        navegador, en la sección de privacidad. Si lo haces, podrás ver las
+        piezas, pero quizá no entrar, guardar una tarjeta o pujar.
+      </p>
 
-			<h2>Cuánto tiempo los guardamos</h2>
-			<p>
-				Mientras tengas cuenta. Si pides eliminarla, bloqueamos tus datos y conservamos solo lo
-				necesario para atender responsabilidades legales, como las pujas y los cobros, durante {
-					RETENTION
-				}. Después los eliminamos.
-			</p>
+      <h2>Cuánto tiempo los guardamos</h2>
+      <p>
+        Mientras tengas cuenta. Si pides eliminarla, bloqueamos tus datos y
+        conservamos solo lo necesario para atender responsabilidades legales,
+        como las pujas y los cobros, durante {RETENTION}. Después los
+        eliminamos.
+      </p>
 
-			<h2 id="derechos">Tus derechos</h2>
-			<p>
-				Puedes acceder a tus datos, corregirlos, pedir que los cancelemos u oponerte a que los usemos
-				(derechos ARCO). También puedes revocar tu consentimiento o limitar el uso de tus datos.
-				Escribe a <a href={supportHref('Derechos ARCO')}>{SUPPORT_EMAIL}</a> con:
-			</p>
-			<ul class="mt-4">
-				<li>Tu nombre y un medio para responderte.</li>
-				<li>Un documento que acredite tu identidad o la de tu representante.</li>
-				<li>Qué derecho quieres ejercer y sobre qué datos.</li>
-				<li>Si es una corrección, el dato correcto y un documento que lo respalde.</li>
-			</ul>
-			<p>
-				Te respondemos en un máximo de 20 días y, si procede, lo aplicamos en los 15 días siguientes.
-				La ley permite ampliar cada plazo una vez si el caso lo justifica. El trámite es gratuito;
-				solo podríamos cobrar copias o envíos.
-			</p>
-			<p>
-				Quizá no podamos cancelar de inmediato los datos de una compra en curso o los que la ley nos
-				obliga a conservar. Si no estás de acuerdo con la respuesta, puedes acudir a la Secretaría
-				Anticorrupción y Buen Gobierno.
-			</p>
+      <h2 id="derechos">Tus derechos</h2>
+      <p>
+        Puedes acceder a tus datos, corregirlos, pedir que los cancelemos u
+        oponerte a que los usemos (derechos ARCO). También puedes revocar tu
+        consentimiento o limitar el uso de tus datos. Escribe a{" "}
+        <a href={supportHref("Derechos ARCO")}>{SUPPORT_EMAIL}</a> con:
+      </p>
+      <ul class="mt-4">
+        <li>Tu nombre y un medio para responderte.</li>
+        <li>
+          Un documento que acredite tu identidad o la de tu representante.
+        </li>
+        <li>Qué derecho quieres ejercer y sobre qué datos.</li>
+        <li>
+          Si es una corrección, el dato correcto y un documento que lo respalde.
+        </li>
+      </ul>
+      <p>
+        Te respondemos en un máximo de 20 días y, si procede, lo aplicamos en
+        los 15 días siguientes. La ley permite ampliar cada plazo una vez si el
+        caso lo justifica. El trámite es gratuito; solo podríamos cobrar copias
+        o envíos.
+      </p>
+      <p>
+        Quizá no podamos cancelar de inmediato los datos de una compra en curso
+        o los que la ley nos obliga a conservar. Si no estás de acuerdo con la
+        respuesta, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno.
+      </p>
 
-			<h2>Cambios a este aviso</h2>
-			<p>
-				Publicaremos los cambios en esta página con su fecha. Si son importantes, también te
-				avisaremos por correo.
-			</p>
-		</article>
-	</main>
-	<SiteFooter />
+      <h2>Cambios a este aviso</h2>
+      <p>
+        Publicaremos los cambios en esta página con su fecha. Si son
+        importantes, también te avisaremos por correo.
+      </p>
+    </article>
+  </main>
+  <SiteFooter />
 </Layout>

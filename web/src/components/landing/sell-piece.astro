@@ -1,89 +1,99 @@
 ---
-import { Image } from 'astro:assets';
+import { Image } from "astro:assets";
 
-import busto from '@/assets/landing/busto.webp';
-import elefante from '@/assets/landing/elefante.webp';
-import florero from '@/assets/landing/florero-redon.webp';
-import jarron from '@/assets/landing/jarron.webp';
-import { buttonVariants } from '@/components/ui/button';
-import { shapePath, shapeRadii } from '@/lib/blob-shapes';
-import { contactHref } from '@/lib/contact';
-import { cn } from '@/lib/utils';
+import busto from "@/assets/landing/busto.webp";
+import elefante from "@/assets/landing/elefante.webp";
+import florero from "@/assets/landing/florero-redon.webp";
+import jarron from "@/assets/landing/jarron.webp";
+import { buttonVariants } from "@/components/ui/button";
+import { shapePath, shapeRadii } from "@/lib/blob-shapes";
+import { contactHref } from "@/lib/contact";
+import { cn } from "@/lib/utils";
 
-const CLUSTER = 'relative h-[560px] max-w-[380px] flex-[1_1_300px]';
-const SHAPES = 'absolute inset-0 size-full overflow-visible';
+const CLUSTER = "relative h-[560px] max-w-[380px] flex-[1_1_300px]";
+const SHAPES = "absolute inset-0 size-full overflow-visible";
 ---
 
 <section
-	id="vender"
-	class="mx-auto flex max-w-[1424px] flex-wrap items-center justify-center gap-x-6 gap-y-12 px-8 pt-[88px] pb-[120px] max-[640px]:px-5"
+  id="vender"
+  class="mx-auto flex max-w-[1424px] flex-wrap items-center justify-center gap-x-6 gap-y-12 px-8 pt-[88px] pb-[120px] max-[640px]:px-5"
 >
-	<div class:list={[CLUSTER, 'max-[640px]:w-[380px] max-[640px]:flex-none max-[640px]:[zoom:0.8]']}>
-		<svg aria-hidden="true" viewBox="0 0 380 560" class={SHAPES}>
-			<path
-				data-campo="diseno"
-				d={shapePath(shapeRadii('escultura'))}
-				transform="translate(120 160) scale(.3)"
-				class="fill-(--campo-2)"></path>
-			<path
-				data-campo="coleccionables"
-				d={shapePath(shapeRadii('pinturas'))}
-				transform="translate(220 420) scale(.31)"
-				class="fill-(--campo-4)"></path>
-		</svg>
-		<Image
-			src={jarron}
-			alt="Jarrón de cerámica con flores azules"
-			data-float="0.1"
-			class="absolute top-0 left-[12%] h-auto w-[38%]"
-		/>
-		<Image
-			src={elefante}
-			alt="Elefante tallado en madera"
-			data-float="-0.06"
-			class="absolute bottom-0 left-[24%] h-auto w-[72%]"
-		/>
-	</div>
+  <div
+    class:list={[
+      CLUSTER,
+      "max-[640px]:w-[380px] max-[640px]:flex-none max-[640px]:[zoom:0.8]",
+    ]}
+  >
+    <svg aria-hidden="true" viewBox="0 0 380 560" class={SHAPES}>
+      <path
+        data-campo="diseno"
+        d={shapePath(shapeRadii("escultura"))}
+        transform="translate(120 160) scale(.3)"
+        class="fill-(--campo-2)"
+      ></path>
+      <path
+        data-campo="coleccionables"
+        d={shapePath(shapeRadii("pinturas"))}
+        transform="translate(220 420) scale(.31)"
+        class="fill-(--campo-4)"
+      ></path>
+    </svg>
+    <Image
+      src={jarron}
+      alt="Jarrón de cerámica con flores azules"
+      data-float="0.1"
+      class="absolute top-0 left-[12%] h-auto w-[38%]"
+    />
+    <Image
+      src={elefante}
+      alt="Elefante tallado en madera"
+      data-float="-0.06"
+      class="absolute bottom-0 left-[24%] h-auto w-[72%]"
+    />
+  </div>
 
-	<div
-		class="flex max-w-[560px] flex-[2_1_440px] flex-col items-center gap-6 text-center max-[1100px]:order-first max-[1100px]:max-w-none max-[1100px]:flex-[1_0_100%] max-[640px]:order-none"
-	>
-		<h2 class="text-[clamp(42px,5.2vw,72px)] leading-none font-[650] tracking-[-0.04em] text-balance">
-			¿Te urge dinero o te sobra buen gusto?
-		</h2>
-		<p class="max-w-[440px] text-[21px] leading-[1.45] text-pretty">
-			Mándanos fotos y la historia de tu pieza. Si entra, acordamos contigo el precio de salida y la fecha de la
-			subasta.
-		</p>
-		<a href={contactHref('Quiero vender una pieza')} class={cn(buttonVariants({ size: 'xl' }), 'px-7 text-lg')}>
-			Vender mi pieza
-		</a>
-	</div>
+  <div class="flex max-w-[560px] flex-[2_1_440px] flex-col items-center gap-6 text-center max-[1100px]:order-first max-[1100px]:max-w-none max-[1100px]:flex-[1_0_100%] max-[640px]:order-none">
+    <h2 class="text-[clamp(42px,5.2vw,72px)] leading-none font-[650] tracking-[-0.04em] text-balance">
+      ¿Te urge dinero o te sobra buen gusto?
+    </h2>
+    <p class="max-w-[440px] text-[21px] leading-[1.45] text-pretty">
+      Mándanos fotos y la historia de tu pieza. Si entra, acordamos contigo el
+      precio de salida y la fecha de la subasta.
+    </p>
+    <a
+      href={contactHref("Quiero vender una pieza")}
+      class={cn(buttonVariants({ size: "xl" }), "px-7 text-lg")}
+    >
+      Vender mi pieza
+    </a>
+  </div>
 
-	<div class:list={[CLUSTER, 'max-[640px]:hidden']}>
-		<svg aria-hidden="true" viewBox="0 0 380 560" class={SHAPES}>
-			<path
-				data-campo="diseno"
-				d={shapePath(shapeRadii('diseno'))}
-				transform="translate(230 170) scale(.36)"
-				class="fill-(--campo-1)"></path>
-			<path
-				data-campo="pinturas"
-				d={shapePath(shapeRadii('artesanias'))}
-				transform="translate(120 420) scale(.28)"
-				class="fill-(--campo-2)"></path>
-		</svg>
-		<Image
-			src={florero}
-			alt="Florero pintado por Odilon Redon, en marco dorado"
-			data-float="-0.08"
-			class="absolute top-0 right-[8%] h-auto w-[62%]"
-		/>
-		<Image
-			src={busto}
-			alt="Busto de mármol"
-			data-float="0.07"
-			class="absolute bottom-0 left-[10%] h-auto w-[42%]"
-		/>
-	</div>
+  <div class:list={[CLUSTER, "max-[640px]:hidden"]}>
+    <svg aria-hidden="true" viewBox="0 0 380 560" class={SHAPES}>
+      <path
+        data-campo="diseno"
+        d={shapePath(shapeRadii("diseno"))}
+        transform="translate(230 170) scale(.36)"
+        class="fill-(--campo-1)"
+      ></path>
+      <path
+        data-campo="pinturas"
+        d={shapePath(shapeRadii("artesanias"))}
+        transform="translate(120 420) scale(.28)"
+        class="fill-(--campo-2)"
+      ></path>
+    </svg>
+    <Image
+      src={florero}
+      alt="Florero pintado por Odilon Redon, en marco dorado"
+      data-float="-0.08"
+      class="absolute top-0 right-[8%] h-auto w-[62%]"
+    />
+    <Image
+      src={busto}
+      alt="Busto de mármol"
+      data-float="0.07"
+      class="absolute bottom-0 left-[10%] h-auto w-[42%]"
+    />
+  </div>
 </section>

@@ -1,50 +1,55 @@
 ---
-import { contactHref } from '@/lib/contact';
+import { contactHref } from "@/lib/contact";
 
 interface Props {
-	/** En la landing el contenido es más ancho. */
-	variant?: 'default' | 'landing';
+  /** En la landing el contenido es más ancho. */
+  variant?: "default" | "landing";
 }
 
-const { variant = 'default' } = Astro.props;
-const landing = variant === 'landing';
+const { variant = "default" } = Astro.props;
+const landing = variant === "landing";
 
 // Los términos todavía no existen: quedan en "#".
 const links = [
-	{ label: 'Cómo funciona', href: '/como-funciona' },
-	{ label: 'Términos', href: '#' },
-	{ label: 'Privacidad', href: '/privacidad' },
-	{ label: 'Contacto', href: contactHref() },
+  { label: "Cómo funciona", href: "/como-funciona" },
+  { label: "Términos", href: "#" },
+  { label: "Privacidad", href: "/privacidad" },
+  { label: "Contacto", href: contactHref() },
 ];
 ---
 
 <footer class="border-t border-cybm-border">
-	<div
-		class:list={[
-			'mx-auto flex flex-wrap justify-between gap-x-16 gap-y-8 px-8 pt-10 pb-12 text-[15px] leading-[23px]',
-			landing ? 'max-w-[1304px] max-[640px]:px-5' : 'max-w-[1240px] max-[740px]:px-5',
-		]}
-	>
-		<div class="flex flex-col gap-2">
-			<span class="text-[22px] leading-[27px] font-[650] tracking-[-0.02em]">Can You Buy Me</span>
-			<div class="flex flex-wrap gap-x-6">
-				{
-					links.map(({ label, href }) => (
-						<a href={href} class="flex h-11 items-center underline hover:text-cybm-muted">
-							{label}
-						</a>
-					))
-				}
-			</div>
-		</div>
-		<!-- Créditos de las imágenes de cada página. -->
-		<p
-			class:list={[
-				'text-cybm-muted [&_a]:text-cybm-ink [&_a]:underline [&_a:hover]:text-cybm-muted',
-				landing ? 'flex-[0_1_620px]' : 'flex-[0_1_460px]',
-			]}
-		>
-			<slot />
-		</p>
-	</div>
+  <div
+    class:list={[
+      "mx-auto flex flex-wrap justify-between gap-x-16 gap-y-8 px-8 pt-10 pb-12 text-[15px] leading-[23px]",
+      landing
+        ? "max-w-[1304px] max-[640px]:px-5"
+        : "max-w-[1240px] max-[740px]:px-5",
+    ]}
+  >
+    <div class="flex flex-col gap-2">
+      <span class="text-[22px] leading-[27px] font-[650] tracking-[-0.02em]">
+        Can You Buy Me
+      </span>
+      <div class="flex flex-wrap gap-x-6">
+        {links.map(({ label, href }) => (
+          <a
+            href={href}
+            class="flex h-11 items-center underline hover:text-cybm-muted"
+          >
+            {label}
+          </a>
+        ))}
+      </div>
+    </div>
+    <!-- Créditos de las imágenes de cada página. -->
+    <p
+      class:list={[
+        "text-cybm-muted [&_a]:text-cybm-ink [&_a]:underline [&_a:hover]:text-cybm-muted",
+        landing ? "flex-[0_1_620px]" : "flex-[0_1_460px]",
+      ]}
+    >
+      <slot />
+    </p>
+  </div>
 </footer>

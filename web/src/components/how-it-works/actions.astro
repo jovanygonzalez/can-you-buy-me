@@ -1,18 +1,25 @@
 ---
-import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface Props {
-	/** Acción secundaria, junto a "Ver las subastas". */
-	label: string;
-	href: string;
+  /** Acción secundaria, junto a "Ver las subastas". */
+  label: string;
+  href: string;
 }
 
 const { label, href } = Astro.props;
-const BUTTON = 'px-7 max-[740px]:flex-auto';
+const BUTTON = "px-7 max-[740px]:flex-auto";
 ---
 
 <div class="flex flex-wrap gap-3 max-[740px]:self-stretch">
-	<a href="/drops" class={cn(buttonVariants({ size: 'xl' }), BUTTON)}>Ver las subastas</a>
-	<a href={href} class={cn(buttonVariants({ size: 'xl', variant: 'outline' }), BUTTON)}>{label}</a>
+  <a href="/drops" class={cn(buttonVariants({ size: "xl" }), BUTTON)}>
+    Ver las subastas
+  </a>
+  <a
+    href={href}
+    class={cn(buttonVariants({ size: "xl", variant: "outline" }), BUTTON)}
+  >
+    {label}
+  </a>
 </div>

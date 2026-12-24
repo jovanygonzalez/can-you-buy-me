@@ -6,7 +6,8 @@ export function useTimers() {
 
   useEffect(() => {
     const pending = timers.current;
-    return () => Object.values(pending).forEach((id) => window.clearTimeout(id));
+    return () =>
+      Object.values(pending).forEach((id) => window.clearTimeout(id));
   }, []);
 
   return useCallback((name: string, ms: number, run: () => void) => {

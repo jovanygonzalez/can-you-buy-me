@@ -1,13 +1,13 @@
 ---
-import CatalogPage from '@/components/catalog/catalog-page.astro';
-import { getClosedLots, LOTS_PER_PAGE } from '@/lib/closed-lots';
+import CatalogPage from "@/components/catalog/catalog-page.astro";
+import { getClosedLots, LOTS_PER_PAGE } from "@/lib/closed-lots";
 
 // De la página 2 en adelante; la primera es /drops.
 export async function getStaticPaths() {
-	const pageCount = Math.ceil((await getClosedLots()).length / LOTS_PER_PAGE);
-	return Array.from({ length: Math.max(0, pageCount - 1) }, (_, i) => ({
-		params: { page: String(i + 2) },
-	}));
+  const pageCount = Math.ceil((await getClosedLots()).length / LOTS_PER_PAGE);
+  return Array.from({ length: Math.max(0, pageCount - 1) }, (_, i) => ({
+    params: { page: String(i + 2) },
+  }));
 }
 ---
 

@@ -2,11 +2,7 @@ import { Search } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Pagination } from "@/components/catalog/pagination";
-import {
-  DROP_GRID,
-  DropCard,
-  type DropCardData,
-} from "@/components/drop-card";
+import { DROP_GRID, DropCard, type DropCardData } from "@/components/drop-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { matchesSearch } from "@/lib/search";

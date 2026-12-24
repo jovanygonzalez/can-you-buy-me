@@ -1,35 +1,43 @@
 ---
-import type { HTMLAttributes } from 'astro/types';
+import type { HTMLAttributes } from "astro/types";
 
-interface Props extends HTMLAttributes<'section'> {
-	/** Clases de las dos olas, para cambiar su altura. */
-	waveClass?: string;
-	/** Clases de todo lo que lleva el color de fondo. */
-	fillClass?: string;
+interface Props extends HTMLAttributes<"section"> {
+  /** Clases de las dos olas, para cambiar su altura. */
+  waveClass?: string;
+  /** Clases de todo lo que lleva el color de fondo. */
+  fillClass?: string;
 }
 
 const { class: className, waveClass, fillClass, ...rest } = Astro.props;
 ---
 
 <!-- Banda de color con orilla ondulada. El color es --campo-1 del data-campo más cercano. -->
-<section class:list={['relative text-cybm-primary-ink', className]} {...rest}>
-	<svg
-		aria-hidden="true"
-		viewBox="0 0 1440 170"
-		preserveAspectRatio="none"
-		class:list={['-mb-px block h-[170px] w-full fill-(--campo-1)', fillClass, waveClass]}
-	>
-		<path d="M0 170V96C150 10 330 0 520 62S860 170 1060 110S1330 20 1440 66V170Z"></path>
-	</svg>
-	<div class:list={['bg-(--campo-1)', fillClass]}>
-		<slot />
-	</div>
-	<svg
-		aria-hidden="true"
-		viewBox="0 0 1440 150"
-		preserveAspectRatio="none"
-		class:list={['-mt-px block h-[150px] w-full fill-(--campo-1)', fillClass, waveClass]}
-	>
-		<path d="M0 0V60C200 150 420 150 640 84S1090 -10 1440 110V0Z"></path>
-	</svg>
+<section class:list={["relative text-cybm-primary-ink", className]} {...rest}>
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 1440 170"
+    preserveAspectRatio="none"
+    class:list={[
+      "-mb-px block h-[170px] w-full fill-(--campo-1)",
+      fillClass,
+      waveClass,
+    ]}
+  >
+    <path d="M0 170V96C150 10 330 0 520 62S860 170 1060 110S1330 20 1440 66V170Z"></path>
+  </svg>
+  <div class:list={["bg-(--campo-1)", fillClass]}>
+    <slot />
+  </div>
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 1440 150"
+    preserveAspectRatio="none"
+    class:list={[
+      "-mt-px block h-[150px] w-full fill-(--campo-1)",
+      fillClass,
+      waveClass,
+    ]}
+  >
+    <path d="M0 0V60C200 150 420 150 640 84S1090 -10 1440 110V0Z"></path>
+  </svg>
 </section>

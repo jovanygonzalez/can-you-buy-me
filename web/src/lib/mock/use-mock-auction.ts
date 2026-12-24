@@ -20,10 +20,7 @@ const EXTENDED_NOTICE_MS = 4500;
  * Subasta simulada, sin backend: sirve para revisar el card en cada momento con
  * `?momento=`, solo en desarrollo. La real es lib/use-live-auction.ts.
  */
-export function useMockAuction(
-  country: Country,
-  moment: Moment,
-): LiveAuction {
+export function useMockAuction(country: Country, moment: Moment): LiveAuction {
   const { minRaise, rival } = SETUPS[country];
   const [bids, setBids] = useState(() => initialBids(country, moment));
   const [secondsLeft, setSecondsLeft] = useState(() =>

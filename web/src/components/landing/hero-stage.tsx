@@ -352,7 +352,7 @@ export default function HeroStage({
         ref={picker}
         role="group"
         aria-label="Elegir una pieza"
-        className="relative z-3 flex flex-[1_1_100%] flex-wrap gap-2.5 pt-5 [scrollbar-width:none] max-[1100px]:gap-2 max-[640px]:order-4 max-[640px]:-mx-5 max-[640px]:basis-[calc(100%+40px)] max-[640px]:flex-nowrap max-[640px]:overflow-x-auto max-[640px]:px-5 max-[640px]:py-1"
+        className="relative z-3 flex flex-[1_1_100%] [scrollbar-width:none] flex-wrap gap-2.5 pt-5 max-[1100px]:gap-2 max-[640px]:order-4 max-[640px]:-mx-5 max-[640px]:basis-[calc(100%+40px)] max-[640px]:flex-nowrap max-[640px]:overflow-x-auto max-[640px]:px-5 max-[640px]:py-1"
       >
         {pieces.map((item, i) => (
           <Button

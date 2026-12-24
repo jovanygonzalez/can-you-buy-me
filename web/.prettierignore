@@ -1,0 +1,5 @@
+dist/
+.astro/
+package-lock.json
+# Generado por `npm run proto:gen`
+src/lib/grpc/gen/

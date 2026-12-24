@@ -1,6 +1,9 @@
 import { useState } from "react";
 
-import { AccountSection, SavedValue } from "@/components/account/account-section";
+import {
+  AccountSection,
+  SavedValue,
+} from "@/components/account/account-section";
 import { AddressSection } from "@/components/account/address-section";
 import { AliasSection } from "@/components/account/alias-section";
 import { CardSection } from "@/components/account/card-section";
@@ -48,7 +51,9 @@ export default function AccountPanel() {
         />
         <AddressSection
           address={address}
-          onSave={(next) => setAccount((saved) => ({ ...saved, address: next }))}
+          onSave={(next) =>
+            setAccount((saved) => ({ ...saved, address: next }))
+          }
         />
         <AliasSection />
         <AccountSection

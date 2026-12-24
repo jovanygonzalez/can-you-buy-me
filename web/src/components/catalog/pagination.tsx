@@ -38,7 +38,11 @@ export function Pagination({ page, pageCount }: PaginationProps) {
     >
       {page > 1 ? (
         <a rel="prev" href={pageHref(page - 1)} className={stepClass}>
-          <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={1.7} />
+          <ChevronLeft
+            aria-hidden="true"
+            className="size-5"
+            strokeWidth={1.7}
+          />
           Anterior
         </a>
       ) : (

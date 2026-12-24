@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import { AccountSection, SavedValue } from "@/components/account/account-section";
+import {
+  AccountSection,
+  SavedValue,
+} from "@/components/account/account-section";
 import { AliasField } from "@/components/login/alias-field";
 import { Button } from "@/components/ui/button";
 import {

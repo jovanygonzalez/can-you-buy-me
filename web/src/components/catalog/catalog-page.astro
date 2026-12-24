@@ -1,18 +1,18 @@
 ---
-import CurrentAuction from '@/components/catalog/current-auction';
-import CurrentAuctionLink from '@/components/catalog/current-auction-link';
-import PastLots, { type SearchableLot } from '@/components/catalog/past-lots';
-import SiteHeader from '@/components/site-header.astro';
-import Layout from '@/layouts/Layout.astro';
-import { toDropCard } from '@/lib/lot-card';
-import { defaultCountry, marketPath, type Country } from '@/lib/market';
-import { messages } from '@/lib/messages';
-import { getCurrentPiece } from '@/lib/pieces';
-import { getClosedLots, LOTS_PER_PAGE } from '@/lib/closed-lots';
+import CurrentAuction from "@/components/catalog/current-auction";
+import CurrentAuctionLink from "@/components/catalog/current-auction-link";
+import PastLots, { type SearchableLot } from "@/components/catalog/past-lots";
+import SiteHeader from "@/components/site-header.astro";
+import Layout from "@/layouts/Layout.astro";
+import { toDropCard } from "@/lib/lot-card";
+import { defaultCountry, marketPath, type Country } from "@/lib/market";
+import { messages } from "@/lib/messages";
+import { getCurrentPiece } from "@/lib/pieces";
+import { getClosedLots, LOTS_PER_PAGE } from "@/lib/closed-lots";
 
 interface Props {
-	page: number;
-	country?: Country;
+  page: number;
+  country?: Country;
 }
 
 const { page, country = defaultCountry } = Astro.props;
@@ -24,14 +24,16 @@ const { summary, cover, card } = current;
 const closed = country === defaultCountry ? await getClosedLots() : [];
 
 const lots: SearchableLot[] = await Promise.all(
-	closed.map(async (lot) => {
-		const data = await toDropCard(lot);
-		const { title, summary, category, keywords } = lot.piece;
-		return {
-			...data,
-			searchText: [title, summary, category, keywords, 'lote', data.lot].join(' '),
-		};
-	})
+  closed.map(async (lot) => {
+    const data = await toDropCard(lot);
+    const { title, summary, category, keywords } = lot.piece;
+    return {
+      ...data,
+      searchText: [title, summary, category, keywords, "lote", data.lot].join(
+        " ",
+      ),
+    };
+  }),
 );
 
 const href = marketPath(country, `/drops/${current.id}`);
@@ -39,45 +41,57 @@ const title = page === 1 ? nav.auctions : `Piezas subastadas, página ${page}`;
 ---
 
 <Layout
-	title={`${title} — Can You Buy Me`}
-	description={catalog.description}
-	country={country}
+  title={`${title} — Can You Buy Me`}
+  description={catalog.description}
+  country={country}
 >
-	<SiteHeader current="auctions" country={country} />
+  <SiteHeader current="auctions" country={country} />
 
-	<main
-		class:list={[
-			'mx-auto flex max-w-[1240px] flex-col px-[clamp(16px,4vw,32px)] pb-20',
-			page === 1 ? 'gap-[clamp(56px,7vw,88px)] pt-[clamp(32px,4vw,48px)]' : 'gap-[clamp(28px,3.2vw,40px)] pt-[clamp(20px,2.4vw,28px)]',
-		]}
-	>
-		<!-- Precio y estado solo existen en el navegador: nada de eso va en el HTML. -->
-		{
-			page === 1 ? (
-				<div class="flex flex-col gap-[clamp(28px,3.2vw,40px)]">
-					<div class="flex flex-col gap-2">
-						<h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em]">{catalog.heading}</h1>
-						<p class="text-[17px] leading-6 text-cybm-muted">{catalog.terms}</p>
-					</div>
-					<CurrentAuction
-						client:only="react"
-						country={country}
-						href={href}
-						title={current.title}
-						summary={summary}
-						photo={{ src: cover.src.src, alt: cover.alt }}
-						palette={card.palette}
-					>
-						<div slot="fallback" class="h-[636px] min-[1012px]:h-[clamp(300px,32vw,400px)]" />
-					</CurrentAuction>
-				</div>
-			) : (
-				<CurrentAuctionLink client:only="react" href={href} title={current.title} photo={cover.src.src}>
-					<div slot="fallback" class="h-[72px]" />
-				</CurrentAuctionLink>
-			)
-		}
+  <main
+    class:list={[
+      "mx-auto flex max-w-[1240px] flex-col px-[clamp(16px,4vw,32px)] pb-20",
+      page === 1
+        ? "gap-[clamp(56px,7vw,88px)] pt-[clamp(32px,4vw,48px)]"
+        : "gap-[clamp(28px,3.2vw,40px)] pt-[clamp(20px,2.4vw,28px)]",
+    ]}
+  >
+    <!-- Precio y estado solo existen en el navegador: nada de eso va en el HTML. -->
+    {page === 1 ? (
+      <div class="flex flex-col gap-[clamp(28px,3.2vw,40px)]">
+        <div class="flex flex-col gap-2">
+          <h1 class="text-[42px] leading-[47px] font-[650] tracking-[-0.02em]">
+            {catalog.heading}
+          </h1>
+          <p class="text-[17px] leading-6 text-cybm-muted">{catalog.terms}</p>
+        </div>
+        <CurrentAuction
+          client:only="react"
+          country={country}
+          href={href}
+          title={current.title}
+          summary={summary}
+          photo={{ src: cover.src.src, alt: cover.alt }}
+          palette={card.palette}
+        >
+          <div
+            slot="fallback"
+            class="h-[636px] min-[1012px]:h-[clamp(300px,32vw,400px)]"
+          />
+        </CurrentAuction>
+      </div>
+    ) : (
+      <CurrentAuctionLink
+        client:only="react"
+        href={href}
+        title={current.title}
+        photo={cover.src.src}
+      >
+        <div slot="fallback" class="h-[72px]" />
+      </CurrentAuctionLink>
+    )}
 
-		{lots.length > 0 && <PastLots client:load lots={lots} page={page} perPage={LOTS_PER_PAGE} />}
-	</main>
+    {lots.length > 0 && (
+      <PastLots client:load lots={lots} page={page} perPage={LOTS_PER_PAGE} />
+    )}
+  </main>
 </Layout>

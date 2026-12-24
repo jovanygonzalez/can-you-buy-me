@@ -1,6 +1,9 @@
 import { MapPin } from "lucide-react";
 
-import { AccountSection, SavedValue } from "@/components/account/account-section";
+import {
+  AccountSection,
+  SavedValue,
+} from "@/components/account/account-section";
 import { AddressForm } from "@/components/purchases/address-form";
 import { Button } from "@/components/ui/button";
 import type { Address } from "@/lib/mock/purchases";

@@ -1,11 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { useMarket } from "@/components/market-context";
-import type {
-  CardArt,
-  CardStyle,
-  Palette,
-} from "@/components/live/card-style";
+import type { CardArt, CardStyle, Palette } from "@/components/live/card-style";
 import type { Standing } from "@/lib/live-auction";
 
 import "./bid-card.css";
