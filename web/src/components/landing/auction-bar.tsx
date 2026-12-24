@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { Bidder } from "@/lib/bidder";
+import { bidderHref, type Bidder } from "@/lib/bidder";
 import { closingParts, formatPrice, formatWeekdayTime } from "@/lib/format";
 import { defaultCountry, defaultMarket } from "@/lib/market";
 import { messages } from "@/lib/messages";
@@ -69,8 +69,15 @@ export default function AuctionBar({ href, title, photo }: AuctionBarProps) {
   );
 }
 
-function nameInSentence({ id, alias }: Bidder): string {
-  return alias || `el postor ${id}`;
+function BidderLink({ bidder: { id, alias } }: { bidder: Bidder }) {
+  return (
+    <a
+      href={bidderHref(id)}
+      className="underline underline-offset-4 hover:no-underline"
+    >
+      {alias || `el postor ${id}`}
+    </a>
+  );
 }
 
 function Headline({
@@ -103,11 +110,15 @@ function Headline({
       </strong>
       {auction.status === "live" && (
         <span>
-          {auction.bidder === null
-            ? "Todavía no hay pujas"
-            : auction.bidder === "me"
-              ? "Vas ganando"
-              : `Va ganando ${nameInSentence(auction.bidder)}`}
+          {auction.bidder === null ? (
+            "Todavía no hay pujas"
+          ) : auction.bidder === "me" ? (
+            "Vas ganando"
+          ) : (
+            <>
+              Va ganando <BidderLink bidder={auction.bidder} />
+            </>
+          )}
         </span>
       )}
       {auction.status === "upcoming" && auction.opensAt && (
@@ -117,9 +128,13 @@ function Headline({
       )}
       {auction.status === "closed" && auction.bidder !== null && (
         <span>
-          {auction.bidder === "me"
-            ? "Ganaste tú."
-            : `Ganó ${nameInSentence(auction.bidder)}. Llegaste tarde.`}
+          {auction.bidder === "me" ? (
+            "Ganaste tú."
+          ) : (
+            <>
+              Ganó <BidderLink bidder={auction.bidder} />. Llegaste tarde.
+            </>
+          )}
         </span>
       )}
     </div>

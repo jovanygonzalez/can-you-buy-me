@@ -13,9 +13,12 @@ const ADDRESS = "[Calle, número, colonia, código postal, ciudad y estado]";
 const UPDATED = "[Fecha de publicación]";
 const RETENTION = "[plazo definido con un abogado]";
 const CARRIER = "[Paquetería]";
+const PROFILE_OPT_OUT =
+  "[Definir con un abogado si puedes oponerte a tener perfil público y cómo]";
 const HOSTING = "[Proveedor de alojamiento, por ejemplo Amazon Web Services]";
 
-// Si cambia lo que guarda api/db/migrations o se agrega analítica, actualizar.
+// Si cambia lo que guarda api/db/migrations, lo que muestra /postor o se agrega
+// analítica, actualizar.
 const data = [
   {
     title: "Tu cuenta",
@@ -118,16 +121,40 @@ const recipients = [
         pediremos permiso.
       </p>
       <p>
+        Además, con tu actividad formamos tu perfil público, para que los demás
+        conozcan tu colección y contra quién pujan. {PROFILE_OPT_OUT}.
+      </p>
+      <p>
         Como la tarjeta es un dato financiero, te pedimos tu consentimiento
         expreso al guardarla.
       </p>
 
       <h2>Qué ven los demás</h2>
       <p>
-        El historial de pujas es público. Muestra tu alias o, si no elegiste
-        uno, tu número de postor, junto con el monto y la hora. No muestra tu
-        correo, nombre ni dirección. Evita usar tu nombre real como alias si no
-        quieres que se vea.
+        Las pujas son públicas: cualquiera puede verlas, aunque no tenga cuenta.
+        Te identificamos con tu alias o, si no elegiste uno, con tu número de
+        postor. Se ven en dos lugares:
+      </p>
+      <ul>
+        <li>
+          <strong>El historial de cada subasta</strong> muestra el monto y la
+          hora de cada puja.
+        </li>
+        <li>
+          <strong>Tu perfil público</strong> reúne las piezas que ganaste y su
+          precio, tu última puja por las que no ganaste y desde cuándo
+          participas. Si hay datos suficientes, también muestra cómo pujas; por
+          ejemplo, si sueles esperar al final o cuánto tardas en volver a pujar.
+        </li>
+      </ul>
+      <p>
+        Si alguien con cuenta pujó por las mismas piezas que tú, también ve en
+        tu perfil la comparación entre sus pujas y las tuyas.
+      </p>
+      <p>
+        No mostramos tu correo, nombre ni dirección. Tu perfil muestra tu número
+        de postor aunque tengas alias. Evita usar tu nombre real como alias si
+        no quieres que se vea.
       </p>
 
       <h2>Con quién los compartimos</h2>

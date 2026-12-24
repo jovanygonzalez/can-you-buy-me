@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { BidRow } from "@/components/live/bid-row";
 import type { Palette } from "@/components/live/card-style";
 import { Button } from "@/components/ui/button";
-import { bidderBadge, bidderName, type Bidder } from "@/lib/bidder";
+import { bidderBadge, bidderHref, bidderName, type Bidder } from "@/lib/bidder";
 import { formatPrice } from "@/lib/format";
 import { defaultCountry, defaultMarket } from "@/lib/market";
 import { messages } from "@/lib/messages";
@@ -65,7 +65,15 @@ export default function ClosedResult({
           </span>
           {defaultMarket.currency}
         </p>
-        <p className="mt-2">Ganó {bidderName(bids[0].bidder, t)}</p>
+        <p className="mt-2">
+          Ganó{" "}
+          <a
+            href={bidderHref(bids[0].bidder.id)}
+            className="font-semibold text-cybm-ink underline underline-offset-4 hover:text-cybm-muted"
+          >
+            {bidderName(bids[0].bidder, t)}
+          </a>
+        </p>
       </div>
       <ClosedBids bids={bids} />
     </aside>
@@ -105,6 +113,7 @@ function ClosedBids({ bids }: { bids: ResultBid[] }) {
             key={bid.amount}
             badge={bidderBadge(bid.bidder)}
             name={bidderName(bid.bidder, t)}
+            href={bidderHref(bid.bidder.id)}
             time={bid.time}
             amount={bid.amount}
           />

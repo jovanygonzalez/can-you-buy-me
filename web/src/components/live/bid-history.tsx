@@ -4,9 +4,10 @@ import { useId, useRef, useState } from "react";
 import { BidRow } from "@/components/live/bid-row";
 import { useMarket } from "@/components/market-context";
 import { Button } from "@/components/ui/button";
-import { bidderBadge, bidderName } from "@/lib/bidder";
+import { bidderBadge, bidderHref, bidderName } from "@/lib/bidder";
 import { formatTimeAgo } from "@/lib/format";
 import type { Bid } from "@/lib/live-auction";
+import { defaultCountry } from "@/lib/market";
 
 const VISIBLE_BIDS = 3;
 /** Con menos gente el número desanima en vez de animar. */
@@ -14,7 +15,9 @@ const MIN_PEOPLE_SHOWN = 10;
 
 /** Últimas pujas y, al abrirlo, el historial completo con scroll. */
 export function BidHistory({ bids, closed }: { bids: Bid[]; closed: boolean }) {
-  const { t } = useMarket();
+  const { country, t } = useMarket();
+  // Los perfiles todavía solo existen para México.
+  const hasProfiles = country === defaultCountry;
   const [expanded, setExpanded] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   const listId = useId();
@@ -69,6 +72,11 @@ export function BidHistory({ bids, closed }: { bids: Bid[]; closed: boolean }) {
               key={bid.amount}
               badge={bid.bidder ? bidderBadge(bid.bidder) : t.bid.you}
               name={bid.bidder ? bidderName(bid.bidder, t) : t.bid.you}
+              href={
+                hasProfiles && bid.bidder
+                  ? bidderHref(bid.bidder.id)
+                  : undefined
+              }
               time={formatTimeAgo(bid.placedAt, t.timeAgo)}
               amount={bid.amount}
               mine={bid.bidder === null}

@@ -8,6 +8,8 @@ interface BidRowProps {
   /** Número de postor dentro del círculo, o "Tú". */
   badge: ReactNode;
   name: string;
+  /** Perfil público de quien pujó; sin valor, el nombre no es un enlace. */
+  href?: string;
   /** "Hace 5 min" en vivo; "9:03 p.m." cuando ya cerró. */
   time: string;
   amount: number;
@@ -18,6 +20,7 @@ interface BidRowProps {
 export function BidRow({
   badge,
   name,
+  href,
   time,
   amount,
   mine = false,
@@ -41,8 +44,18 @@ export function BidRow({
       >
         {badge}
       </span>
-      <span className="min-w-0 flex-1 leading-[22px]">
-        <span className="block truncate">{name}</span>
+      <span className="relative min-w-0 flex-1 leading-[22px]">
+        {href ? (
+          // El área para tocar incluye la hora.
+          <a
+            href={href}
+            className="block truncate underline decoration-cybm-border-strong underline-offset-4 after:absolute after:inset-0 hover:decoration-current"
+          >
+            {name}
+          </a>
+        ) : (
+          <span className="block truncate">{name}</span>
+        )}
         <span className="block text-[13px] leading-[17px] font-normal text-cybm-muted">
           {time}
         </span>
