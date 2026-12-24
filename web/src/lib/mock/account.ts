@@ -1,8 +1,9 @@
-import { sampleAddress, type Address } from "@/lib/mock/purchases";
+import type { Address } from "@/lib/address";
+import { sampleAddress } from "@/lib/mock/purchases";
 
 /**
- * Cuenta simulada de /account. La tarjeta la dará Stripe (PaymentService) y la
- * dirección, el backend, que todavía no la cubre. Nada se guarda al recargar.
+ * Cuenta de ejemplo de /account, solo en desarrollo y con `?cuenta=`. La tarjeta
+ * se usa siempre: la dará Stripe (PaymentService), que aún no está conectado.
  */
 
 export interface SavedCard {

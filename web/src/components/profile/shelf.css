@@ -1,0 +1,36 @@
+/* Repisa del perfil (ver shelf.tsx): cuatro lugares por fila, dos en teléfono.
+   Las fotos de una fila se tocan, así que solo se redondean las orillas. */
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 40px;
+}
+/* Se enciman 1px para que no se note la junta cuando el ancho no es entero. */
+.shelf-photo {
+  margin-left: -1px;
+}
+.shelf > :nth-child(4n + 1) .shelf-photo {
+  margin-left: 0;
+  border-top-left-radius: var(--radius-cybm-media);
+}
+.shelf > :nth-child(4n) .shelf-photo {
+  border-top-right-radius: var(--radius-cybm-media);
+}
+
+@media (max-width: 900px) {
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 32px;
+  }
+  .shelf > :nth-child(odd) .shelf-photo {
+    border-top-left-radius: var(--radius-cybm-card);
+  }
+  .shelf > :nth-child(even) .shelf-photo {
+    border-top-right-radius: var(--radius-cybm-card);
+  }
+  /* Los lugares libres solo completan la fila de dos. */
+  .shelf > .shelf-gap:nth-child(odd),
+  .shelf > .shelf-gap + .shelf-gap {
+    display: none;
+  }
+}

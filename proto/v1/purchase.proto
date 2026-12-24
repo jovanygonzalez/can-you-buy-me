@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package purchase.v1;
+
+import "v1/account.proto";
+
+option go_package = "github.com/can-you-buy-me/pkg/gen/purchase/v1";
+
+// PurchaseService: lo que el usuario ganó. Siempre sale del JWT; nadie puede
+// pedir compras de otra persona.
+service PurchaseService {
+  // De la más reciente a la más antigua.
+  rpc ListMyPurchases(ListMyPurchasesRequest) returns (ListMyPurchasesResponse);
+  // Solo cambia esta compra, mientras no haya salido. Si la cuenta no tenía
+  // dirección en ese país, también queda guardada en la cuenta.
+  // NOT_FOUND si no es suya; FAILED_PRECONDITION si ya salió.
+  rpc SetPurchaseAddress(SetPurchaseAddressRequest) returns (Purchase);
+}
+
+message ListMyPurchasesRequest {}
+
+message ListMyPurchasesResponse {
+  repeated Purchase purchases = 1;
+}
+
+enum PurchaseStage {
+  PURCHASE_STAGE_UNSPECIFIED = 0;
+  PURCHASE_STAGE_NEEDS_ADDRESS = 1;
+  PURCHASE_STAGE_PAYMENT_PENDING = 2;
+  PURCHASE_STAGE_PAYMENT_DECLINED = 3;
+  PURCHASE_STAGE_PREPARING = 4;  // pagada y con dirección; todavía no sale
+  PURCHASE_STAGE_SHIPPED = 5;
+  PURCHASE_STAGE_DELIVERED = 6;
+}
+
+// El texto y la foto de la pieza viven en el repositorio y se unen por auction_id.
+message Purchase {
+  int32 auction_id = 1;
+  string country_code = 2;  // "MX" | "BR"
+  string currency = 3;
+  double amount = 4;
+  PurchaseStage stage = 5;
+  account.v1.Address address = 6;      // sin valor = falta
+  optional double shipping_cost = 7;   // sin valor = por confirmar
+  string tracking_number = 8;
+  // Milisegundos desde epoch; 0 = todavía no.
+  int64 won_at_unix_ms = 9;
+  int64 paid_at_unix_ms = 10;
+  int64 shipped_at_unix_ms = 11;
+  int64 estimated_delivery_at_unix_ms = 12;
+  int64 delivered_at_unix_ms = 13;
+}
+
+message SetPurchaseAddressRequest {
+  int32 auction_id = 1;
+  account.v1.Address address = 2;
+}

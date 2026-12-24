@@ -58,10 +58,7 @@ go mod tidy
 ```bash
 make proto
 # O si no tienes Make:
-# protoc --go_out=. --go-grpc_out=. proto/v1/health.proto
-# protoc --go_out=. --go-grpc_out=. proto/v1/auth.proto
-# protoc --go_out=. --go-grpc_out=. proto/v1/auction.proto
-# protoc --go_out=. --go-grpc_out=. proto/v1/payment.proto
+# los comandos protoc de la receta `proto` en el Makefile
 ```
 
 Esto genera código en `pkg/gen/*/`.
@@ -124,7 +121,7 @@ make db-up
 Verificar:
 ```bash
 docker exec -it auction_postgres psql -U root -d auction_db -c "\dt"
-# Debería listar las tablas: users, auctions, bids, audit_log, payments
+# Debería listar las tablas: users, auctions, bids, audit_log, payments, purchases
 ```
 
 ## Paso 8: (Opcional) Cargar Datos de Ejemplo
@@ -275,6 +272,19 @@ Ver `SERVER_README.md` para más detalles.
 make test               # unitarias
 make test-integration   # contra Postgres real, en la base auction_test
 ```
+
+### Ensayo con tu cuenta
+
+Para perder, recuperar la delantera y ganar con tu propia sesión, con el servidor encendido:
+
+```bash
+make rehearse ARGS="-auction 7 -rounds 2"
+```
+
+Reabre la subasta 3 minutos y borra su compra anterior, pero ningún usuario ni puja. El
+rival (postor 52) te supera 2 veces y se retira; 2 minutos después de tu última puja,
+ganas. Con `SIMULATE_PAYMENTS=true` en `.env` la compra queda pagada. Solo funciona con una
+base local.
 
 ### Prueba de carga
 

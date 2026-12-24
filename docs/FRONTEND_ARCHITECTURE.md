@@ -15,15 +15,16 @@ Every screen is an Astro page; what varies is how much React it contains.
 | Landing | `/` | Almost everything | Auction bar, rotating pieces | 1 | Auction bar is live, sold lots are read at build time; "Avísame" is a mock |
 | Login | `/login` | Layout | Google and Apple buttons | 1 | Mock (no backend) |
 | Choose alias | `/login/alias` | Layout | Alias form, bid history preview | 1 | Mock (no backend) |
-| Account + card | `/account` | Layout, title | Current purchase, card, delivery address, alias, sign out | 1 | Mock (no Stripe, no backend) |
-| My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Mock (no backend) |
+| Account + card | `/account` | Layout, title | Current purchase, card, delivery address, alias, sign out | 1 | Live, except the card (no Stripe) |
+| My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Live; payment is simulated in development, shipping is filled in with SQL |
+| Public profile | `/postor?id=<bidder>` | Layout, piece photos | Shelf of won pieces, live auction, head to head with the visitor | 2 | Mock (no backend); only the live auction is real |
 | Terms | `/terminos` | Everything | — | Before public launch | Pending |
 | Privacy notice | `/privacidad` | Everything | — | Before public launch | Draft: data in brackets and legal review pending (`DRAFT` in the page) |
 | Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Current auction is live; past lots are read at build time |
 | Drop detail + live bidding | `/drops/[id]` | Photos, story, spec sheet, link preview | Bid card, turntable | 2 | Price, clock, bids and bid history are live |
 | Closed lot | `/drops/[id]` | Photos, story, spec sheet, final price | Bid history, link to the current auction | 2 | Mock at `/drops/1` to `/drops/6` (no backend) |
 | Brazil catalog | `/br/drops` (`/br` redirects here) | Layout, title | Current auction | 2 | Live |
-| Brazil drop | `/br/drops/[id]` | Photo, spec sheet, link preview | Bid card, address form | 2 | Price, clock and bids are live; address is a mock |
+| Brazil drop | `/br/drops/[id]` | Photo, spec sheet, link preview | Bid card, address form | 2 | Price, clock, bids and address are live |
 | How it works / FAQ | `/como-funciona` | Everything | — | Optional | Done; 5 answers pending |
 
 `/health` also exists as a technical page to check the backend connection.
@@ -50,7 +51,7 @@ There is one auction per country: Mexico (no prefix) and Brazil (`/br`). The cou
 - `lib/market.ts` holds each country's path, language, currency, and rules. `lib/messages.ts` holds the texts that exist in both languages; a missing translation fails the type check.
 - Each island takes a `country` prop and wraps its tree in `MarketProvider`; components inside read `useMarket()`.
 - `components/country-switcher.tsx` sits in the header of every page. Its button is in the HTML, but prices and clocks mount only when it opens.
-- **To bid in Brazil you need an address in Brazil** (`addressToBid`); watching needs nothing. The backend does not enforce this yet. Mexico asks for it after winning, and only if the account has none.
+- **To bid in Brazil you need an address in Brazil** (`addressToBid`); watching needs nothing. It is asked for once signed in, and saved to the account. The backend does not enforce this yet. Mexico asks for it after winning, and only if the account has none.
 - Still Spanish only: landing, `/como-funciona`, `/login`, `/account`, and `/account/compras`. The Brazil header links to the Spanish versions, and winning in Brazil leads back to `/br/drops`.
 - The Portuguese texts need a review by a native speaker before launch.
 
@@ -172,7 +173,7 @@ The token is readable from JS by design, so an XSS hole would expose it. Keep th
 |---|---|
 | `momento` | Development only. `falta-mucho`, `ultima-hora`, `ultimos-2-minutos`, `cerrada`, `ganaste` |
 | `estilo` | `filo` (default), `textura`, `simple`, `aura`, `asomada`, `vitrina`. Pieces without `card.art` (the vase) only take `filo`, `simple`, `aura` |
-| `direccion` | `falta` (default), `guardada`. Brazil only; the address is kept in memory |
+| `direccion` | Only with `momento`, Brazil only. `falta` (default), `guardada`; the address is kept in memory |
 | `pujar` | Amount to preselect after login, e.g. `4300` |
 
 The mock follows the same rules as the backend (`api/internal/auction/rules.go`): each bid must be at least $100 (R$ 10 in Brazil) above the current one, a bid in the last 2 minutes resets the clock to 2:00. The card style and color palette of each piece are in its `pieza.yaml`.
@@ -181,9 +182,33 @@ The landing, the catalog and the country switcher read the same auction (`lib/us
 
 The landing (`/`) reads the same current auction and `subasta` parameter in its top bar. "Avísame" is simulated: it confirms but saves no email. "Vender mi pieza" and "Contacto" use `PUBLIC_CONTACT_EMAIL`; without it they point to `#vender`. The five hero pieces are illustrative (`lib/landing-pieces.ts`), and picking one sets `data-campo` on the page, which recolors it.
 
-`/account/compras` is also a mock (`lib/mock/purchases.ts`): there is no contract yet for purchases or shipping, and it does not require a session. The address is kept in memory only. `etapa` picks the stage: `falta-direccion`, `pago-en-proceso`, `pago-rechazado`, `en-camino` (default), `entregada`. It is private data, so it is mounted with `client:only="react"` and never reaches the static HTML.
+`/account/compras` shows what the signed-in user won (`lib/purchases.ts`, `PurchaseService` in `proto/v1/purchase.proto`). The backend creates the purchase when the auction closes and works out its stage. It is private data, so it is mounted with `client:only="react"` and never reaches the static HTML; only the title and photo of every piece do (`lib/purchase-pieces.ts`), and they are joined by auction id. A piece without a published page shows as "Lote 09". Saving an address changes that purchase only; if the account had none in that country, it is saved there too. What the backend does not know yet (card, tracking link, payment link, certificate) is left out, never made up. Changing an address is possible until the piece ships.
 
-`/account` (`lib/mock/account.ts`) follows the same rules but requires a session. `cuenta` picks the state: `lista` (default), `nueva`, `tarjeta-rechazada`; it also takes `etapa`. Changes are lost on reload, except the alias. The backend already stores the alias and one address per country (`AccountService` in `proto/v1/account.proto`); connecting the page is pending. The card fields are read-only samples: the Stripe Payment Element goes there, and card numbers must never be typed into our own inputs.
+`/account` shows the current purchase, the address in Mexico (`lib/address.ts`) and the alias, all real. **The card is still a sample**: the Stripe Payment Element goes there, and card numbers must never be typed into our own inputs.
+
+In development, these parameters replace the real data with samples (`lib/mock/`); production ignores them:
+
+| URL parameter | Page | Values |
+|---|---|---|
+| `etapa` | `/account`, `/account/compras` | `falta-direccion`, `pago-en-proceso`, `pago-rechazado`, `preparando-envio`, `en-camino`, `entregada` |
+| `cuenta` | `/account` | `lista`, `nueva`, `tarjeta-rechazada` |
+
+To go through a real win with your own account, use `make rehearse` (see `api/docs/SETUP.md`).
+
+`/postor` shows one user what another has won (`lib/mock/profiles.ts`). It is a single page that reads `id` in the browser, because static output cannot generate a page per user. Everything is a mock except the live auction, which comes from `lib/use-current-auction.ts`. Nothing links to it yet: the bid history has real bidder ids and the mock only knows these.
+
+| `id` | Profile |
+|---|---|
+| `52` (default) | `nopal_87`: won pieces, crossings with you, bidding habits |
+| `21` | `marea_21`: has bid, has not won |
+| `214` | Has never bid |
+| `31` | One won piece |
+| `482` | Your own, as others see it |
+
+- In development, `subasta=en-vivo` makes `52` and `21` lead the simulated auction. Without a live auction, the shelf takes the full width.
+- Anything that compares with the visitor ("Tú contra…", "Te ganó por…") needs a session.
+- The copy describes what people do, never what they have not achieved. Do not show a win rate or how much someone else fell short.
+- It leaves out the real name, city and total spent: together they would point to who keeps valuable items at home. Pending: letting people hide their profile.
 
 **Winning is a commitment: there is no confirmation step.** Saving the card is the permission to charge the bid plus shipping.
 

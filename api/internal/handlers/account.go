@@ -114,18 +114,7 @@ func (h *AccountHandler) SaveAddress(ctx context.Context, req *pb.SaveAddressReq
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "user_id not found in context")
 	}
-	in := req.GetAddress()
-	address, err := account.CleanAddress(account.Address{
-		Country:      in.GetCountryCode(),
-		Recipient:    in.GetRecipient(),
-		Phone:        in.GetPhone(),
-		Street:       in.GetStreet(),
-		Neighborhood: in.GetNeighborhood(),
-		PostalCode:   in.GetPostalCode(),
-		City:         in.GetCity(),
-		State:        in.GetState(),
-		References:   in.GetReferences(),
-	})
+	address, err := account.CleanAddress(addressFromProto(req.GetAddress()))
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -189,4 +178,18 @@ func accountError(action string, userID int32, err error) error {
 	}
 	slog.Error("account request failed", "action", action, "user_id", userID, "error", err)
 	return status.Error(codes.Internal, "could not process account request")
+}
+
+func addressFromProto(in *pb.Address) account.Address {
+	return account.Address{
+		Country:      in.GetCountryCode(),
+		Recipient:    in.GetRecipient(),
+		Phone:        in.GetPhone(),
+		Street:       in.GetStreet(),
+		Neighborhood: in.GetNeighborhood(),
+		PostalCode:   in.GetPostalCode(),
+		City:         in.GetCity(),
+		State:        in.GetState(),
+		References:   in.GetReferences(),
+	}
 }

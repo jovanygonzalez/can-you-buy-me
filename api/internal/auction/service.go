@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -53,6 +54,10 @@ type Service struct {
 	queries  *db.Queries
 	notifier Notifier
 	gates    gates
+
+	// SimulatePayments marca cada compra como pagada al cerrar, mientras no
+	// exista el cobro con Stripe. Solo para desarrollo.
+	SimulatePayments bool
 }
 
 func NewService(pool *pgxpool.Pool, notifier Notifier) *Service {
@@ -172,7 +177,7 @@ func (s *Service) Close(ctx context.Context, auctionID int32) (State, error) {
 		if st.Status != statusActive {
 			return false, ErrNotActive
 		}
-		return true, closeAuction(ctx, q, st, st.Now, "auction_closed_by_admin")
+		return true, s.closeAuction(ctx, q, st, st.Now, "auction_closed_by_admin")
 	})
 }
 
@@ -224,7 +229,8 @@ func moveClosing(ctx context.Context, q *db.Queries, st *State, closesAt time.Ti
 	return audit(ctx, q, event, *st, map[string]any{"previous_closes_at": previous})
 }
 
-func closeAuction(ctx context.Context, q *db.Queries, st *State, closedAt time.Time, event string) error {
+// closeAuction declara al ganador y crea su compra, todo en la transacción de q.
+func (s *Service) closeAuction(ctx context.Context, q *db.Queries, st *State, closedAt time.Time, event string) error {
 	st.Status = statusClosed
 	st.ClosesAt = closedAt
 	st.Version++
@@ -233,7 +239,31 @@ func closeAuction(ctx context.Context, q *db.Queries, st *State, closedAt time.T
 	}); err != nil {
 		return err
 	}
-	return audit(ctx, q, event, *st, nil)
+	if err := audit(ctx, q, event, *st, nil); err != nil {
+		return err
+	}
+	if st.HighestBidder == 0 {
+		return nil
+	}
+
+	created, err := q.CreatePurchase(ctx, db.CreatePurchaseParams{
+		AuctionID: st.AuctionID, Paid: s.SimulatePayments,
+	})
+	if err != nil {
+		return fmt.Errorf("create purchase: %w", err)
+	}
+	if created == 0 {
+		// Mejor cerrar y avisar que dejar la subasta abierta para siempre.
+		slog.Error("auction already had a purchase; it was kept", "auction_id", st.AuctionID, "winner_id", st.HighestBidder)
+		return audit(ctx, q, "purchase_conflict", *st, nil)
+	}
+	if err := audit(ctx, q, "purchase_created", *st, nil); err != nil {
+		return err
+	}
+	if s.SimulatePayments {
+		return audit(ctx, q, "payment_simulated", *st, nil)
+	}
+	return nil
 }
 
 // audit registra un cambio de la subasta. Las pujas tienen su propia tabla.

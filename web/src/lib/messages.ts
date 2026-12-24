@@ -138,6 +138,9 @@ const es = {
     formTitle: "Tu dirección en México",
     question: "¿A dónde la enviamos?",
     save: "Guardar dirección",
+    saving: "Guardando…",
+    saveError:
+      "No pudimos guardar tu dirección. Revisa tu conexión e inténtalo de nuevo.",
     cancel: "Cancelar",
   },
 };
@@ -279,6 +282,9 @@ const pt: Messages = {
     formTitle: "Seu endereço no Brasil",
     question: "Para onde enviamos?",
     save: "Salvar endereço",
+    saving: "Salvando…",
+    saveError:
+      "Não foi possível salvar seu endereço. Verifique sua conexão e tente de novo.",
     cancel: "Cancelar",
   },
 };

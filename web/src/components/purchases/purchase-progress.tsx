@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 
 import { formatShortDate, formatShortWeekday } from "@/lib/format";
-import type { Purchase, PurchaseStage } from "@/lib/mock/purchases";
+import type { Purchase, PurchaseStage } from "@/lib/purchases";
 import { cn } from "@/lib/utils";
 
 import "./purchase-progress.css";
@@ -13,6 +13,7 @@ const STEP: Record<PurchaseStage, number> = {
   "falta-direccion": 0,
   "pago-en-proceso": 1,
   "pago-rechazado": 1,
+  "preparando-envio": 2,
   "en-camino": 2,
   entregada: 3,
 };
@@ -24,21 +25,28 @@ interface PurchaseProgressProps {
 
 /** Los cuatro pasos de una compra, con el color de la pieza (--pieza-2). */
 export function PurchaseProgress({ stage, dates }: PurchaseProgressProps) {
-  const current = STEP[stage];
+  // Ya pagada, la dirección es lo único que falta para enviarla.
+  const waitsForAddress = stage === "falta-direccion" && dates.paid !== null;
+  const current = waitsForAddress ? STEP["preparando-envio"] : STEP[stage];
   const delivered = stage === "entregada";
   const declined = stage === "pago-rechazado";
 
+  const shortDate = (date: Date | null) => date && formatShortDate(date);
   const captions = [
     formatShortDate(dates.won),
     declined
       ? "Rechazado"
       : stage === "pago-en-proceso"
         ? "En proceso"
-        : formatShortDate(dates.paid),
-    formatShortDate(dates.shipped),
+        : shortDate(dates.paid),
+    stage === "preparando-envio"
+      ? "Preparando"
+      : waitsForAddress
+        ? "Falta dirección"
+        : shortDate(dates.shipped),
     delivered
-      ? formatShortDate(dates.delivered)
-      : formatShortWeekday(dates.delivered),
+      ? shortDate(dates.delivered)
+      : dates.delivered && formatShortWeekday(dates.delivered),
   ];
 
   return (

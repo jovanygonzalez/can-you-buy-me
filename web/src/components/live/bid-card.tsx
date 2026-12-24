@@ -1,5 +1,5 @@
 import { CircleCheck, Eye, TrendingUp, type LucideIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import { AddressGate } from "@/components/live/address-gate";
 import { BidControls } from "@/components/live/bid-controls";
@@ -11,6 +11,7 @@ import { ConnectionNotice } from "@/components/live/connection-notice";
 import { StatusStrip, type StripTone } from "@/components/live/status-strip";
 import { useMarket } from "@/components/market-context";
 import { buttonVariants } from "@/components/ui/button";
+import type { Address } from "@/lib/address";
 import { isAuthenticated } from "@/lib/auth";
 import { bidderName } from "@/lib/bidder";
 import {
@@ -27,7 +28,6 @@ import {
 import { defaultCountry, marketPath, type Market } from "@/lib/market";
 import type { Messages } from "@/lib/messages";
 import { bidReturnUrl, loginPath } from "@/lib/next-path";
-import { readParam } from "@/lib/url-param";
 import { cn } from "@/lib/utils";
 
 /** Los precios largos bajan de tamaño para caber en una línea. */
@@ -37,30 +37,41 @@ function priceSize(amount: number, market: Market, narrow: boolean): string {
   return size >= 100_000 ? "text-[52px]" : "text-[60px]";
 }
 
+/** Dirección de quien puja en el país de la subasta. */
+export interface DeliveryAddress {
+  /** Se sabe que no tiene. */
+  missing: boolean;
+  save: (address: Address) => Promise<void>;
+}
+
 interface BidCardProps {
   auction: LiveAuction;
+  address: DeliveryAddress;
+  /** Se agregan a la URL a la que se vuelve después de entrar. */
+  returnParams?: Record<string, string>;
   phase: Phase;
   /** Apila estado y reloj a la izquierda; Vitrina ocupa la esquina derecha. */
   stackedHeader: boolean;
 }
 
 /** Contenido del card de puja, igual en todos los estilos. */
-export function BidCard({ auction, phase, stackedHeader }: BidCardProps) {
+export function BidCard({
+  auction,
+  address,
+  returnParams,
+  phase,
+  stackedHeader,
+}: BidCardProps) {
   const { country, market, t } = useMarket();
   const { price, leader, standing, connection, rejection, bids } = auction;
-  // Simulado: la dirección vive en memoria, igual que las pujas.
-  const [hasAddress, setHasAddress] = useState(
-    () =>
-      !market.addressToBid ||
-      readParam("direccion", ["falta", "guardada"], "falta") === "guardada",
-  );
   const controls = useRef<HTMLDivElement>(null);
   const closed = phase === "closed";
   const canBid = phase === "open" || phase === "final";
   const winning = standing === "winning";
   const note = noteFor({ phase, winning, extended: auction.extended, t });
   // Quien ya pujó tenía dirección.
-  const gated = canBid && !hasAddress && standing === "neutral";
+  const gated =
+    market.addressToBid && address.missing && canBid && standing === "neutral";
 
   // Mis compras todavía solo existe para México.
   const showPurchase = winning && country === defaultCountry;
@@ -71,9 +82,7 @@ export function BidCard({ auction, phase, stackedHeader }: BidCardProps) {
       auction.placeBid(amount);
       return;
     }
-    // La dirección vive en memoria: se avisa en la URL para no pedirla otra vez.
-    const kept = market.addressToBid ? { direccion: "guardada" } : undefined;
-    window.location.assign(loginPath(bidReturnUrl(amount, kept)));
+    window.location.assign(loginPath(bidReturnUrl(amount, returnParams)));
   }
 
   return (
@@ -117,7 +126,7 @@ export function BidCard({ auction, phase, stackedHeader }: BidCardProps) {
         <div ref={controls} tabIndex={-1} className="outline-none">
           {gated ? (
             <AddressGate
-              onSaved={() => setHasAddress(true)}
+              onSave={address.save}
               onClosed={() => controls.current?.focus()}
             />
           ) : (
@@ -136,9 +145,7 @@ export function BidCard({ auction, phase, stackedHeader }: BidCardProps) {
       {closed && (
         <a
           href={
-            showPurchase
-              ? "/account/compras?etapa=pago-en-proceso"
-              : marketPath(country, "/drops")
+            showPurchase ? "/account/compras" : marketPath(country, "/drops")
           }
           className={cn(
             buttonVariants({

@@ -1,6 +1,7 @@
+import { PiecePhoto } from "@/components/purchases/piece-photo";
 import { purchaseStatus } from "@/components/purchases/purchase-status";
 import { buttonVariants } from "@/components/ui/button";
-import type { Purchase, PurchaseStage } from "@/lib/mock/purchases";
+import type { Purchase } from "@/lib/purchases";
 import { cn } from "@/lib/utils";
 
 const PURCHASES = "/account/compras";
@@ -8,12 +9,12 @@ const PURCHASES = "/account/compras";
 /** Resumen de la compra en curso; el detalle está en Mis compras. */
 export function CurrentPurchase({
   purchase,
-  stage,
+  href = PURCHASES,
 }: {
   purchase: Purchase;
-  stage: PurchaseStage;
+  href?: string;
 }) {
-  const { title, detail } = purchaseStatus(stage, purchase.dates.delivered);
+  const { title, detail } = purchaseStatus(purchase);
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-x-6">
@@ -28,25 +29,23 @@ export function CurrentPurchase({
         </a>
       </div>
       <article className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-cybm-card border border-cybm-border bg-cybm-surface p-5 shadow-cybm-card">
-        <div className="flex size-[120px] shrink-0 items-center justify-center rounded-2xl bg-cybm-mist p-3 max-[640px]:size-24">
-          <img
-            src={purchase.photo.src.src}
-            alt={purchase.photo.alt}
-            className="max-h-full max-w-full object-contain"
-          />
-        </div>
+        <PiecePhoto
+          piece={purchase.piece}
+          className="size-[120px] p-3 max-[640px]:size-24"
+        />
         <div className="flex min-w-0 flex-[1_1_160px] flex-col gap-1">
           <p className="text-[29px] leading-[33px] font-bold tracking-[-0.02em]">
             {title}
           </p>
           <p>{detail}</p>
           <p className="text-cybm-muted">
-            {purchase.title}, lote {purchase.lot}
+            {purchase.piece
+              ? `${purchase.piece.title}, lote ${purchase.lot}`
+              : `Lote ${purchase.lot}`}
           </p>
         </div>
         <a
-          // Simulado: la etapa viaja en la URL.
-          href={`${PURCHASES}?etapa=${stage}`}
+          href={href}
           className={cn(
             buttonVariants({ size: "xl", variant: "outline" }),
             "border-cybm-ink px-6 max-[640px]:w-full",

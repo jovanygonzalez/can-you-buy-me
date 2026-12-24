@@ -2,7 +2,13 @@ import { CircleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { StatusStrip } from "@/components/live/status-strip";
+import { MarketProvider } from "@/components/market-context";
 import { AddressForm } from "@/components/purchases/address-form";
+import {
+  PiecePhoto,
+  purchasePalette,
+  purchaseTitle,
+} from "@/components/purchases/piece-photo";
 import {
   DeliveredActions,
   PurchaseDetails,
@@ -10,32 +16,30 @@ import {
 import { PurchaseProgress } from "@/components/purchases/purchase-progress";
 import { purchaseStatus } from "@/components/purchases/purchase-status";
 import { buttonVariants } from "@/components/ui/button";
+import type { Address } from "@/lib/address";
 import { supportHref } from "@/lib/contact";
 import { formatPrice } from "@/lib/format";
-import { defaultMarket } from "@/lib/market";
-import type { Address, Purchase, PurchaseStage } from "@/lib/mock/purchases";
+import { markets } from "@/lib/market";
+import type { Purchase } from "@/lib/purchases";
 import { cn } from "@/lib/utils";
 
 interface ActivePurchaseProps {
   purchase: Purchase;
-  stage: PurchaseStage;
-  address: Address;
-  onSaveAddress: (address: Address) => void;
+  onSaveAddress: (address: Address) => void | Promise<void>;
 }
 
-/** La compra más reciente: en qué va y qué falta hacer. */
+/** Una compra en curso: en qué va y qué falta hacer. */
 export function ActivePurchase({
   purchase,
-  stage,
-  address,
   onSaveAddress,
 }: ActivePurchaseProps) {
-  const { title, detail } = purchaseStatus(stage, purchase.dates.delivered);
+  const { piece, stage, address, trackingUrl } = purchase;
+  const market = markets[purchase.country];
+  const { title, detail } = purchaseStatus(purchase);
   const needsAddress = stage === "falta-direccion";
   const [changingAddress, setChangingAddress] = useState(false);
   // Se puede corregir mientras la pieza no haya salido.
-  const canChangeAddress =
-    stage === "pago-en-proceso" || stage === "pago-rechazado";
+  const canChangeAddress = stage !== "en-camino" && stage !== "entregada";
 
   // Al guardar o cancelar, el formulario desaparece: el foco pasa al estado.
   const status = useRef<HTMLDivElement>(null);
@@ -48,28 +52,29 @@ export function ActivePurchase({
 
   return (
     <article
-      data-paleta={purchase.palette}
+      data-paleta={purchasePalette(purchase)}
       className="flex flex-col gap-7 rounded-cybm-card border border-cybm-border bg-cybm-surface p-7 shadow-cybm-card max-[900px]:p-4"
     >
       <div className="flex gap-8 max-[900px]:flex-col max-[900px]:gap-6">
-        <div className="flex h-80 w-[300px] shrink-0 items-center justify-center rounded-2xl bg-cybm-mist p-5 max-[900px]:h-64 max-[900px]:w-full">
-          <img
-            src={purchase.photo.src.src}
-            alt={purchase.photo.alt}
-            className="max-h-full max-w-full object-contain"
-          />
-        </div>
+        <PiecePhoto
+          piece={piece}
+          className="h-80 w-[300px] p-5 max-[900px]:h-64 max-[900px]:w-full"
+        />
         <div className="flex min-w-0 flex-1 flex-col justify-between gap-6">
           <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 leading-[23px]">
-            <a
-              href={purchase.href}
-              className="font-semibold hover:text-cybm-muted"
-            >
-              {purchase.title}
-            </a>
+            {piece ? (
+              <a
+                href={piece.href}
+                className="font-semibold hover:text-cybm-muted"
+              >
+                {piece.title}
+              </a>
+            ) : (
+              <span className="font-semibold">{purchaseTitle(purchase)}</span>
+            )}
             <span className="text-cybm-muted">
-              Lote {purchase.lot}, ganad{purchase.gender === "f" ? "a" : "o"}{" "}
-              por {formatPrice(purchase.amount)} {defaultMarket.currency}
+              Ganaste el lote {purchase.lot} por{" "}
+              {formatPrice(purchase.amount, market)} {market.currency}
             </span>
           </div>
           <div
@@ -87,36 +92,44 @@ export function ActivePurchase({
           <PurchaseProgress stage={stage} dates={purchase.dates} />
           {/* Reserva el alto del botón para que el card no salte de etapa a etapa. */}
           <div className="min-h-14 max-[900px]:min-h-0 max-[900px]:empty:hidden">
-            {stage === "en-camino" && (
+            {stage === "en-camino" && trackingUrl && (
               <a
-                href="#"
+                href={trackingUrl}
                 className={cn(buttonVariants({ size: "xl" }), "px-6")}
               >
                 Seguir mi envío
               </a>
             )}
-            {stage === "entregada" && <DeliveredActions />}
+            {stage === "entregada" && <DeliveredActions purchase={purchase} />}
           </div>
         </div>
       </div>
       {stage === "pago-rechazado" && <DeclinedCharge purchase={purchase} />}
-      {needsAddress && <AddressForm onSave={onSaveAddress} />}
-      {changingAddress && (
-        <AddressForm
-          initial={address}
-          note="Solo cambia esta compra. La dirección de tu cuenta se queda igual."
-          onSave={(next) => {
-            onSaveAddress(next);
-            setChangingAddress(false);
-          }}
-          onCancel={() => setChangingAddress(false)}
-        />
+      {editing && (
+        // Los campos son los del país de la subasta, no los de la página.
+        <MarketProvider country={purchase.country}>
+          {needsAddress ? (
+            <AddressForm onSave={onSaveAddress} />
+          ) : (
+            <AddressForm
+              initial={address ?? undefined}
+              note={
+                address
+                  ? "Solo cambia esta compra. La dirección de tu cuenta se queda igual."
+                  : undefined
+              }
+              onSave={async (next) => {
+                await onSaveAddress(next);
+                setChangingAddress(false);
+              }}
+              onCancel={() => setChangingAddress(false)}
+            />
+          )}
+        </MarketProvider>
       )}
       {!editing && (
         <PurchaseDetails
           purchase={purchase}
-          address={address}
-          stage={stage}
           onChangeAddress={
             canChangeAddress ? () => setChangingAddress(true) : undefined
           }
@@ -128,20 +141,29 @@ export function ActivePurchase({
 
 /** El banco rechazó el cobro: se paga en la página de Stripe (Payment Link). */
 function DeclinedCharge({ purchase }: { purchase: Purchase }) {
-  const total = formatPrice(purchase.amount + purchase.shippingCost);
+  const { amount, shippingCost, cardLast4, paymentUrl, lot } = purchase;
+  const total = formatPrice(
+    amount + (shippingCost ?? 0),
+    markets[purchase.country],
+  );
   return (
     <div className="flex flex-col gap-4">
       <StatusStrip icon={CircleAlert} tone="danger">
-        Tu banco no aceptó el cargo de {total} a tu tarjeta terminada en{" "}
-        {purchase.cardLast4}
+        Tu banco no aceptó el cargo de {total} a tu tarjeta
+        {cardLast4 && ` terminada en ${cardLast4}`}
       </StatusStrip>
       <div className="flex flex-wrap gap-3 max-[640px]:*:flex-auto">
         {/* El enlace lo crea el administrador en Stripe; falta en el backend. */}
-        <a href="#" className={cn(buttonVariants({ size: "xl" }), "px-6")}>
-          Pagar {total}
-        </a>
+        {paymentUrl && (
+          <a
+            href={paymentUrl}
+            className={cn(buttonVariants({ size: "xl" }), "px-6")}
+          >
+            Pagar {total}
+          </a>
+        )}
         <a
-          href={supportHref(`Pago del lote ${purchase.lot}`)}
+          href={supportHref(`Pago del lote ${lot}`)}
           className={cn(
             buttonVariants({ size: "xl", variant: "outline" }),
             "border-cybm-ink px-6",
@@ -150,10 +172,12 @@ function DeclinedCharge({ purchase }: { purchase: Purchase }) {
           Pedir ayuda
         </a>
       </div>
-      <p className="text-[15px] leading-[21px] text-pretty text-cybm-muted">
-        Se abre la página segura de Stripe. Ahí puedes usar otra tarjeta o
-        autorizar el pago con tu banco.
-      </p>
+      {paymentUrl && (
+        <p className="text-[15px] leading-[21px] text-pretty text-cybm-muted">
+          Se abre la página segura de Stripe. Ahí puedes usar otra tarjeta o
+          autorizar el pago con tu banco.
+        </p>
+      )}
     </div>
   );
 }

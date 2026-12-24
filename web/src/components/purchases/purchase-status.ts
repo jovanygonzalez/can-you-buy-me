@@ -1,11 +1,11 @@
 import { formatLongWeekday } from "@/lib/format";
-import type { PurchaseStage } from "@/lib/mock/purchases";
+import type { Purchase } from "@/lib/purchases";
 
 /** En qué va una compra, en palabras. Lo usan Mi cuenta y Mis compras. */
-export function purchaseStatus(
-  stage: PurchaseStage,
-  delivered: Date,
-): { title: string; detail: string } {
+export function purchaseStatus({
+  stage,
+  dates: { delivered },
+}: Pick<Purchase, "stage" | "dates">): { title: string; detail: string } {
   switch (stage) {
     case "falta-direccion":
       return {
@@ -23,15 +23,24 @@ export function purchaseStatus(
         title: "No pudimos hacer el cobro",
         detail: "Paga con otra tarjeta para que enviemos tu pieza.",
       };
+    case "preparando-envio":
+      return {
+        title: "Preparando tu envío",
+        detail: "Tu pago está listo. Te avisaremos por correo cuando salga.",
+      };
     case "en-camino":
       return {
         title: "En camino",
-        detail: `Llega el ${formatLongWeekday(delivered)}`,
+        detail: delivered
+          ? `Llega el ${formatLongWeekday(delivered)}`
+          : "Tu pieza ya salió hacia tu dirección.",
       };
     case "entregada":
       return {
         title: "Entregada",
-        detail: `La recibiste el ${formatLongWeekday(delivered)}`,
+        detail: delivered
+          ? `La recibiste el ${formatLongWeekday(delivered)}`
+          : "Tu pieza ya llegó.",
       };
   }
 }

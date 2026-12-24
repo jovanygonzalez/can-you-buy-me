@@ -1,0 +1,46 @@
+---
+import { getImage } from "astro:assets";
+
+import type { PieceMap } from "@/components/profile/piece-info";
+import ProfilePanel from "@/components/profile/profile-panel";
+import SiteHeader from "@/components/site-header.astro";
+import Layout from "@/layouts/Layout.astro";
+import { defaultCountry } from "@/lib/market";
+import { getCurrentPiece, getPieces } from "@/lib/pieces";
+
+const PHOTO_WIDTH = 640;
+
+const current = await getCurrentPiece(defaultCountry);
+const pieces: PieceMap = Object.fromEntries(
+  await Promise.all(
+    (await getPieces())
+      .filter(({ country }) => country === defaultCountry)
+      .map(async ({ id, title, cover }) => {
+        const image = await getImage({
+          src: cover.src,
+          width: Math.min(PHOTO_WIDTH, cover.src.width),
+          quality: 85,
+        });
+        return [
+          id,
+          {
+            title,
+            href: `/drops/${id}`,
+            photo: { src: image.src, alt: cover.alt },
+          },
+        ] as const;
+      }),
+  ),
+);
+---
+
+<Layout title="Perfil de postor — Can You Buy Me">
+  <SiteHeader />
+
+  <main class="mx-auto flex max-w-[1240px] flex-col gap-[88px] px-[clamp(16px,4vw,32px)] pt-10 pb-20">
+    <!-- El perfil depende de ?id=, que solo se conoce en el navegador. -->
+    <ProfilePanel client:only="react" pieces={pieces} currentId={current.id}>
+      <div slot="fallback" class="h-[660px]"></div>
+    </ProfilePanel>
+  </main>
+</Layout>

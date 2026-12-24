@@ -58,7 +58,7 @@ The following technologies are mandated and must be used:
 The MVP deliberately relies on manual/admin operations to reduce scope:
 
 1. **Auction timing:** Opening is manual (`/admin/open-auction` with a closing time). Closing is automatic. `/admin/extend-auction` and `/admin/close-auction` are for emergencies.
-2. **Charging:** No automatic payment capture. Admin manually processes charges via Stripe dashboard the next day.
+2. **Charging:** No automatic payment capture. Closing an auction creates the purchase as `pending`; admin charges via Stripe dashboard the next day and marks it as paid, and later as shipped, with SQL (`api/docs/DATABASE.md`). In development `SIMULATE_PAYMENTS=true` marks it as paid on closing; the server refuses to start with it in production.
 3. **Catalog management:** No admin UI. The auction is inserted with SQL using an explicit `id`; the text and photos of the piece live in `web/src/content/pieces/<id>-<name>/` (guide in its `README.md`). Deploy the page before opening the auction. Steps in `api/docs/DATABASE.md`.
 4. **No complex fund retention:** Don't implement pre-auth or hold logic during bids. Just verify Stripe has a valid card on file.
 5. **Support:** Use external tools (Google Forms, mailto links) rather than custom ticketing.
@@ -79,6 +79,7 @@ React bid screen → gRPC-Web → Go (one queue per auction) → PostgreSQL tran
 ```
 
 - **The server clock is Postgres**, read after getting the lock. Past `closes_at` no bid gets in, even if the closer hasn't run yet.
+- **Winning creates the purchase** in the same transaction that closes the auction (table `purchases`, one per auction).
 - **The closer** (`internal/auction/closer.go`) checks every second. After a restart or more than 10 s without reaching the database, it gives 2 full minutes to whatever was about to close.
 - **Lost updates heal themselves:** each message carries the full state and a `version`, and is repeated every 5 s.
 
@@ -121,7 +122,7 @@ Once the MVP validates the market:
 /cmd/server/main.go          # Entry point
 /internal/auth/              # JWT, user validation
 /internal/account/           # Alias and delivery address rules (MX, BR)
-/internal/auction/           # Bidding engine: rules, per-auction queue, automatic close
+/internal/auction/           # Bidding engine: rules, per-auction queue, automatic close, purchase of the winner
 /internal/messaging/         # NATS Core broadcast
 /internal/stripe/            # Stripe Setup Intent and charge handlers
 /internal/db/                # PostgreSQL migrations and queries
@@ -138,7 +139,7 @@ Once the MVP validates the market:
 
 ### Code Organization (Frontend — `/web/`)
 ```
-/web/src/pages/              # File-based routes: index, como-funciona, privacidad, login, login/alias, account/index, account/compras, drops/index, drops/pagina/[page], drops/[id], br/drops/index, br/drops/[id]
+/web/src/pages/              # File-based routes: index, como-funciona, privacidad, login, login/alias, account/index, account/compras, postor, drops/index, drops/pagina/[page], drops/[id], br/drops/index, br/drops/[id]
 /web/src/layouts/            # Shared Astro layout (head, SEO, global styles)
 /web/src/components/         # React islands (forms, countdowns) and Astro components
 /web/src/components/ui/      # shadcn/ui primitives
@@ -150,13 +151,14 @@ Once the MVP validates the market:
 /web/src/components/catalog/ # Catalog (/drops): current auction, search, pagination
 /web/src/components/piece/   # /drops/[id]: live drop, closed lot, shared sections
 /web/src/components/account/  # /account: card, address, alias, current purchase
+/web/src/components/profile/  # Public profile (/postor): shelf, live slot, head to head
 /web/src/components/purchases/ # Purchase cards, progress steps, address form (/account/compras)
 /web/src/lib/grpc/           # Generated TS stubs (gen/), transport, interceptors, typed clients
 /web/src/content/pieces/     # One folder per piece: pieza.yaml + photos. The number in the folder name is the auction id
 /web/src/content.config.ts   # Schema of pieza.yaml; an invalid piece stops the build
 /web/src/lib/pieces.ts       # Reads the pieces at build time: getPieces(), getPiece(id), getCurrentPiece(country)
 /web/src/lib/closed-lots.ts  # Sold lots and their bids, read from the backend at build time: the build needs the backend running
-/web/src/lib/mock/           # Simulated bid card and current auction (`?momento=`, `?subasta=`, dev only), purchases (/account/compras), account (/account); no backend yet. session.ts: alias, and sign-in for providers without a client ID (dev only)
+/web/src/lib/mock/           # Simulated bid card and current auction (`?momento=`, `?subasta=`), purchases and account (`?etapa=`, `?cuenta=`), all dev only; the card in /account and public profiles (/postor) have no backend yet. session.ts: alias, and sign-in for providers without a client ID (dev only)
 /web/src/lib/testing/        # Simulated backend, NATS and clock, for tests only
 /web/src/lib/auth.ts         # Session in localStorage: JWT, provider, expiry
 /web/src/lib/use-session.ts  # Session state for islands: useSession, useUserId, useRequireSession
@@ -172,6 +174,9 @@ Once the MVP validates the market:
 /web/src/lib/use-live-auction.ts # Bid card: feed + history + PlaceBid
 /web/src/lib/use-current-auction.ts # Landing, catalog and country switcher
 /web/src/lib/current-auction-ids.ts # Which auction each country has now — edit when publishing a new piece
+/web/src/lib/purchases.ts    # What the user won (PurchaseService): usePurchases, stages
+/web/src/lib/purchase-pieces.ts # Build only: title and photo of each piece for those pages
+/web/src/lib/address.ts      # Delivery address of the account, one per country: useAddress
 /web/src/lib/stripe.ts       # Stripe.js Elements + SetupIntent flow — to be created in Phase 1
 /web/src/styles/global.css   # Tailwind theme + design tokens — SINGLE source
 ```
@@ -203,6 +208,7 @@ Once the project structure is in place:
 go mod tidy                    # Update dependencies
 go run ./cmd/server/main.go    # Run backend locally
 go test ./...                  # Run all tests
+make rehearse                  # Reopen a local auction and bid against a rival, to win with your account
 go test ./internal/auction -v  # Run auction tests verbosely
 go build -o bin/server ./cmd/server/main.go  # Build binary
 

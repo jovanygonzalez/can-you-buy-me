@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
   AccountSection,
@@ -9,30 +9,95 @@ import { AliasSection } from "@/components/account/alias-section";
 import { CardSection } from "@/components/account/card-section";
 import { CurrentPurchase } from "@/components/account/current-purchase";
 import { Button } from "@/components/ui/button";
+import { useAddress, type Address, type SavedAddress } from "@/lib/address";
 import { clearSession, getEmail, getProvider } from "@/lib/auth";
 import { SUPPORT_EMAIL, supportHref } from "@/lib/contact";
-import { ACCOUNT_VIEWS, EMAIL, initialAccount } from "@/lib/mock/account";
+import { defaultCountry } from "@/lib/market";
 import {
-  DEFAULT_STAGE,
+  ACCOUNT_VIEWS,
+  EMAIL,
+  initialAccount,
+  type AccountView,
+} from "@/lib/mock/account";
+import { DEFAULT_STAGE, samplePurchase } from "@/lib/mock/purchases";
+import {
   PURCHASE_STAGES,
-  activePurchase,
-} from "@/lib/mock/purchases";
-import { readParam } from "@/lib/url-param";
+  usePurchases,
+  type Purchase,
+  type PurchasePieces,
+} from "@/lib/purchases";
+import { isSimulated, readParam } from "@/lib/url-param";
 import { useRequireSession } from "@/lib/use-session";
 
 /**
  * Isla de /account. Se monta con client:only: son datos privados y no deben
- * quedar en el HTML estático. Sin sesión lleva a entrar.
+ * quedar en el HTML estático. Sin sesión lleva a entrar. En desarrollo,
+ * `?cuenta=` y `?etapa=` muestran datos de ejemplo.
  */
-export default function AccountPanel() {
+export default function AccountPanel({ pieces }: { pieces: PurchasePieces }) {
   const signedIn = useRequireSession();
+  if (!signedIn) return null;
+  return isSimulated("cuenta") || isSimulated("etapa") ? (
+    <SampleAccount />
+  ) : (
+    <MyAccount pieces={pieces} />
+  );
+}
+
+function MyAccount({ pieces }: { pieces: PurchasePieces }) {
+  const { purchases } = usePurchases(pieces);
+  // Esta página está en español y usa la dirección de México. La de Brasil se
+  // pide en su subasta.
+  const address = useAddress(defaultCountry);
+  return (
+    <AccountSections
+      address={address}
+      purchase={purchases?.find(({ stage }) => stage !== "entregada")}
+    />
+  );
+}
+
+function SampleAccount() {
   const [view] = useState(() => readParam("cuenta", ACCOUNT_VIEWS, "lista"));
   const [stage] = useState(() =>
     readParam("etapa", PURCHASE_STAGES, DEFAULT_STAGE),
   );
-  const [{ card, address }, setAccount] = useState(() => initialAccount(view));
+  const [address, setAddress] = useState<Address | null>(
+    () => initialAccount(view).address,
+  );
+  const purchase = useMemo(() => samplePurchase(stage), [stage]);
+  return (
+    <AccountSections
+      view={view}
+      address={{
+        address,
+        failed: false,
+        save: async (next) => setAddress(next),
+      }}
+      purchase={
+        view !== "nueva" && stage !== "entregada" ? purchase : undefined
+      }
+      purchaseHref={`/account/compras?etapa=${stage}`}
+    />
+  );
+}
 
-  if (!signedIn) return null;
+interface AccountSectionsProps {
+  /** La tarjeta sigue siendo de ejemplo: falta conectar Stripe. */
+  view?: AccountView;
+  address: SavedAddress;
+  /** La más reciente que no ha llegado. */
+  purchase: Purchase | undefined;
+  purchaseHref?: string;
+}
+
+function AccountSections({
+  view = "lista",
+  address,
+  purchase,
+  purchaseHref,
+}: AccountSectionsProps) {
+  const [card, setCard] = useState(() => initialAccount(view).card);
 
   return (
     <>
@@ -41,20 +106,10 @@ export default function AccountPanel() {
           Para pujar solo te falta una tarjeta.
         </p>
       )}
-      {view !== "nueva" && stage !== "entregada" && (
-        <CurrentPurchase purchase={activePurchase} stage={stage} />
-      )}
+      {purchase && <CurrentPurchase purchase={purchase} href={purchaseHref} />}
       <div>
-        <CardSection
-          card={card}
-          onSave={(next) => setAccount((saved) => ({ ...saved, card: next }))}
-        />
-        <AddressSection
-          address={address}
-          onSave={(next) =>
-            setAccount((saved) => ({ ...saved, address: next }))
-          }
-        />
+        <CardSection card={card} onSave={setCard} />
+        <AddressSection {...address} />
         <AliasSection />
         <AccountSection
           title="Correo y acceso"

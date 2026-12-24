@@ -30,6 +30,7 @@ import (
 	authpb "github.com/can-you-buy-me/pkg/gen/auth/v1"
 	healthpb "github.com/can-you-buy-me/pkg/gen/health/v1"
 	paymentpb "github.com/can-you-buy-me/pkg/gen/payment/v1"
+	purchasepb "github.com/can-you-buy-me/pkg/gen/purchase/v1"
 )
 
 func main() {
@@ -126,6 +127,14 @@ func main() {
 	// Motor de pujas. La primera revisión va antes de recibir tráfico: si el
 	// servidor estuvo caído, da 2 minutos a lo que estaba por cerrar.
 	auctionService := auction.NewService(dbConn.Pool, natsClient)
+	if os.Getenv("SIMULATE_PAYMENTS") == "true" {
+		if os.Getenv("ENVIRONMENT") == "production" {
+			slog.Error("SIMULATE_PAYMENTS cannot be used in production")
+			os.Exit(1)
+		}
+		auctionService.SimulatePayments = true
+		slog.Warn("SIMULATE_PAYMENTS is on: won auctions are marked as paid without charging")
+	}
 	closer := auction.NewCloser(auctionService)
 	closerCtx, stopCloser := context.WithCancel(context.Background())
 	defer stopCloser()
@@ -163,6 +172,10 @@ func main() {
 	// Registrar AccountService
 	accountpb.RegisterAccountServiceServer(grpcServer, handlers.NewAccountHandler(queries))
 	slog.Info("Account service registered")
+
+	// Registrar PurchaseService
+	purchasepb.RegisterPurchaseServiceServer(grpcServer, handlers.NewPurchaseHandler(dbConn.Pool, queries))
+	slog.Info("Purchase service registered")
 
 	// Registrar PaymentService (solo si Stripe está configurado)
 	if stripeClient != nil {

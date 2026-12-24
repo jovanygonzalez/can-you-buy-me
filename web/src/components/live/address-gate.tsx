@@ -4,17 +4,19 @@ import { useMarket } from "@/components/market-context";
 import { AddressForm } from "@/components/purchases/address-form";
 import { Sheet } from "@/components/sheet";
 import { Button, buttonVariants } from "@/components/ui/button";
+import type { Address } from "@/lib/address";
 import { countries, marketPath } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
 interface AddressGateProps {
-  onSaved: () => void;
+  /** Al guardarse, esto desaparece. */
+  onSave: (address: Address) => Promise<void>;
   /** Recibe el foco cuando la dirección quedó guardada y esto desaparece. */
   onClosed: () => void;
 }
 
 /** Ocupa el lugar de los botones de puja hasta tener dirección en el país. */
-export function AddressGate({ onSaved, onClosed }: AddressGateProps) {
+export function AddressGate({ onSave, onClosed }: AddressGateProps) {
   const { country, t } = useMarket();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -54,7 +56,7 @@ export function AddressGate({ onSaved, onClosed }: AddressGateProps) {
         onClosed={() => (button.current ? button.current.focus() : onClosed())}
       >
         <div className="px-3">
-          <AddressForm embedded onSave={onSaved} />
+          <AddressForm embedded onSave={onSave} />
         </div>
       </Sheet>
     </div>

@@ -67,6 +67,38 @@ El `id` une ambas partes y es el de `/drops/<id>`. **Se escribe a mano**: Postgr
 
 Los ids desde 900000 son de `make loadtest`.
 
+### Después de ganar
+
+Al cerrar, el motor crea una fila en `purchases`. No hay panel: el pago y el envío se
+marcan con SQL, y el comprador lo ve en `/account/compras`.
+
+```sql
+-- Pendientes de cobrar o de enviar
+SELECT p.auction_id, a.internal_name, u.email, p.amount, p.currency,
+       p.payment_status, p.address IS NOT NULL AS tiene_direccion
+FROM purchases p
+JOIN auctions a ON a.id = p.auction_id
+JOIN users u ON u.id = p.user_id
+WHERE p.shipped_at IS NULL
+ORDER BY p.won_at;
+
+-- Cobrada en Stripe (si el banco la rechazó: payment_status = 'declined')
+UPDATE purchases SET payment_status = 'paid', paid_at = now(), updated_at = now()
+WHERE auction_id = 7;
+
+-- Enviada. La base no lo permite sin pago o sin dirección.
+UPDATE purchases SET shipped_at = now(), tracking_number = 'GUIA', shipping_cost = 480,
+       estimated_delivery_at = now() + interval '4 days', updated_at = now()
+WHERE auction_id = 7;
+
+-- Entregada
+UPDATE purchases SET delivered_at = now(), updated_at = now() WHERE auction_id = 7;
+```
+
+`payments` es para los intentos de cobro con Stripe; el motor no escribe ahí. Si reabres
+con SQL una subasta cerrada, borra antes su fila de `purchases`: si no, al cerrar se
+conserva la compra anterior y queda `purchase_conflict` en `audit_log`.
+
 ## Instalación de SQLC
 
 ```bash

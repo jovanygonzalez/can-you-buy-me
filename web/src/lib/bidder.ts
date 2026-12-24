@@ -17,3 +17,6 @@ export function bidderName({ id, alias }: Bidder, t: Messages): string {
 export function bidderBadge({ id, alias }: Bidder): string {
   return alias ? alias.charAt(0).toUpperCase() : String(id);
 }
+
+/** Su perfil público. */
+export const bidderHref = (id: number) => `/postor?id=${id}`;

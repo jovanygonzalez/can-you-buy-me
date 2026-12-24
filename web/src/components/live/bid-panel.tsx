@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { BidCard } from "@/components/live/bid-card";
+import { BidCard, type DeliveryAddress } from "@/components/live/bid-card";
 import { BidCardFrame, type Phase } from "@/components/live/bid-card-frame";
 import {
   CARD_STYLES,
@@ -11,11 +11,12 @@ import {
 } from "@/components/live/card-style";
 import { Fireworks } from "@/components/live/fireworks";
 import { MarketProvider, useMarket } from "@/components/market-context";
+import { useAddress } from "@/lib/address";
 import { FINAL_WINDOW_SECONDS, type LiveAuction } from "@/lib/live-auction";
 import type { Country } from "@/lib/market";
 import { DEFAULT_MOMENT, MOMENTS } from "@/lib/mock/live";
 import { useMockAuction } from "@/lib/mock/use-mock-auction";
-import { readParam } from "@/lib/url-param";
+import { isSimulated, readParam } from "@/lib/url-param";
 import { useLiveAuction } from "@/lib/use-live-auction";
 
 interface CardLook {
@@ -51,13 +52,10 @@ export default function BidPanel({
     readParam<CardStyle>("estilo", art ? CARD_STYLES : PLAIN_STYLES, estilo),
   );
   const look = { estilo: cardStyle, palette, art };
-  const simulated =
-    import.meta.env.DEV &&
-    new URLSearchParams(window.location.search).has("momento");
 
   return (
     <MarketProvider country={country}>
-      {simulated ? (
+      {isSimulated("momento") ? (
         <SimulatedPanel country={country} {...look} />
       ) : (
         <LivePanel auctionId={auctionId} {...look} />
@@ -70,13 +68,35 @@ function SimulatedPanel({ country, ...look }: CardLook & { country: Country }) {
   const [moment] = useState(() =>
     readParam("momento", MOMENTS, DEFAULT_MOMENT),
   );
-  return <AuctionPanel auction={useMockAuction(country, moment)} {...look} />;
+  // La dirección vive en memoria, igual que las pujas; `?direccion=` la da por
+  // guardada, y así no se pide otra vez al volver de entrar.
+  const [saved, setSaved] = useState(
+    () => readParam("direccion", ["falta", "guardada"], "falta") === "guardada",
+  );
+  return (
+    <AuctionPanel
+      auction={useMockAuction(country, moment)}
+      address={{ missing: !saved, save: async () => setSaved(true) }}
+      returnParams={{ direccion: "guardada" }}
+      {...look}
+    />
+  );
 }
 
 function LivePanel({ auctionId, ...look }: CardLook & { auctionId: number }) {
-  const { t } = useMarket();
+  const { country, market, t } = useMarket();
   const { auction, failed } = useLiveAuction(auctionId);
-  if (auction) return <AuctionPanel auction={auction} {...look} />;
+  // Sin sesión todavía no se sabe si falta: se pide al volver de entrar.
+  const { address, save } = useAddress(country, market.addressToBid);
+  if (auction) {
+    return (
+      <AuctionPanel
+        auction={auction}
+        address={{ missing: address === null, save }}
+        {...look}
+      />
+    );
+  }
   return (
     <BidCardFrame
       {...look}
@@ -97,8 +117,14 @@ function LivePanel({ auctionId, ...look }: CardLook & { auctionId: number }) {
 
 function AuctionPanel({
   auction,
+  address,
+  returnParams,
   ...look
-}: CardLook & { auction: LiveAuction }) {
+}: CardLook & {
+  auction: LiveAuction;
+  address: DeliveryAddress;
+  returnParams?: Record<string, string>;
+}) {
   const [celebrating, setCelebrating] = useState(false);
   const phase = phaseOf(auction);
   const { standing, pulsing } = auction;
@@ -122,6 +148,8 @@ function AuctionPanel({
       >
         <BidCard
           auction={auction}
+          address={address}
+          returnParams={returnParams}
           phase={phase}
           stackedHeader={look.estilo === "vitrina"}
         />

@@ -4,6 +4,9 @@ import { ChevronLeft } from "lucide-react";
 import PurchasesPanel from "@/components/purchases/purchases-panel";
 import SiteHeader from "@/components/site-header.astro";
 import Layout from "@/layouts/Layout.astro";
+import { getPurchasePieces } from "@/lib/purchase-pieces";
+
+const pieces = await getPurchasePieces();
 ---
 
 <Layout title="Mis compras — Can You Buy Me">
@@ -24,7 +27,7 @@ import Layout from "@/layouts/Layout.astro";
     </div>
 
     <!-- Datos privados: solo existen en el navegador, nunca en el HTML. -->
-    <PurchasesPanel client:only="react">
+    <PurchasesPanel client:only="react" pieces={pieces}>
       <div
         slot="fallback"
         class="h-[560px] rounded-cybm-card border border-cybm-border shadow-cybm-card"

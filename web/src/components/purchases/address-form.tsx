@@ -4,8 +4,8 @@ import { useMarket } from "@/components/market-context";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { Address } from "@/lib/address";
 import type { Country } from "@/lib/market";
-import type { Address } from "@/lib/mock/purchases";
 import { cn } from "@/lib/utils";
 
 interface FieldSpec {
@@ -149,7 +149,8 @@ const BR_FIELDS: FieldSpec[] = [
 const FIELDS: Record<Country, FieldSpec[]> = { MX: MX_FIELDS, BR: BR_FIELDS };
 
 interface AddressFormProps {
-  onSave: (address: Address) => void;
+  /** Si falla, el formulario se queda abierto y lo dice. */
+  onSave: (address: Address) => void | Promise<void>;
   /** Dentro de una ventana o sección, que ya pone el título. */
   embedded?: boolean;
   /** Dirección que se está cambiando. */
@@ -171,9 +172,12 @@ export function AddressForm({
   const fields = FIELDS[country];
   const id = useId();
   const [invalid, setInvalid] = useState<ReadonlySet<keyof Address>>(new Set());
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const address = Object.fromEntries(
@@ -191,7 +195,15 @@ export function AddressForm({
       .map(({ name }) => name);
     setInvalid(new Set(failed));
     if (failed.length === 0) {
-      onSave(address);
+      setSaving(true);
+      setSaveFailed(false);
+      try {
+        await onSave(address);
+      } catch (error) {
+        console.error("Could not save address", error);
+        setSaveFailed(true);
+      }
+      setSaving(false);
       return;
     }
     form.querySelector<HTMLInputElement>(`[name="${failed[0]}"]`)?.focus();
@@ -259,8 +271,8 @@ export function AddressForm({
         )}
       </div>
       <div className="flex flex-wrap gap-3 max-[640px]:*:flex-auto">
-        <Button type="submit" size="xl" className="px-6">
-          {t.address.save}
+        <Button type="submit" size="xl" disabled={saving} className="px-6">
+          {saving ? t.address.saving : t.address.save}
         </Button>
         {onCancel && (
           <Button type="button" size="xl" variant="ghost" onClick={onCancel}>
@@ -268,6 +280,11 @@ export function AddressForm({
           </Button>
         )}
       </div>
+      {saveFailed && (
+        <FieldError className="text-[15px] leading-[21px]">
+          {t.address.saveError}
+        </FieldError>
+      )}
       {note && (
         <p className="text-[15px] leading-[21px] text-cybm-muted">{note}</p>
       )}

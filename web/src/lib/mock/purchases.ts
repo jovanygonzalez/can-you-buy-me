@@ -1,57 +1,14 @@
-import type { ImageMetadata } from "astro";
-
 import jarron from "@/content/pieces/04-jarron-barro/frente.webp";
 import mascara from "@/content/pieces/07-mascara-maya/giro-04.webp";
-import type { Palette } from "@/components/live/card-style";
+import type { Address } from "@/lib/address";
+import type { Purchase, PurchaseStage } from "@/lib/purchases";
 
 /**
- * Compras simuladas de /account/compras. El .proto todavía no cubre compras,
- * envíos ni direcciones. Son datos privados: solo los importa la isla, nunca
- * el HTML estático.
+ * Compras de ejemplo de /account y /account/compras, solo en desarrollo y solo
+ * con `?etapa=`: sirven para ver cada etapa, incluso lo que el backend aún no da.
  */
 
-/** Etapas de una compra. También son los valores de `?etapa=`. */
-export const PURCHASE_STAGES = [
-  "falta-direccion",
-  "pago-en-proceso",
-  "pago-rechazado",
-  "en-camino",
-  "entregada",
-] as const;
-
-export type PurchaseStage = (typeof PURCHASE_STAGES)[number];
-
 export const DEFAULT_STAGE: PurchaseStage = "en-camino";
-
-export interface Address {
-  recipient: string;
-  phone: string;
-  street: string;
-  neighborhood: string;
-  postalCode: string;
-  city: string;
-  state: string;
-  /** Señas para quien entrega. */
-  references?: string;
-}
-
-export interface Purchase {
-  lot: string;
-  title: string;
-  /** Género gramatical de la pieza: "ganada" o "ganado". */
-  gender: "f" | "m";
-  /** Página del drop, si todavía existe. */
-  href?: string;
-  photo: { src: ImageMetadata; alt: string };
-  palette: Palette;
-  amount: number;
-  shippingCost: number;
-  cardLast4: string;
-  trackingNumber: string;
-  address: Address;
-  /** `delivered` es la fecha estimada hasta que la pieza llega. */
-  dates: { won: Date; paid: Date; shipped: Date; delivered: Date };
-}
 
 /** La dirección se copia en cada compra: cambiar la de la cuenta no la mueve. */
 export const sampleAddress: Address = {
@@ -65,16 +22,22 @@ export const sampleAddress: Address = {
 };
 
 // Los meses de Date empiezan en 0: 10 es noviembre y 11, diciembre.
-export const activePurchase: Purchase = {
+const activePurchase: Purchase = {
+  auctionId: 7,
   lot: "07",
-  title: "Máscara de estilo maya",
-  gender: "f",
-  href: "/drops/7",
-  photo: { src: mascara, alt: "Máscara de estilo maya con mosaico verde" },
-  palette: "mascara",
+  country: "MX",
+  piece: {
+    title: "Máscara de estilo maya",
+    href: "/drops/7",
+    photo: {
+      src: mascara.src,
+      alt: "Máscara de estilo maya con mosaico verde",
+    },
+    palette: "mascara",
+  },
+  stage: DEFAULT_STAGE,
   amount: 12500,
   shippingCost: 480,
-  cardLast4: "4242",
   trackingNumber: "7A30 1182 45",
   address: sampleAddress,
   dates: {
@@ -83,22 +46,48 @@ export const activePurchase: Purchase = {
     shipped: new Date(2026, 11, 19),
     delivered: new Date(2026, 11, 23),
   },
+  cardLast4: "4242",
+  trackingUrl: "#",
+  paymentUrl: "#",
+  certificateUrl: "#",
 };
+
+/** La compra de ejemplo en una etapa, sin los datos que ahí aún no existen. */
+export function samplePurchase(stage: PurchaseStage): Purchase {
+  const { dates, trackingNumber } = activePurchase;
+  const sent = stage === "en-camino" || stage === "entregada";
+  const paid = sent || stage === "preparando-envio";
+  return {
+    ...activePurchase,
+    stage,
+    address: stage === "falta-direccion" ? null : sampleAddress,
+    trackingNumber: sent ? trackingNumber : null,
+    dates: {
+      won: dates.won,
+      paid: paid ? dates.paid : null,
+      shipped: sent ? dates.shipped : null,
+      delivered: sent ? dates.delivered : null,
+    },
+  };
+}
 
 export const deliveredPurchases: Purchase[] = [
   {
+    auctionId: 4,
     lot: "04",
-    title: "Jarrón de barro negro",
-    gender: "m",
-    href: "/drops/4",
-    photo: {
-      src: jarron,
-      alt: "Jarrón de barro negro con banda grabada de rombos",
+    country: "MX",
+    piece: {
+      title: "Jarrón de barro negro",
+      href: "/drops/4",
+      photo: {
+        src: jarron.src,
+        alt: "Jarrón de barro negro con banda grabada de rombos",
+      },
+      palette: "barro",
     },
-    palette: "barro",
+    stage: "entregada",
     amount: 3850,
     shippingCost: 220,
-    cardLast4: "4242",
     trackingNumber: "4C18 2207 31",
     address: sampleAddress,
     dates: {
@@ -107,5 +96,7 @@ export const deliveredPurchases: Purchase[] = [
       shipped: new Date(2026, 10, 27),
       delivered: new Date(2026, 11, 2),
     },
+    cardLast4: "4242",
+    certificateUrl: "#",
   },
 ];

@@ -1,6 +1,6 @@
 .PHONY: help proto build run clean test deps sqlc \
         db-status db-up db-down db-reset db-create db-seed install-goose \
-        test-db test-integration loadtest \
+        test-db test-integration loadtest rehearse \
         docker-up docker-down docker-logs
 
 # Carga variables de .env (DB_URL, puertos, etc.) y las exporta a las recetas.
@@ -13,8 +13,8 @@ SHELL := sh
 
 MODULE := github.com/can-you-buy-me
 # proto/ vive en la raíz del monorepo (compartido con el frontend, web/).
-# Este Makefile corre desde api/, por eso ../proto/v1.
-PROTOC_FLAGS := --proto_path=../proto/v1 --go_out=. --go_opt=module=$(MODULE) --go-grpc_out=. --go-grpc_opt=module=$(MODULE)
+# Este Makefile corre desde api/, por eso ../proto. Es la misma raíz que usa buf en web/.
+PROTOC_FLAGS := --proto_path=../proto --go_out=. --go_opt=module=$(MODULE) --go-grpc_out=. --go-grpc_opt=module=$(MODULE)
 
 help:
 	@echo Can You Buy Me - Makefile Commands
@@ -25,6 +25,7 @@ help:
 	@echo   make test        - Run tests
 	@echo   make test-integration - Run tests against auction_test in Docker
 	@echo   make loadtest    - Load test the local server
+	@echo   make rehearse    - Reopen a local auction and bid against a rival
 	@echo   make clean       - Clean build artifacts
 	@echo   make db-status   - Show migration status (goose)
 	@echo   make db-up       - Apply all pending migrations
@@ -43,11 +44,12 @@ help:
 # protoc con --go_opt=module crea pkg/gen/<svc>/v1 automaticamente
 proto:
 	@echo Generating protobuf code...
-	protoc $(PROTOC_FLAGS) health.proto
-	protoc $(PROTOC_FLAGS) auth.proto
-	protoc $(PROTOC_FLAGS) auction.proto
-	protoc $(PROTOC_FLAGS) payment.proto
-	protoc $(PROTOC_FLAGS) account.proto
+	protoc $(PROTOC_FLAGS) v1/health.proto
+	protoc $(PROTOC_FLAGS) v1/auth.proto
+	protoc $(PROTOC_FLAGS) v1/auction.proto
+	protoc $(PROTOC_FLAGS) v1/payment.proto
+	protoc $(PROTOC_FLAGS) v1/account.proto
+	protoc $(PROTOC_FLAGS) v1/purchase.proto
 	@echo Protobuf code generated
 
 # Generar codigo Go desde queries SQL (sqlc lee el schema de db/migrations)
@@ -92,6 +94,11 @@ test-integration: test-db
 # Carga contra el servidor local. Uso: make loadtest ARGS="-scenario burst"
 loadtest:
 	go run ./cmd/loadtest $(ARGS)
+
+# Ensayo con tu cuenta contra un rival; necesita el servidor encendido.
+# Uso: make rehearse ARGS="-auction 7 -rounds 2"
+rehearse:
+	go run ./cmd/rehearse $(ARGS)
 
 clean:
 	@echo Cleaning...

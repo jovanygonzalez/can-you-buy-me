@@ -83,7 +83,7 @@ func (s *Service) closeExpired(ctx context.Context) error {
 		if st.Status != statusActive || st.IsOpen() {
 			return false, nil
 		}
-		return true, closeAuction(ctx, q, st, st.ClosesAt, "auction_closed")
+		return true, s.closeAuction(ctx, q, st, st.ClosesAt, "auction_closed")
 	})
 }
 

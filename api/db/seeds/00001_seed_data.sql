@@ -6,7 +6,7 @@
 -- Se corre con goose -no-versioning (no cuenta como migración de schema).
 -- Es re-ejecutable: limpia y recarga.
 
-TRUNCATE payments, bids, audit_log, auctions, user_identities, users RESTART IDENTITY CASCADE;
+TRUNCATE purchases, payments, bids, audit_log, auctions, user_identities, users RESTART IDENTITY CASCADE;
 
 -- USERS (sin contraseña: autenticación SOLO vía proveedores OAuth)
 INSERT INTO users (email, name, stripe_customer_id, has_active_payment_method, is_active)
@@ -130,9 +130,28 @@ SELECT winner_id, id, 'pi_example_' || id, final_price, currency,
        CASE WHEN id = 6 THEN 'pending' ELSE 'succeeded' END, TRUE, ended_at + INTERVAL '1 day'
 FROM auctions
 WHERE winner_id IS NOT NULL;
+
+-- PURCHASES: una por subasta ganada, en distintas etapas. 1 a 4 entregadas, 5 en
+-- camino y 6 con el pago pendiente. A la 6 le falta la dirección.
+INSERT INTO purchases (auction_id, user_id, country_code, amount, currency, won_at, payment_status, paid_at,
+                       address, shipping_cost, tracking_number, shipped_at, estimated_delivery_at, delivered_at)
+SELECT a.id, a.winner_id, a.country_code, a.final_price, a.currency, a.closes_at,
+       CASE WHEN a.id = 6 THEN 'pending' ELSE 'paid' END,
+       CASE WHEN a.id < 6 THEN a.closes_at + INTERVAL '1 day' END,
+       CASE WHEN a.id < 6 THEN jsonb_build_object(
+           'recipient', u.name, 'phone', '5500000000', 'street', 'Calle Durango 100, interior 4',
+           'neighborhood', 'Roma Norte', 'postal_code', '06700', 'city', 'Cuauhtémoc',
+           'state', 'Ciudad de México', 'references', '') END,
+       CASE WHEN a.id < 6 THEN 220 END,
+       CASE WHEN a.id < 6 THEN 'EJEMPLO-' || a.id END,
+       CASE WHEN a.id < 6 THEN a.closes_at + INTERVAL '4 days' END,
+       CASE WHEN a.id < 6 THEN a.closes_at + INTERVAL '9 days' END,
+       CASE WHEN a.id < 5 THEN a.closes_at + INTERVAL '9 days' END
+FROM auctions a
+JOIN users u ON u.id = a.winner_id;
 -- +goose StatementEnd
 
 -- +goose Down
 -- +goose StatementBegin
-TRUNCATE payments, bids, audit_log, auctions, user_identities, users RESTART IDENTITY CASCADE;
+TRUNCATE purchases, payments, bids, audit_log, auctions, user_identities, users RESTART IDENTITY CASCADE;
 -- +goose StatementEnd

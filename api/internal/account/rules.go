@@ -37,17 +37,18 @@ func CleanAlias(alias string) (string, error) {
 	return alias, nil
 }
 
-// Address es una dirección de entrega.
+// Address es una dirección de entrega. El JSON es la copia que guarda cada
+// compra (purchases.address); sus nombres también están en CreatePurchase.
 type Address struct {
-	Country      string
-	Recipient    string
-	Phone        string
-	Street       string
-	Neighborhood string
-	PostalCode   string
-	City         string
-	State        string
-	References   string
+	Country      string `json:"-"`
+	Recipient    string `json:"recipient"`
+	Phone        string `json:"phone"`
+	Street       string `json:"street"`
+	Neighborhood string `json:"neighborhood"`
+	PostalCode   string `json:"postal_code"`
+	City         string `json:"city"`
+	State        string `json:"state"`
+	References   string `json:"references"`
 }
 
 type countryRules struct {
