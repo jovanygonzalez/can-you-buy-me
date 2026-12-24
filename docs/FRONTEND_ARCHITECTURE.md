@@ -12,14 +12,14 @@ Every screen is an Astro page; what varies is how much React it contains.
 
 | Screen | Route | Astro | React | Phase | Status |
 |---|---|---|---|---|---|
-| Landing | `/` | Almost everything | Auction bar, rotating pieces | 1 | Auction bar is live; "Avísame" and sold lots are a mock |
+| Landing | `/` | Almost everything | Auction bar, rotating pieces | 1 | Auction bar is live, sold lots are read at build time; "Avísame" is a mock |
 | Login | `/login` | Layout | Google and Apple buttons | 1 | Mock (no backend) |
 | Choose alias | `/login/alias` | Layout | Alias form, bid history preview | 1 | Mock (no backend) |
 | Account + card | `/account` | Layout, title | Current purchase, card, delivery address, alias, sign out | 1 | Mock (no Stripe, no backend) |
 | My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Mock (no backend) |
 | Terms | `/terminos` | Everything | — | Before public launch | Pending |
 | Privacy notice | `/privacidad` | Everything | — | Before public launch | Draft: data in brackets and legal review pending (`DRAFT` in the page) |
-| Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Current auction is live; past lots are a mock |
+| Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Current auction is live; past lots are read at build time |
 | Drop detail + live bidding | `/drops/[id]` | Photos, story, spec sheet, link preview | Bid card, turntable | 2 | Price, clock, bids and bid history are live |
 | Closed lot | `/drops/[id]` | Photos, story, spec sheet, final price | Bid history, link to the current auction | 2 | Mock at `/drops/1` to `/drops/6` (no backend) |
 | Brazil catalog | `/br/drops` (`/br` redirects here) | Layout, title | Current auction | 2 | Live |
@@ -83,12 +83,13 @@ can-you-buy-me/
         ├── content/pieces/       # One folder per piece: pieza.yaml + photos (see its README)
         ├── lib/
         │   ├── pieces.ts         # Reads the pieces at build time
+        │   ├── closed-lots.ts    # Sold lots and their bids, read from the backend at build time
         │   ├── auth.ts           # JWT in localStorage
         │   ├── next-path.ts      # Return path after login, pending bid amount
         │   ├── market.ts         # Countries: path, language, currency (single source)
         │   ├── messages.ts       # Texts in Spanish and Portuguese
         │   ├── grpc/             # gen/, transport, interceptors, clients
-        │   ├── mock/             # Simulated auction, results of closed lots and purchases (remove when the backend is wired)
+        │   ├── mock/             # Simulated auction and purchases (remove when the backend is wired)
         │   ├── stripe.ts         # Phase 1, to be created
         │   ├── nats.ts           # NATS subscription
         │   ├── live-auction.ts   # LiveAuction: what the bid card shows
@@ -175,7 +176,7 @@ The token is readable from JS by design, so an XSS hole would expose it. Keep th
 
 The mock follows the same rules as the backend (`api/internal/auction/rules.go`): each bid must be at least $100 (R$ 10 in Brazil) above the current one, a bid in the last 2 minutes resets the clock to 2:00. The card style and color palette of each piece are in its `pieza.yaml`.
 
-The landing, the catalog and the country switcher read the same auction (`lib/use-current-auction.ts`). `lib/current-auction-ids.ts` says which one each country has now; it is edited by hand when a new piece is published. The results of the closed lots are still a mock (`lib/mock/lots.ts`). In development, `subasta` simulates the state of the current auction (`lib/mock/current-auction.ts`): `en-vivo`, `proxima`, `cerrada`, `sin-subasta`. It only affects the country of the page; the country switcher shows the other one live. The catalog shows `cerrada` the same as `sin-subasta`. Page 2 onwards is generated only when there are more than `LOTS_PER_PAGE` (24) lots. Search runs in the browser over every lot, not just the visible page.
+The landing, the catalog and the country switcher read the same auction (`lib/use-current-auction.ts`). `lib/current-auction-ids.ts` says which one each country has now; it is edited by hand when a new piece is published. Sold lots come from `ListAuctions` and `ListBids` at build time (`lib/closed-lots.ts`), so a lot that closes reaches the catalog with the next deploy. `npm run build` fails if the backend is down or a sold auction has no folder in `src/content/pieces`; `npm run dev` only warns. An auction that closed without bids is not listed. The page of the current auction stays live after it closes, until `current-auction-ids.ts` changes. In Brazil every piece keeps the live page: the sold-lot page exists only in Spanish. In development, `subasta` simulates the state of the current auction (`lib/mock/current-auction.ts`): `en-vivo`, `proxima`, `cerrada`, `sin-subasta`. It only affects the country of the page; the country switcher shows the other one live. The catalog shows `cerrada` the same as `sin-subasta`. Page 2 onwards is generated only when there are more than `LOTS_PER_PAGE` (24) lots. Search runs in the browser over every lot, not just the visible page.
 
 The landing (`/`) reads the same current auction and `subasta` parameter in its top bar. "Avísame" is simulated: it confirms but saves no email. "Vender mi pieza" and "Contacto" use `PUBLIC_CONTACT_EMAIL`; without it they point to `#vender`. The five hero pieces are illustrative (`lib/landing-pieces.ts`), and picking one sets `data-campo` on the page, which recolors it.
 
@@ -216,7 +217,7 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 
 1. Finish auth end to end: connect the login mock to `LoginWithProvider` and add Apple. `/login/alias` and the alias on `/account` already use `AccountService`.
 2. `/account`: replace the sample card fields with the Stripe Payment Element (SetupIntent), and connect the address to `AccountService`. Pending: copy the address to the Stripe Customer.
-3. `/drops` catalog and closed lots: replace the mock with `ListAuctions` (final prices at build time), and check that every auction has its folder in `src/content/pieces`.
-4. Live bidding on `/drops/[id]`: done, including the bid history. Pending: real history on closed lots (step 3).
+3. `/drops` catalog and closed lots: done, read at build time. Pending: sold lots for Brazil.
+4. Live bidding on `/drops/[id]`: done, including the bid history.
 5. Load test the bid screen with a burst of updates. The backend already has one (`make loadtest`).
 6. Deploy: S3 + CloudFront, `api.` and `nats.` subdomains, NATS TLS + auth.

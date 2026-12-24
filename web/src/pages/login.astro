@@ -4,7 +4,7 @@ import { getImage } from 'astro:assets';
 import LoginPanel, { type LoginPiece } from '@/components/login/login-panel';
 import Layout from '@/layouts/Layout.astro';
 import { countries, defaultCountry, marketPath, type Country } from '@/lib/market';
-import { getCurrentPiece } from '@/lib/mock/drops';
+import { getCurrentPiece } from '@/lib/pieces';
 
 async function pieceOf(country: Country): Promise<LoginPiece> {
 	const { id, title, names, cover } = await getCurrentPiece(country);

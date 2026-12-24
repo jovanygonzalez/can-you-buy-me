@@ -73,6 +73,14 @@ export function formatTimeAgo(
   return days === 1 ? words.yesterday : words.days(days);
 }
 
+/**
+ * La misma fecha con la hora del país, para darla a las funciones de abajo. Lo
+ * necesita lo que se escribe en el build: el servidor suele estar en UTC.
+ */
+export function marketTime(date: Date, market: Market = defaultMarket): Date {
+  return new Date(date.toLocaleString("en-US", { timeZone: market.timeZone }));
+}
+
 /** Nombre del mes o del día en el idioma del país, sin punto final. */
 function dateName(
   date: Date,

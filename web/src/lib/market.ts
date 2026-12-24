@@ -11,6 +11,7 @@ export const markets = {
     currency: "MXN",
     symbol: "$",
     hour12: true,
+    timeZone: "America/Mexico_City",
     /** Para pujar hay que tener una dirección en el país. */
     addressToBid: false,
   },
@@ -22,6 +23,7 @@ export const markets = {
     // El espacio es duro para que el precio no se parta.
     symbol: "R$\u00a0",
     hour12: false,
+    timeZone: "America/Sao_Paulo",
     addressToBid: true,
   },
 } as const;

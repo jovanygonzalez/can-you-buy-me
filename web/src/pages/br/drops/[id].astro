@@ -2,11 +2,11 @@
 import LiveDrop from '@/components/piece/live-drop.astro';
 import SiteHeader from '@/components/site-header.astro';
 import Layout from '@/layouts/Layout.astro';
-import { getOpenPieces } from '@/lib/mock/drops';
-import type { Piece } from '@/lib/pieces';
+import { getPieces, type Piece } from '@/lib/pieces';
 
 export async function getStaticPaths() {
-	const pieces = await getOpenPieces('BR');
+	// Todas en vivo, también las cerradas: la página de una pieza vendida solo está en español.
+	const pieces = (await getPieces()).filter((piece) => piece.country === 'BR');
 	return pieces.map((piece) => ({ params: { id: String(piece.id) }, props: { piece } }));
 }
 

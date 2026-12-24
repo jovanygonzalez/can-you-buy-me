@@ -38,6 +38,8 @@ All commands are run from the root of the project, from a terminal:
 | `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
 | `npm run astro -- --help` | Get help using the Astro CLI                     |
 
+`npm run build` lee del backend las piezas vendidas: debe estar encendido en `PUBLIC_GRPC_BASE_URL` (por defecto `http://localhost:8070`). Sin él, el build se detiene.
+
 ## 👀 Want to learn more?
 
 Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).

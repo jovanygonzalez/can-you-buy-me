@@ -63,6 +63,7 @@ El `id` une ambas partes y es el de `/drops/<id>`. **Se escribe a mano**: Postgr
 2. Agregar la carpeta de la pieza con el mismo `id` y el mismo país, y desplegar. Guía: [`web/src/content/pieces/README.md`](../../web/src/content/pieces/README.md).
 3. Comprobar que `/drops/<id>` abre (`/br/drops/<id>` en Brasil).
 4. Abrir la subasta con `POST /admin/open-auction`.
+5. Cuando cierre, volver a desplegar para que entre a "Piezas subastadas". El build lee del backend el precio final y las pujas, así que debe estar encendido.
 
 Los ids desde 900000 son de `make loadtest`.
 

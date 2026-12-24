@@ -3,18 +3,24 @@ import ClosedLot from '@/components/piece/closed-lot.astro';
 import LiveDrop from '@/components/piece/live-drop.astro';
 import SiteHeader from '@/components/site-header.astro';
 import Layout from '@/layouts/Layout.astro';
-import { getOpenPieces } from '@/lib/mock/drops';
-import { getClosedLots, type ClosedLot as Lot } from '@/lib/mock/lots';
-import type { Piece } from '@/lib/pieces';
+import { getClosedLots, type ClosedLot as Lot } from '@/lib/closed-lots';
+import { currentAuctionIds } from '@/lib/current-auction-ids';
+import { getPieces, type Piece } from '@/lib/pieces';
 
 export async function getStaticPaths() {
-	return [
-		...(await getOpenPieces('MX')).map((piece) => ({ params: { id: String(piece.id) }, props: { piece } })),
-		...(await getClosedLots()).map((lot) => ({ params: { id: String(lot.piece.id) }, props: { lot } })),
-	];
+	const lots = new Map((await getClosedLots()).map((lot) => [lot.piece.id, lot]));
+	// La subasta actual sigue en vivo aunque ya cerró: ahí ve su resultado quien ganó.
+	lots.delete(currentAuctionIds.MX);
+
+	return (await getPieces())
+		.filter((piece) => piece.country === 'MX')
+		.map((piece) => {
+			const lot = lots.get(piece.id);
+			return { params: { id: String(piece.id) }, props: lot ? { lot } : { piece } };
+		});
 }
 
-/** Una pieza que se puede pujar o una ya subastada. */
+/** Una pieza que se puede pujar o una ya vendida. */
 type Props = { piece: Piece; lot?: never } | { lot: Lot; piece?: never };
 
 const { piece, lot } = Astro.props;

@@ -3,14 +3,24 @@ import { useId, useState } from "react";
 import { BidRow } from "@/components/live/bid-row";
 import type { Palette } from "@/components/live/card-style";
 import { Button } from "@/components/ui/button";
+import { bidderBadge, bidderName, type Bidder } from "@/lib/bidder";
 import { formatPrice } from "@/lib/format";
-import { defaultMarket } from "@/lib/market";
-import type { ClosedBid } from "@/lib/mock/lots";
-import { cn } from "@/lib/utils";
+import { defaultCountry, defaultMarket } from "@/lib/market";
+import { messages } from "@/lib/messages";
 
 import "../piece-border.css";
 
 const VISIBLE_BIDS = 3;
+
+// Esta página solo está en español.
+const t = messages[defaultCountry];
+
+interface ResultBid {
+  bidder: Bidder;
+  /** "9:03 p.m." */
+  time: string;
+  amount: number;
+}
 
 interface ClosedResultProps {
   palette: Palette;
@@ -18,28 +28,22 @@ interface ClosedResultProps {
   closedOn: string;
   finalPrice: number;
   /** De la más reciente a la primera; la primera ganó. */
-  bids?: ClosedBid[];
+  bids: ResultBid[];
 }
-
-const bidderName = ({ nickname, bidder }: ClosedBid) =>
-  nickname ?? `Postor ${bidder}`;
 
 /** Cómo terminó una subasta cerrada. */
 export default function ClosedResult({
   palette,
   closedOn,
   finalPrice,
-  bids = [],
+  bids,
 }: ClosedResultProps) {
   return (
     <aside
       aria-label="Resultado de la subasta"
       data-paleta={palette}
       data-relleno="surface"
-      className={cn(
-        "piece-border rounded-cybm-card px-6 pt-6 shadow-cybm-card",
-        bids.length > 0 ? "pb-3" : "pb-6",
-      )}
+      className="piece-border rounded-cybm-card px-6 pt-6 pb-3 shadow-cybm-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 leading-[22px]">
         <span className="flex items-center gap-2 font-semibold">
@@ -61,14 +65,14 @@ export default function ClosedResult({
           </span>
           {defaultMarket.currency}
         </p>
-        {bids.length > 0 && <p className="mt-2">Ganó {bidderName(bids[0])}</p>}
+        <p className="mt-2">Ganó {bidderName(bids[0].bidder, t)}</p>
       </div>
-      {bids.length > 0 && <ClosedBids bids={bids} />}
+      <ClosedBids bids={bids} />
     </aside>
   );
 }
 
-function ClosedBids({ bids }: { bids: ClosedBid[] }) {
+function ClosedBids({ bids }: { bids: ResultBid[] }) {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
 
@@ -99,8 +103,8 @@ function ClosedBids({ bids }: { bids: ClosedBid[] }) {
         {(expanded ? bids : bids.slice(0, VISIBLE_BIDS)).map((bid) => (
           <BidRow
             key={bid.amount}
-            badge={bid.bidder}
-            name={bidderName(bid)}
+            badge={bidderBadge(bid.bidder)}
+            name={bidderName(bid.bidder, t)}
             time={bid.time}
             amount={bid.amount}
           />

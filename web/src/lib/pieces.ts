@@ -1,5 +1,8 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 
+import { currentAuctionIds } from "@/lib/current-auction-ids";
+import type { Country } from "@/lib/market";
+
 /**
  * Contenido de las piezas (src/content/pieces). Solo en el build: a las islas
  * se les pasa lo que necesitan, ya preparado.
@@ -48,3 +51,7 @@ export async function getPiece(id: number): Promise<Piece> {
   if (!piece) throw new Error(`Falta la pieza ${id} en src/content/pieces`);
   return piece;
 }
+
+/** La pieza que cada país subasta ahora o la siguiente. */
+export const getCurrentPiece = (country: Country): Promise<Piece> =>
+  getPiece(currentAuctionIds[country]);

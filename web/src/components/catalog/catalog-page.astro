@@ -7,8 +7,8 @@ import Layout from '@/layouts/Layout.astro';
 import { toDropCard } from '@/lib/lot-card';
 import { defaultCountry, marketPath, type Country } from '@/lib/market';
 import { messages } from '@/lib/messages';
-import { getCurrentPiece } from '@/lib/mock/drops';
-import { getClosedLots, LOTS_PER_PAGE } from '@/lib/mock/lots';
+import { getCurrentPiece } from '@/lib/pieces';
+import { getClosedLots, LOTS_PER_PAGE } from '@/lib/closed-lots';
 
 interface Props {
 	page: number;
@@ -20,7 +20,7 @@ const { catalog, nav } = messages[country];
 const current = await getCurrentPiece(country);
 const { summary, cover, card } = current;
 
-// Todos los lotes cerrados son de México; Brasil todavía no tiene.
+// La lista y la página de una pieza vendida solo están en español.
 const closed = country === defaultCountry ? await getClosedLots() : [];
 
 const lots: SearchableLot[] = await Promise.all(

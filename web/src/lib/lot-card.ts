@@ -1,8 +1,8 @@
 import { getImage } from "astro:assets";
 
 import type { DropCardData } from "@/components/drop-card";
-import { formatShortDateYear } from "@/lib/format";
-import { lotNumber, type ClosedLot } from "@/lib/mock/lots";
+import { lotNumber, type ClosedLot } from "@/lib/closed-lots";
+import { formatShortDateYear, marketTime } from "@/lib/format";
 
 const CARD_PHOTO_WIDTH = 640;
 
@@ -22,7 +22,7 @@ export async function toDropCard(lot: ClosedLot): Promise<DropCardData> {
     description: piece.summary,
     photo: { src: image.src, alt: cover.alt },
     palette: piece.card.palette,
-    closedOn: formatShortDateYear(lot.closedAt),
+    closedOn: formatShortDateYear(marketTime(lot.closedAt)),
     finalPrice: lot.finalPrice,
   };
 }

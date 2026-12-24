@@ -154,8 +154,9 @@ Once the MVP validates the market:
 /web/src/lib/grpc/           # Generated TS stubs (gen/), transport, interceptors, typed clients
 /web/src/content/pieces/     # One folder per piece: pieza.yaml + photos. The number in the folder name is the auction id
 /web/src/content.config.ts   # Schema of pieza.yaml; an invalid piece stops the build
-/web/src/lib/pieces.ts       # Reads the pieces at build time: getPieces(), getPiece(id)
-/web/src/lib/mock/           # Simulated bid card and current auction (`?momento=`, `?subasta=`, dev only), results of closed lots (/drops), purchases (/account/compras), account (/account); no backend yet. session.ts: alias, and sign-in for providers without a client ID (dev only)
+/web/src/lib/pieces.ts       # Reads the pieces at build time: getPieces(), getPiece(id), getCurrentPiece(country)
+/web/src/lib/closed-lots.ts  # Sold lots and their bids, read from the backend at build time: the build needs the backend running
+/web/src/lib/mock/           # Simulated bid card and current auction (`?momento=`, `?subasta=`, dev only), purchases (/account/compras), account (/account); no backend yet. session.ts: alias, and sign-in for providers without a client ID (dev only)
 /web/src/lib/auth.ts         # Session in localStorage: JWT, provider, expiry
 /web/src/lib/use-session.ts  # Session state for islands: useSession, useUserId, useRequireSession
 /web/src/lib/providers/      # Google and Apple sign-in: each returns an id_token

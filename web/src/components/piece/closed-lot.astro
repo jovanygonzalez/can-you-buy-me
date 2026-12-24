@@ -10,10 +10,10 @@ import PieceCloseUps from '@/components/piece/piece-close-ups.astro';
 import PieceFacts from '@/components/piece/piece-facts.astro';
 import PieceSpecs from '@/components/piece/piece-specs.astro';
 import PieceStory from '@/components/piece/piece-story.astro';
-import { formatShortDateYear, formatTime } from '@/lib/format';
+import { getClosedLots, type ClosedLot } from '@/lib/closed-lots';
+import { formatShortDateYear, formatTime, marketTime } from '@/lib/format';
 import { toDropCard } from '@/lib/lot-card';
-import { getCurrentPiece } from '@/lib/mock/drops';
-import { getClosedLots, type ClosedLot } from '@/lib/mock/lots';
+import { getCurrentPiece } from '@/lib/pieces';
 
 interface Props {
 	lot: ClosedLot;
@@ -24,13 +24,13 @@ const { piece, finalPrice, bids } = lot;
 const { cover, facts, story, closeUps, specs } = piece;
 const current = await getCurrentPiece('MX');
 
-// Sin pujas registradas tampoco se conoce la hora exacta del cierre.
-const date = formatShortDateYear(lot.closedAt);
+const closedAt = marketTime(lot.closedAt);
 const result = {
 	palette: piece.card.palette,
 	finalPrice,
-	bids,
-	closedOn: bids ? `${date}, ${formatTime(lot.closedAt)}` : date,
+	// Las horas van ya escritas: en la isla dependerían de la zona del teléfono.
+	bids: bids.map(({ placedAt, ...bid }) => ({ ...bid, time: formatTime(marketTime(placedAt)) })),
+	closedOn: `${formatShortDateYear(closedAt)}, ${formatTime(closedAt)}`,
 };
 
 const others = await Promise.all(
@@ -63,8 +63,7 @@ const others = await Promise.all(
 
 			<div class="min-w-0 [grid-area:lado]">
 				<div class="flex flex-col gap-6 min-[901px]:sticky min-[901px]:top-7">
-					<!-- Sin historial de pujas no hay nada que abrir: basta el HTML. -->
-					{bids ? <ClosedResult client:load {...result} /> : <ClosedResult {...result} />}
+					<ClosedResult client:load {...result} />
 					<CurrentAuctionLink
 						client:only="react"
 						href={`/drops/${current.id}`}
@@ -85,15 +84,25 @@ const others = await Promise.all(
 		</article>
 	</div>
 
-	<section aria-labelledby="otras" class="flex flex-col gap-8">
-		<div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
-			<h2 id="otras" class={SECTION_HEADING}>Otras piezas subastadas</h2>
-			<a href="/drops" class="flex h-11 items-center font-semibold underline underline-offset-4">Ver todas</a>
-		</div>
-		<div class:list={[DROP_GRID, 'max-[480px]:[&>:nth-child(3)]:hidden']}>
-			{others.map((other) => <DropCard {...other} />)}
-		</div>
-	</section>
+	{
+		others.length > 0 && (
+			<section aria-labelledby="otras" class="flex flex-col gap-8">
+				<div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
+					<h2 id="otras" class={SECTION_HEADING}>
+						Otras piezas subastadas
+					</h2>
+					<a href="/drops" class="flex h-11 items-center font-semibold underline underline-offset-4">
+						Ver todas
+					</a>
+				</div>
+				<div class:list={[DROP_GRID, 'max-[480px]:[&>:nth-child(3)]:hidden']}>
+					{others.map((other) => (
+						<DropCard {...other} />
+					))}
+				</div>
+			</section>
+		)
+	}
 </main>
 
 <style>

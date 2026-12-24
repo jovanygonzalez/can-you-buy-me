@@ -17,6 +17,30 @@ VALUES
     ('carlos.lopez@example.com',   'Carlos López',   NULL,                FALSE, TRUE),
     ('laura.sanchez@example.com',  'Laura Sánchez',  NULL,                FALSE, TRUE);
 
+-- Más postores, para ver historiales completos. El id es su número de postor:
+-- va escrito a mano para que haya de una, dos y tres cifras.
+INSERT INTO users (id, email, name, alias, has_active_payment_method, is_active)
+SELECT id, 'postor' || id || '@example.com', 'Postor de ejemplo ' || id, alias, TRUE, TRUE
+FROM (VALUES
+    (7,   'Jade_y_obsidiana_mex'), -- 20 caracteres, el máximo
+    (12,  NULL),
+    (19,  'azul_do_mar'),
+    (31,  NULL),
+    (45,  'talavera_fan'),
+    (52,  NULL),
+    (64,  NULL),
+    (71,  'Pinata_mx'),
+    (88,  'cobre88'),
+    (97,  NULL),
+    (112, NULL),
+    (118, 'nopal_87'),
+    (140, 'luna_de_barro'),
+    (176, NULL),
+    (203, NULL)
+) AS bidder (id, alias);
+-- Los usuarios que entren después siguen de aquí.
+SELECT setval('users_id_seq', (SELECT MAX(id) FROM users));
+
 -- USER_IDENTITIES (cómo inicia sesión cada usuario; provider_user_id = 'sub' de ejemplo)
 -- Ana tiene DOS identidades vinculadas (Google + Apple) al mismo usuario.
 INSERT INTO user_identities (user_id, provider, provider_user_id, email_at_provider)
@@ -53,31 +77,37 @@ VALUES
     -- Para probar /admin/open-auction; todavía no tiene página.
     (9, 'Pieza de prueba',        1000.00, 100.00, 'MXN', 'MX', 'draft',  NOW() + INTERVAL '1 day',  NULL,                      NULL);
 
--- BIDS, en orden de llegada. `ago` cuenta desde el cierre o, si sigue abierta, desde ahora.
+-- BIDS. Cada historial se calcula hacia atrás desde la última puja (back = 0) y
+-- siempre sale igual: termina en `final`, empieza en base_price y sube al menos
+-- min_raise. `bidders` empieza con quien va ganando; nadie se supera a sí mismo.
+-- Son más seguidas al final, y la última es 2 minutos antes del cierre o de ahora.
 INSERT INTO bids (auction_id, user_id, bid_amount, created_at, is_valid)
-SELECT a.id, u.id, b.amount, COALESCE(a.ended_at, NOW()) - b.ago, TRUE
+SELECT a.id,
+       lot.bidders[1 + turn.steps % cardinality(lot.bidders)],
+       lot.final - a.min_raise * back
+           - COALESCE(FLOOR(extra.amount * back / NULLIF(lot.total - 1, 0) / (a.min_raise / 2)) * (a.min_raise / 2), 0),
+       COALESCE(a.ended_at, NOW()) - INTERVAL '2 minutes'
+           - lot.spread * COALESCE(POWER(back::float / NULLIF(lot.total - 1, 0), 2.5), 0),
+       TRUE
 FROM (VALUES
-    (1, 'juan.perez',     1500.00, INTERVAL '40 minutes'),
-    (1, 'maria.gonzalez', 2800.00, INTERVAL '2 minutes'),
-    (2, 'ana.martinez',   1000.00, INTERVAL '40 minutes'),
-    (2, 'juan.perez',     1900.00, INTERVAL '2 minutes'),
-    (3, 'maria.gonzalez', 3000.00, INTERVAL '40 minutes'),
-    (3, 'ana.martinez',   6700.00, INTERVAL '2 minutes'),
-    (4, 'ana.martinez',   2000.00, INTERVAL '40 minutes'),
-    (4, 'maria.gonzalez', 3850.00, INTERVAL '2 minutes'),
-    (5, 'maria.gonzalez', 4000.00, INTERVAL '40 minutes'),
-    (5, 'juan.perez',     9400.00, INTERVAL '2 minutes'),
-    (6, 'juan.perez',     1000.00, INTERVAL '40 minutes'),
-    (6, 'ana.martinez',   2150.00, INTERVAL '2 minutes'),
-    (7, 'maria.gonzalez', 3000.00, INTERVAL '50 minutes'),
-    (7, 'juan.perez',     3200.00, INTERVAL '30 minutes'),
-    (7, 'maria.gonzalez', 3700.00, INTERVAL '10 minutes'),
-    (8, 'ana.martinez',    640.00, INTERVAL '45 minutes'),
-    (8, 'juan.perez',      700.00, INTERVAL '15 minutes')
-) AS b (auction_id, bidder, amount, ago)
-JOIN auctions a ON a.id = b.auction_id
-JOIN users u ON u.email = b.bidder || '@example.com'
-ORDER BY a.id, b.amount;
+    (1, 12, 2800.00, INTERVAL '46 hours',   ARRAY[31, 1, 45, 12, 2]),
+    (2,  1, 1900.00, INTERVAL '46 hours',   ARRAY[2]),
+    (3, 30, 6700.00, INTERVAL '46 hours',   ARRAY[3, 203, 71, 1, 64, 140, 97, 7, 52]),
+    (4, 15, 3850.00, INTERVAL '46 hours',   ARRAY[140, 88, 1, 176, 31, 3]),
+    (5, 40, 9400.00, INTERVAL '46 hours',   ARRAY[7, 112, 2, 118, 203, 19, 64, 88, 31, 1, 176, 45]),
+    (6, 12, 2150.00, INTERVAL '46 hours',   ARRAY[118, 31, 64, 7, 52]),
+    (7, 25, 5600.00, INTERVAL '50 minutes', ARRAY[52, 118, 7, 1, 203, 45, 64, 31, 88, 2, 140, 12, 97, 176]),
+    (8, 15,  860.00, INTERVAL '50 minutes', ARRAY[19, 64, 31, 3, 112, 2, 71])
+) AS lot (auction_id, total, final, spread, bidders)
+JOIN auctions a ON a.id = lot.auction_id
+CROSS JOIN LATERAL (SELECT lot.final - a.base_price - a.min_raise * (lot.total - 1) AS amount) AS extra
+CROSS JOIN LATERAL generate_series(lot.total - 1, 0, -1) AS back
+-- Cada paso avanza entre 1 y (postores - 1) lugares: nunca cae en el mismo.
+CROSS JOIN LATERAL (
+    SELECT COALESCE(SUM(1 + k * k % (cardinality(lot.bidders) - 1)), 0)::int AS steps
+    FROM generate_series(1, back) AS k
+) AS turn
+ORDER BY a.id, back DESC;
 
 -- Precio, líder y ganador salen de las pujas. version: apertura + pujas + cierre.
 UPDATE auctions a

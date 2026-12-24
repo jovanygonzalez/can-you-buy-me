@@ -3,8 +3,8 @@ import type { Bid } from "@/lib/live-auction";
 import type { Country } from "@/lib/market";
 
 /**
- * Estado "en vivo" simulado. Va separado de drops.ts a propósito: el precio y
- * las pujas nunca deben llegar al HTML estático, solo al navegador.
+ * Estado "en vivo" simulado. El precio y las pujas de una subasta abierta nunca
+ * deben llegar al HTML estático, solo al navegador.
  */
 
 /** Momentos de la subasta que se pueden ver con `?momento=`. */
