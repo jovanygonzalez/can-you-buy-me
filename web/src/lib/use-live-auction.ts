@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { leaderOf, useAuctionFeed } from "@/lib/auction-feed";
+import {
+  leaderOf,
+  useAuctionFeed,
+  type AuctionProblem,
+} from "@/lib/auction-feed";
 import { useBidHistory } from "@/lib/bid-history";
 import { auctionClient } from "@/lib/grpc";
 import { logError, toAppError } from "@/lib/grpc/errors";
@@ -23,11 +27,13 @@ const REJECTION_NOTICE_MS = 8000;
  * Subasta real para el card de puja: el estado compartido de la página
  * (auction-feed.ts), el historial (bid-history.ts), los avisos del card y las pujas de esta persona.
  *
- * `auction` es null mientras no hay precio; `failed` dice si además falló.
+ * `auction` es null mientras no hay precio; `problem` dice por qué, si ya falló.
  */
 export function useLiveAuction(auctionId: number): {
   auction: LiveAuction | null;
-  failed: boolean;
+  problem: AuctionProblem | null;
+  /** Lee el precio ya, sin esperar al siguiente intento automático. */
+  retry: () => Promise<void>;
 } {
   const { data, problem, secondsLeft, stale, refresh } =
     useAuctionFeed(auctionId);
@@ -117,13 +123,13 @@ export function useLiveAuction(auctionId: number): {
   // Al recargar, el historial recuerda que ya habías pujado.
   const hasBid = justBid || bids.some((bid) => bid.bidder === null);
 
-  const failed = problem !== null;
-  if (!data) return { auction: null, failed };
+  if (!data) return { auction: null, problem, retry: refresh };
 
   const { state: current, terms } = data;
   const leader = leaderOf(current, userId);
   return {
-    failed,
+    problem,
+    retry: refresh,
     auction: {
       status: current.status,
       price: current.highestBid || terms.basePrice,

@@ -3,7 +3,7 @@
  * Con la sesión simulada (solo desarrollo) no hay backend y vive en memoria.
  */
 import { create } from "@bufbuild/protobuf";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isMockSession } from "@/lib/alias";
 import { accountClient } from "@/lib/grpc";
@@ -55,6 +55,8 @@ export interface SavedAddress {
   address: Address | null | undefined;
   /** Por qué no se pudo leer. */
   failure: FailureKind | null;
+  /** Hay un reintento en curso; `failure` sigue siendo el anterior. */
+  retrying: boolean;
   retry: () => void;
   /** Falla si no se pudo guardar. */
   save: (address: Address) => Promise<void>;
@@ -68,25 +70,41 @@ export function useAddress(country: Country, needed = true): SavedAddress {
   const userId = useUserId();
   const [address, setAddress] = useState<Address | null>();
   const [failure, setFailure] = useState<FailureKind | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  // La respuesta de una petición anterior ya no cuenta.
+  const request = useRef(0);
+
+  const load = useCallback(() => {
+    const id = ++request.current;
+    accountClient
+      .getAccount({})
+      .then(
+        ({ addresses }) => {
+          if (id !== request.current) return;
+          setAddress(pick(addresses, country));
+          setFailure(null);
+        },
+        (error: unknown) => {
+          logError("GetAccount", error);
+          if (id === request.current) setFailure(toAppError(error).kind);
+        },
+      )
+      .finally(() => {
+        if (id === request.current) setRetrying(false);
+      });
+  }, [country]);
 
   useEffect(() => {
     // La de una cuenta no debe verse en la siguiente.
     setAddress(isMockSession() ? null : undefined);
     setFailure(null);
+    setRetrying(false);
     if (userId === null || !needed) return;
-    let current = true;
-    accountClient.getAccount({}).then(
-      ({ addresses }) => current && setAddress(pick(addresses, country)),
-      (error: unknown) => {
-        logError("GetAccount", error);
-        if (current) setFailure(toAppError(error).kind);
-      },
-    );
+    load();
     return () => {
-      current = false;
+      request.current++;
     };
-  }, [userId, country, needed, attempt]);
+  }, [userId, needed, load]);
 
   const save = useCallback(
     async (next: Address) => {
@@ -103,7 +121,10 @@ export function useAddress(country: Country, needed = true): SavedAddress {
     [country],
   );
 
-  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+  const retry = useCallback(() => {
+    setRetrying(true);
+    load();
+  }, [load]);
 
-  return { address, failure, retry, save };
+  return { address, failure, retrying, retry, save };
 }

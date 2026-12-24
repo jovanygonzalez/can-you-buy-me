@@ -113,6 +113,22 @@ const es = {
     lost: "Reconectando. El precio puede haber cambiado",
     restored: "Conexión de vuelta. Precio al día",
   },
+  /** Card de puja sin precio. */
+  noPrice: {
+    unread: {
+      label: "Sin precio",
+      title: "No pudimos cargar el precio",
+      connection: "Seguimos intentando. Revisa tu conexión.",
+      server: "Seguimos intentando. La falla es nuestra.",
+      action: "Intentar ahora",
+    },
+    missing: {
+      label: "No disponible",
+      title: "Esta subasta no está disponible",
+      body: "No encontramos su precio. Puedes seguir leyendo sobre la pieza.",
+      action: "Ver subastas",
+    },
+  },
   rejected: {
     outpaced: {
       title: "Alguien pujó antes que tú",
@@ -153,6 +169,7 @@ const es = {
     timeout: "Tardó demasiado. Revisa tu conexión e inténtalo de nuevo.",
     server: "La falla es nuestra. Inténtalo de nuevo en un momento.",
     retry: "Intentar de nuevo",
+    retrying: "Intentando…",
     crashed: "Esta parte de la página falló",
   },
   notFound: {
@@ -274,6 +291,21 @@ const pt: Messages = {
     lost: "Reconectando. O preço pode ter mudado",
     restored: "Conexão de volta. Preço atualizado",
   },
+  noPrice: {
+    unread: {
+      label: "Sem preço",
+      title: "Não foi possível carregar o preço",
+      connection: "Continuamos tentando. Verifique sua conexão.",
+      server: "Continuamos tentando. A falha é nossa.",
+      action: "Tentar agora",
+    },
+    missing: {
+      label: "Indisponível",
+      title: "Este leilão não está disponível",
+      body: "Não encontramos o preço. Você pode continuar lendo sobre a peça.",
+      action: "Ver leilões",
+    },
+  },
   rejected: {
     outpaced: {
       title: "Alguém deu um lance antes de você",
@@ -315,6 +347,7 @@ const pt: Messages = {
     timeout: "Demorou demais. Verifique sua conexão e tente de novo.",
     server: "A falha é nossa. Tente de novo em um momento.",
     retry: "Tentar de novo",
+    retrying: "Tentando…",
     crashed: "Esta parte da página falhou",
   },
   notFound: {

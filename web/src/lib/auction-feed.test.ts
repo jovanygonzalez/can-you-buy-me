@@ -122,11 +122,14 @@ describe("conexión", () => {
     expect(view().stale).toBe(false);
   });
 
-  it("distingue una subasta que no existe de un error de red", async () => {
-    const spy = vi.spyOn(auctionClient, "getAuction");
-    spy.mockRejectedValue(new ConnectError("no existe", Code.NotFound));
-    expect((await watch()).view().problem).toBe("missing");
-    spy.mockRejectedValue(new ConnectError("caído", Code.Unavailable));
-    expect((await watch()).view().problem).toBe("error");
+  it.each([
+    [Code.NotFound, "missing"],
+    [Code.DeadlineExceeded, "connection"],
+    [Code.Unavailable, "server"],
+  ])("error %s al leer: %s", async (code, problem) => {
+    vi.spyOn(auctionClient, "getAuction").mockRejectedValue(
+      new ConnectError("error", code),
+    );
+    expect((await watch()).view().problem).toBe(problem);
   });
 });

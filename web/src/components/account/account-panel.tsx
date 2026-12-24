@@ -85,6 +85,7 @@ function SampleAccount() {
       address={{
         address,
         failure: null,
+        retrying: false,
         retry: () => {},
         save: async (next) => setAddress(next),
       }}
@@ -122,7 +123,7 @@ function AccountSections({
       )}
       {purchase && <CurrentPurchase purchase={purchase} href={purchaseHref} />}
       <div>
-        <CardSection card={card} onSave={setCard} />
+        <CardSection card={card} onChange={setCard} />
         <AddressSection {...address} />
         <AliasSection />
         <AccountSection

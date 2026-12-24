@@ -8,12 +8,12 @@ import { InlineError } from "@/components/errors/inline-error";
 import { AddressForm } from "@/components/purchases/address-form";
 import { Button } from "@/components/ui/button";
 import type { SavedAddress } from "@/lib/address";
-import { failureText } from "@/lib/messages";
 
 /** Dirección que se copia a cada compra nueva. */
 export function AddressSection({
   address,
   failure,
+  retrying,
   retry,
   save,
 }: SavedAddress) {
@@ -36,7 +36,9 @@ export function AddressSection({
       {(edit) =>
         failure ? (
           <InlineError
-            text={`No pudimos cargar tu dirección. ${failureText(failure)}`}
+            title="No pudimos cargar tu dirección"
+            body="Tu dirección guardada no cambió."
+            retrying={retrying}
             onRetry={retry}
           />
         ) : address === undefined ? (

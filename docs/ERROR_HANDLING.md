@@ -126,6 +126,7 @@ Use the first row that applies:
 | Session ended by itself on a private page | `SessionEnded`, through `useRequireSession()` |
 | The whole page depends on the data that failed | `ErrorScreen` with `offline` or `serverError` |
 | One section failed | `SectionError` |
+| The bid card has no price to show | `BidUnavailable`: `connection` or `server` keep retrying, `missing` links to the catalog |
 | One value inside a section failed | `InlineError` |
 | Secondary data (`GetHeadToHead`, `ListCollections`, `SuggestAliases`) | Nothing. Hide it and call `logError` |
 
@@ -136,8 +137,9 @@ Use the first row that applies:
 | `offline`, `serverError` | `/postor` |
 
 - `ErrorScreen` brings its own `<main>`. An island that can show it must own the page's `<main>` too (see `AccountMain`).
-- Preview them in development at `/errores/` plus `no-encontrada`, `cuenta-eliminada`, `sesion-vencida`, `sin-conexion`, `falla` or `seccion`.
-- Texts: say what failed, then `failureText(kind, country)`. Never blame the user's connection for our failure.
+- Preview them in development at `/errores/` plus `no-encontrada`, `cuenta-eliminada`, `sesion-vencida`, `sin-conexion`, `falla`, `seccion` or `fila`. The bid card without a price is at `/drops/[id]?momento=` (`sin-precio`, `falla`, `no-existe`).
+- `InlineError` says what failed and what happened to the saved data ("Tu dirección guardada no cambió."). While retrying, keep it on screen with `retrying`; do not go back to "Cargando…".
+- Other texts: say what failed, then `failureText(kind, country)`. Never blame the user's connection for our failure.
 - Texts for pages that exist in Brazil go in `lib/messages.ts`, in both languages.
 - Call `useRetryOnReconnect(kind === "offline", retry)` wherever the offline screen appears: it promises to reload by itself.
 - Wrap each island that loads data in `ErrorBoundary`.
@@ -157,8 +159,6 @@ Use the first row that applies:
 
 | Item | Waiting for |
 |---|---|
-| Design: compact error for one row (`InlineError` is provisional) | Design |
-| Design: bid card without a price, in Spanish and Portuguese (today, one line of text) | Design |
-| Card errors in `/account` and `CARD_REQUIRED` in `PlaceBid` | Design and Stripe |
+| Connect the card errors in `/account` (built with sample data, see `CardState`) and `CARD_REQUIRED` in `PlaceBid` | Stripe |
 | CloudFront: serve `/404.html` with status 404 when S3 answers 403 or 404 | Deploy |
 | Review of the Portuguese texts by a native speaker | Before launch |

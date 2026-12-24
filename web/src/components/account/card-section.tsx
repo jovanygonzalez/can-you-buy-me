@@ -1,24 +1,26 @@
 import { CircleAlert, CircleCheck, CreditCard, Lock } from "lucide-react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 
 import {
   AccountSection,
   SavedValue,
 } from "@/components/account/account-section";
+import { InlineError } from "@/components/errors/inline-error";
 import { StatusStrip } from "@/components/live/status-strip";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { sampleCard, type CardState } from "@/lib/mock/account";
+import { sampleCard, type CardState, type SavedCard } from "@/lib/mock/account";
 import { cn } from "@/lib/utils";
 
 interface CardSectionProps {
   card: CardState;
-  onSave: (card: CardState) => void;
+  onChange: (card: CardState) => void;
 }
 
 /** Tarjeta con la que se puja. */
-export function CardSection({ card, onSave }: CardSectionProps) {
+export function CardSection({ card, onChange }: CardSectionProps) {
+  const save = () => onChange({ status: "saved", card: sampleCard });
   return (
     <AccountSection
       title="Tarjeta"
@@ -27,84 +29,185 @@ export function CardSection({ card, onSave }: CardSectionProps) {
         <CardForm
           onCancel={close}
           onSave={() => {
-            onSave({ status: "saved", card: sampleCard });
+            save();
             close();
           }}
         />
       )}
     >
-      {(edit) => <CurrentCard card={card} onEdit={edit} />}
+      {(edit) => (
+        <CurrentCard
+          card={card}
+          onEdit={edit}
+          onConfirm={save}
+          onRetryConfirm={() => onChange({ status: "verify" })}
+        />
+      )}
     </AccountSection>
   );
+}
+
+interface CurrentCardProps {
+  card: CardState;
+  onEdit: () => void;
+  /** Confirmar con el banco; con Stripe abrirá su ventana. */
+  onConfirm: () => void;
+  onRetryConfirm: () => void;
 }
 
 function CurrentCard({
   card,
   onEdit,
-}: {
-  card: CardState;
-  onEdit: () => void;
-}) {
-  if (card.status === "declined") {
-    return (
-      <div className="flex flex-col items-start gap-4">
-        <div role="alert" className="w-full">
-          <StatusStrip icon={CircleAlert} tone="danger">
-            Tu banco no aceptó la tarjeta. Prueba con otra.
+  onConfirm,
+  onRetryConfirm,
+}: CurrentCardProps) {
+  const otherCard = { label: "Usar otra tarjeta", onClick: onEdit };
+
+  switch (card.status) {
+    case "none":
+      return (
+        <SavedValue
+          icon={CreditCard}
+          title="Agrega una tarjeta para pujar"
+          action={
+            <Button
+              size="xl"
+              onClick={onEdit}
+              className="px-6 max-[640px]:w-full"
+            >
+              Agregar tarjeta
+            </Button>
+          }
+        >
+          Crédito o débito
+        </SavedValue>
+      );
+    case "unavailable":
+      return (
+        <InlineError
+          title="No pudimos abrir el formulario de la tarjeta"
+          body="El servicio de pagos no responde. No se guardó ningún cambio."
+          onRetry={onEdit}
+        />
+      );
+    case "declined":
+      return (
+        <CardProblem
+          text="Tu banco no aceptó la tarjeta. No se guardó; prueba con otra."
+          action={otherCard}
+        />
+      );
+    case "verify":
+      return (
+        <CardProblem
+          pending
+          text="Tu banco quiere confirmar que eres tú. La tarjeta todavía no está guardada."
+          action={{ label: "Confirmar con mi banco", onClick: onConfirm }}
+          secondary={otherCard}
+        />
+      );
+    case "verifyFailed":
+      return (
+        <CardProblem
+          text="No se completó la confirmación con tu banco. La tarjeta no se guardó."
+          action={{ label: "Intentar de nuevo", onClick: onRetryConfirm }}
+          secondary={otherCard}
+        />
+      );
+    case "expired":
+      return (
+        <CardProblem
+          text="Tu tarjeta venció. Agrega otra para volver a pujar."
+          action={{ label: "Cambiar tarjeta", onClick: onEdit }}
+        >
+          <SavedValue icon={CreditCard} title={<CardName card={card.card} />}>
+            Venció {card.card.expires}
+          </SavedValue>
+        </CardProblem>
+      );
+    case "saved":
+      return (
+        <div className="flex flex-col gap-4">
+          <SavedValue
+            icon={CreditCard}
+            title={<CardName card={card.card} />}
+            action={
+              <Button
+                variant="outline"
+                onClick={onEdit}
+                className="rounded-cybm text-base font-semibold"
+              >
+                Cambiar tarjeta
+              </Button>
+            }
+          >
+            Vence {card.card.expires}
+          </SavedValue>
+          <StatusStrip icon={CircleCheck} tone="success">
+            Ya puedes pujar
           </StatusStrip>
         </div>
-        <Button size="xl" onClick={onEdit} className="px-6 max-[640px]:w-full">
-          Usar otra tarjeta
-        </Button>
-      </div>
-    );
+      );
   }
-  if (card.status === "none") {
-    return (
-      <SavedValue
-        icon={CreditCard}
-        title="Agrega una tarjeta para pujar"
-        action={
-          <Button
-            size="xl"
-            onClick={onEdit}
-            className="px-6 max-[640px]:w-full"
-          >
-            Agregar tarjeta
-          </Button>
-        }
-      >
-        Crédito o débito
-      </SavedValue>
-    );
-  }
-  const { brand, last4, expires } = card.card;
+}
+
+function CardName({ card: { brand, last4 } }: { card: SavedCard }) {
+  return (
+    <>
+      {brand} <span aria-hidden="true">•••• </span>
+      <span className="sr-only">terminación </span>
+      {last4}
+    </>
+  );
+}
+
+interface CardAction {
+  label: string;
+  onClick: () => void;
+}
+
+/** La tarjeta no sirve para pujar: qué pasó y qué hacer. */
+function CardProblem({
+  text,
+  action,
+  secondary,
+  pending = false,
+  children,
+}: {
+  text: string;
+  action: CardAction;
+  secondary?: CardAction;
+  /** Falta un paso, pero nada ha fallado. */
+  pending?: boolean;
+  /** La tarjeta guardada, si hay. */
+  children?: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-4">
-      <SavedValue
-        icon={CreditCard}
-        title={
-          <>
-            {brand} <span aria-hidden="true">•••• </span>
-            <span className="sr-only">terminación </span>
-            {last4}
-          </>
-        }
-        action={
+      {children}
+      <div role={pending ? "status" : "alert"}>
+        <StatusStrip
+          icon={pending ? Lock : CircleAlert}
+          tone={pending ? "neutral" : "danger"}
+        >
+          {text}
+        </StatusStrip>
+      </div>
+      <div className="flex flex-wrap gap-3 max-[640px]:*:w-full">
+        <Button size="xl" onClick={action.onClick} className="px-6">
+          {action.label}
+        </Button>
+        {secondary && (
           <Button
-            variant="outline"
-            onClick={onEdit}
-            className="rounded-cybm text-base font-semibold"
+            size="xl"
+            variant="ghost"
+            onClick={secondary.onClick}
+            className="px-6"
           >
-            Cambiar tarjeta
+            {secondary.label}
           </Button>
-        }
-      >
-        Vence {expires}
-      </SavedValue>
-      <StatusStrip icon={CircleCheck} tone="success">
-        Ya puedes pujar
-      </StatusStrip>
+        )}
+      </div>
     </div>
   );
 }

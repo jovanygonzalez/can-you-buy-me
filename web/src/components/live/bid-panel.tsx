@@ -10,12 +10,14 @@ import {
   type CardStyle,
   type Palette,
 } from "@/components/live/card-style";
+import { BidUnavailable } from "@/components/live/bid-unavailable";
 import { Fireworks } from "@/components/live/fireworks";
 import { MarketProvider, useMarket } from "@/components/market-context";
 import { useAddress } from "@/lib/address";
+import type { AuctionProblem } from "@/lib/auction-feed";
 import { FINAL_WINDOW_SECONDS, type LiveAuction } from "@/lib/live-auction";
 import type { Country } from "@/lib/market";
-import { DEFAULT_MOMENT, MOMENTS } from "@/lib/mock/live";
+import { DEFAULT_MOMENT, FAILED_MOMENTS, MOMENTS } from "@/lib/mock/live";
 import { useMockAuction } from "@/lib/mock/use-mock-auction";
 import { isSimulated, readParam } from "@/lib/url-param";
 import { useLiveAuction } from "@/lib/use-live-auction";
@@ -68,6 +70,28 @@ export default function BidPanel({
 }
 
 function SimulatedPanel({ country, ...look }: CardLook & { country: Country }) {
+  const [problem] = useState(simulatedProblem);
+  return problem ? (
+    <EmptyPanel problem={problem} retry={async () => {}} {...look} />
+  ) : (
+    <SimulatedAuction country={country} {...look} />
+  );
+}
+
+function simulatedProblem(): AuctionProblem | null {
+  const names = Object.keys(FAILED_MOMENTS) as (keyof typeof FAILED_MOMENTS)[];
+  const name = readParam<keyof typeof FAILED_MOMENTS | "">(
+    "momento",
+    names,
+    "",
+  );
+  return name ? FAILED_MOMENTS[name] : null;
+}
+
+function SimulatedAuction({
+  country,
+  ...look
+}: CardLook & { country: Country }) {
   const [moment] = useState(() =>
     readParam("momento", MOMENTS, DEFAULT_MOMENT),
   );
@@ -87,8 +111,8 @@ function SimulatedPanel({ country, ...look }: CardLook & { country: Country }) {
 }
 
 function LivePanel({ auctionId, ...look }: CardLook & { auctionId: number }) {
-  const { country, market, t } = useMarket();
-  const { auction, failed } = useLiveAuction(auctionId);
+  const { country, market } = useMarket();
+  const { auction, problem, retry } = useLiveAuction(auctionId);
   // Sin sesión todavía no se sabe si falta: se pide al volver de entrar.
   const { address, save } = useAddress(country, market.addressToBid);
   if (auction) {
@@ -100,6 +124,19 @@ function LivePanel({ auctionId, ...look }: CardLook & { auctionId: number }) {
       />
     );
   }
+  return <EmptyPanel problem={problem} retry={retry} {...look} />;
+}
+
+/** Todavía no hay precio: está cargando o no se pudo leer. */
+function EmptyPanel({
+  problem,
+  retry,
+  ...look
+}: CardLook & {
+  problem: AuctionProblem | null;
+  retry: () => Promise<void>;
+}) {
+  const { t } = useMarket();
   return (
     <BidCardFrame
       {...look}
@@ -108,12 +145,20 @@ function LivePanel({ auctionId, ...look }: CardLook & { auctionId: number }) {
       pulsing={false}
       celebrating={false}
     >
-      <p
-        role="status"
-        className="flex min-h-[320px] items-center justify-center p-6 text-center text-cybm-muted max-[900px]:min-h-28"
-      >
-        {failed ? t.connection.failed : t.connection.loading}
-      </p>
+      {problem ? (
+        <BidUnavailable
+          problem={problem}
+          onRetry={retry}
+          cornerTaken={look.estilo === "vitrina"}
+        />
+      ) : (
+        <p
+          role="status"
+          className="flex min-h-[340px] items-center justify-center p-6 text-center text-cybm-muted max-[900px]:min-h-28"
+        >
+          {t.connection.loading}
+        </p>
+      )}
     </BidCardFrame>
   );
 }

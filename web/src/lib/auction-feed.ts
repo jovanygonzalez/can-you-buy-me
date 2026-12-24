@@ -38,11 +38,23 @@ interface AuctionTerms {
   scheduledAt: number;
 }
 
+/**
+ * Por qué no se pudo leer: no existe en la base, falló la conexión de la
+ * persona o falló algo nuestro.
+ */
+export type AuctionProblem = "missing" | "connection" | "server";
+
+function problemOf(error: unknown): AuctionProblem {
+  const { kind } = toAppError(error);
+  if (kind === "notFound") return "missing";
+  return kind === "offline" || kind === "timeout" ? "connection" : "server";
+}
+
 export interface AuctionView {
   /** null mientras no se ha podido leer. */
   data: { state: AuctionState; terms: AuctionTerms } | null;
-  /** Por qué falló la última lectura; "missing" = no existe en la base. */
-  problem: "missing" | "error" | null;
+  /** Por qué falló la última lectura. */
+  problem: AuctionProblem | null;
   /** Para que cierre o, si no se ha abierto, para la apertura programada. */
   secondsLeft: number;
   /** Lleva demasiado tiempo sin noticias. */
@@ -128,9 +140,10 @@ class AuctionFeed {
       );
     } catch (error) {
       logError("GetAuction", error);
-      const missing = toAppError(error).kind === "notFound";
-      this.problem = missing ? "missing" : "error";
-      if (missing) this.refreshAt = performance.now() + UPCOMING_REFRESH_MS;
+      this.problem = problemOf(error);
+      if (this.problem === "missing") {
+        this.refreshAt = performance.now() + UPCOMING_REFRESH_MS;
+      }
       this.show();
     }
   };

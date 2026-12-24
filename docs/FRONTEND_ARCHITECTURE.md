@@ -172,7 +172,7 @@ The token is readable from JS by design, so an XSS hole would expose it. Keep th
 
 | URL parameter | Values |
 |---|---|
-| `momento` | Development only. `falta-mucho`, `ultima-hora`, `ultimos-2-minutos`, `cerrada`, `ganaste` |
+| `momento` | Development only. `falta-mucho`, `ultima-hora`, `ultimos-2-minutos`, `cerrada`, `ganaste`. Without a price: `sin-precio`, `falla`, `no-existe` |
 | `estilo` | `filo` (default), `textura`, `simple`, `aura`, `asomada`, `vitrina`. Pieces without `card.art` (the vase) only take `filo`, `simple`, `aura` |
 | `direccion` | Only with `momento`, Brazil only. `falta` (default), `guardada`; the address is kept in memory |
 | `pujar` | Amount to preselect after login, e.g. `4300` |
@@ -192,7 +192,7 @@ In development, these parameters replace the real data with samples (`lib/mock/`
 | URL parameter | Page | Values |
 |---|---|---|
 | `etapa` | `/account`, `/account/compras` | `falta-direccion`, `pago-en-proceso`, `pago-rechazado`, `preparando-envio`, `en-camino`, `entregada` |
-| `cuenta` | `/account` | `lista`, `nueva`, `tarjeta-rechazada` |
+| `cuenta` | `/account` | `lista`, `nueva`, `tarjeta-rechazada`, `tarjeta-vencida`, `tarjeta-por-confirmar`, `tarjeta-sin-confirmar`, `pagos-no-disponibles` |
 
 To go through a real win with your own account, use `make rehearse` (see `api/docs/SETUP.md`).
 

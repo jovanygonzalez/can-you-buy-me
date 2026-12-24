@@ -171,3 +171,22 @@ it("lee y guarda la dirección del país pedido", async () => {
   await act(() => result.current.save(brazil));
   expect(result.current.address).toEqual(brazil);
 });
+
+it("al reintentar la dirección conserva el error hasta tener respuesta", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  signIn(1);
+  getAccount.mockRejectedValueOnce(new Error("sin red"));
+  const { result } = renderHook(() => useAddress("MX"));
+  await waitFor(() => expect(result.current.failure).not.toBeNull());
+  expect(result.current.retrying).toBe(false);
+
+  getAccount.mockResolvedValueOnce(
+    create(AccountSchema, { addresses: [{ ...address, countryCode: "MX" }] }),
+  );
+  act(() => result.current.retry());
+  expect(result.current.retrying).toBe(true);
+  expect(result.current.failure).not.toBeNull();
+
+  await waitFor(() => expect(result.current.retrying).toBe(false));
+  expect(result.current).toMatchObject({ address, failure: null });
+});

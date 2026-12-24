@@ -5,6 +5,7 @@ import { ChevronLeft } from "lucide-react";
 
 import type { ErrorKind } from "@/components/errors/error-art";
 import { ErrorScreen } from "@/components/errors/error-screen";
+import { InlineError } from "@/components/errors/inline-error";
 import { SectionError } from "@/components/errors/section-error";
 import SiteFooter from "@/components/site-footer.astro";
 import SiteHeader from "@/components/site-header.astro";
@@ -12,13 +13,14 @@ import Layout from "@/layouts/Layout.astro";
 
 export function getStaticPaths() {
   if (!import.meta.env.DEV) return [];
-  const screens: [string, ErrorKind | "section"][] = [
+  const screens: [string, ErrorKind | "section" | "row"][] = [
     ["no-encontrada", "notFound"],
     ["cuenta-eliminada", "accountRemoved"],
     ["sesion-vencida", "sessionExpired"],
     ["sin-conexion", "offline"],
     ["falla", "serverError"],
     ["seccion", "section"],
+    ["fila", "row"],
   ];
   return screens.map(([pantalla, kind]) => ({
     params: { pantalla },
@@ -54,6 +56,20 @@ const { kind } = Astro.props;
         <SectionError
           title="No pudimos cargar tus compras"
           body="Revisa tu conexión. Tus compras siguen guardadas."
+        />
+      </main>
+    ) : kind === "row" ? (
+      <main class="mx-auto flex w-full max-w-[740px] flex-[1_0_auto] flex-col gap-12 px-8 pt-12 pb-20 max-[740px]:px-4">
+        <InlineError
+          title="No pudimos cargar tu dirección"
+          body="Tu dirección guardada no cambió."
+          onRetry={() => {}}
+        />
+        <InlineError
+          title="No pudimos cargar tu alias"
+          body="Tu alias guardado no cambió."
+          retrying
+          onRetry={() => {}}
         />
       </main>
     ) : (

@@ -78,6 +78,21 @@ describe("quién va ganando", () => {
   });
 });
 
+it("sin precio dice por qué, y al reintentar lo muestra", async () => {
+  const down = vi
+    .spyOn(auctionClient, "getAuction")
+    .mockRejectedValue(new ConnectError("caído", Code.Unavailable));
+  const { result } = await open();
+  expect(result.current).toMatchObject({ auction: null, problem: "server" });
+
+  down.mockRestore();
+  await after(() => void result.current.retry());
+  expect(result.current).toMatchObject({
+    auction: { price: 1000 },
+    problem: null,
+  });
+});
+
 describe("puja que no entra", () => {
   it("alguien pujó antes: lo dice y muestra el precio nuevo", async () => {
     const { auction, card } = await open();

@@ -15,22 +15,29 @@ import {
   loadAlias,
   saveAlias,
 } from "@/lib/alias";
-import { logError, toAppError, type FailureKind } from "@/lib/grpc/errors";
-import { failureText } from "@/lib/messages";
+import { logError } from "@/lib/grpc/errors";
 
 /** Nombre público en el historial de pujas. */
 export function AliasSection() {
   const [number] = useState(bidderNumber);
   // Sin alias se puja con el número; null mientras no responde el servidor.
   const [alias, setAlias] = useState<string | null>(null);
-  const [failure, setFailure] = useState<FailureKind | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
   const load = useCallback(() => {
-    setFailure(null);
-    loadAlias().then(setAlias, (reason: unknown) => {
-      logError("GetAccount", reason);
-      setFailure(toAppError(reason).kind);
-    });
+    loadAlias()
+      .then(
+        (saved) => {
+          setAlias(saved);
+          setFailed(false);
+        },
+        (reason: unknown) => {
+          logError("GetAccount", reason);
+          setFailed(true);
+        },
+      )
+      .finally(() => setRetrying(false));
   }, []);
   useEffect(load, [load]);
 
@@ -50,10 +57,15 @@ export function AliasSection() {
       )}
     >
       {(edit) =>
-        failure ? (
+        failed ? (
           <InlineError
-            text={`No pudimos cargar tu alias. ${failureText(failure)}`}
-            onRetry={load}
+            title="No pudimos cargar tu alias"
+            body="Tu alias guardado no cambió."
+            retrying={retrying}
+            onRetry={() => {
+              setRetrying(true);
+              load();
+            }}
           />
         ) : alias === null ? (
           <p role="status" className="leading-[25px] text-cybm-muted">

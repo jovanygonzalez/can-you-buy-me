@@ -53,10 +53,10 @@ interface SavedValueProps {
   icon?: LucideIcon;
   title: ReactNode;
   children: ReactNode;
-  action: ReactNode;
+  action?: ReactNode;
 }
 
-/** Dato guardado, con su botón a la derecha. */
+/** Dato guardado, con su botón a la derecha si se puede cambiar. */
 export function SavedValue({
   icon: Icon,
   title,

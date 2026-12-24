@@ -1,3 +1,4 @@
+import type { AuctionProblem } from "@/lib/auction-feed";
 import type { Bidder } from "@/lib/bidder";
 import type { Bid } from "@/lib/live-auction";
 import type { Country } from "@/lib/market";
@@ -15,6 +16,13 @@ export const MOMENTS = [
   "cerrada",
   "ganaste",
 ] as const;
+
+/** Valores de `?momento=` en los que no hay precio, y por qué. */
+export const FAILED_MOMENTS = {
+  "sin-precio": "connection",
+  falla: "server",
+  "no-existe": "missing",
+} as const satisfies Record<string, AuctionProblem>;
 
 export type Moment = (typeof MOMENTS)[number];
 
