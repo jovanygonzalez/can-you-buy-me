@@ -7,6 +7,8 @@ option go_package = "github.com/can-you-buy-me/pkg/gen/auction/v1";
 service AuctionService {
   rpc GetAuction(GetAuctionRequest) returns (Auction);
   rpc ListAuctions(ListAuctionsRequest) returns (ListAuctionsResponse);
+  // Público, igual que GetAuction. NOT_FOUND si la subasta no existe.
+  rpc ListBids(ListBidsRequest) returns (ListBidsResponse);
   rpc PlaceBid(PlaceBidRequest) returns (PlaceBidResponse);
 }
 
@@ -49,6 +51,28 @@ message Auction {
   double min_raise = 21;
   string currency = 22;
   string country_code = 23;
+  // "" = puja con su número o nadie ha pujado. Solo lo llena GetAuction.
+  string highest_bidder_alias = 24;
+}
+
+message ListBidsRequest {
+  int32 auction_id = 1;
+}
+
+message ListBidsResponse {
+  // De la más reciente a la primera; como máximo las últimas 500.
+  repeated Bid bids = 1;
+  // Incluye todas las pujas hasta esta versión; puede traer alguna posterior.
+  int64 version = 2;
+  int64 server_now_unix_ms = 3;
+}
+
+message Bid {
+  int64 id = 1;
+  int32 bidder_id = 2;
+  string bidder_alias = 3;  // "" = puja con su número (bidder_id)
+  double amount = 4;
+  int64 placed_at_unix_ms = 5;
 }
 
 message PlaceBidRequest {

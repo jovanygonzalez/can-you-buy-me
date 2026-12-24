@@ -27,6 +27,7 @@ func AuthInterceptor(jwtManager *security.JWTManager) grpc.UnaryServerIntercepto
 			// Mirar una subasta no requiere sesión; pujar sí.
 			"/auction.v1.AuctionService/GetAuction":   true,
 			"/auction.v1.AuctionService/ListAuctions": true,
+			"/auction.v1.AuctionService/ListBids":     true,
 			"/health.v1.HealthService/Ping":           true,
 			"/health.v1.HealthService/Check":          true,
 		}

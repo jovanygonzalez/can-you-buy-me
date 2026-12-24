@@ -287,6 +287,7 @@ DB_NAME=auction_test go run ./cmd/server          # terminal 1
 make loadtest ARGS="-scenario burst"                                      # terminal 2
 make loadtest ARGS="-scenario steady -rate 200 -duration 60s"
 make loadtest ARGS="-scenario steady -auctions 4 -viewers 2000 -duration 15s"
+make loadtest ARGS="-scenario open -opens 2000"   # todos abren el historial a la vez
 ```
 
 Al final compara lo que respondió el servidor con lo guardado y falla si algo no cuadra.

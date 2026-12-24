@@ -1,6 +1,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useSyncExternalStore } from "react";
 
+import type { Bidder } from "@/lib/bidder";
 import { auctionClient } from "@/lib/grpc";
 import { subscribeToAuction } from "@/lib/nats";
 
@@ -17,12 +18,14 @@ const STALE_MS = 15_000;
 export const TIMEOUT_MS = 8000;
 
 /** Lo que cambia con cada `version`. */
-interface AuctionState {
+export interface AuctionState {
   status: "upcoming" | "open" | "closed";
   /** 0 = sin pujas. */
   highestBid: number;
   /** 0 = sin pujas. Al cerrar, quien ganó. */
   highestBidderId: number;
+  /** "" = puja con su número. */
+  highestBidderAlias: string;
   /** Milisegundos desde epoch; 0 = todavía no se abre. */
   closesAt: number;
   version: number;
@@ -65,6 +68,7 @@ class AuctionFeed {
     stale: false,
   };
   private listeners = new Set<() => void>();
+  private stateListeners = new Set<(state: AuctionState) => void>();
   private stop: (() => void) | null = null;
 
   // Lo último que se sabe; pasa a `view` como máximo una vez por cuadro.
@@ -92,6 +96,13 @@ class AuctionFeed {
     };
   };
 
+  /** Avisa de cada estado, sin juntar los que llegan en un mismo cuadro. */
+  onState(listener: (state: AuctionState) => void): () => void {
+    this.stateListeners.add(listener);
+    if (this.state) listener(this.state);
+    return () => this.stateListeners.delete(listener);
+  }
+
   readonly refresh = async () => {
     this.refreshAt = performance.now() + RETRY_MS;
     try {
@@ -111,6 +122,7 @@ class AuctionFeed {
           status: statusOf(auction.status, closesAt),
           highestBid: auction.currentHighestBid,
           highestBidderId: auction.highestBidderId,
+          highestBidderAlias: auction.highestBidderAlias,
           closesAt,
           version: Number(auction.version),
         },
@@ -133,6 +145,7 @@ class AuctionFeed {
           status: statusOf(event.status, event.closes_at),
           highestBid: event.highest_bid,
           highestBidderId: event.highest_bidder_id,
+          highestBidderAlias: event.highest_bidder_alias,
           closesAt: event.closes_at,
           version: event.version,
         },
@@ -168,6 +181,7 @@ class AuctionFeed {
     this.heardAt = now;
     if (this.state && next.version < this.state.version) return;
     this.state = next;
+    this.stateListeners.forEach((listener) => listener(next));
     this.refreshAt = {
       closed: Infinity,
       open: now + SILENCE_MS + Math.random() * SILENCE_JITTER_MS,
@@ -227,11 +241,24 @@ export function useAuctionFeed(
   return { ...view, refresh: feed.refresh };
 }
 
+/**
+ * Cada cambio de estado de una subasta. No la mantiene conectada: eso lo hace
+ * useAuctionFeed.
+ */
+export function onAuctionState(
+  auctionId: number,
+  listener: (state: AuctionState) => void,
+): () => void {
+  return feedOf(auctionId).onState(listener);
+}
+
 /** Quién va ganando; "me" si eres tú y `null` si nadie ha pujado. */
 export function leaderOf(
-  { highestBidderId }: AuctionState,
+  { highestBidderId, highestBidderAlias }: AuctionState,
   userId: number | null,
-): number | "me" | null {
+): Bidder | "me" | null {
   if (highestBidderId === 0) return null;
-  return highestBidderId === userId ? "me" : highestBidderId;
+  return highestBidderId === userId
+    ? "me"
+    : { id: highestBidderId, alias: highestBidderAlias };
 }

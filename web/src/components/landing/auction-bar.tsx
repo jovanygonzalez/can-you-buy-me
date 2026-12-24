@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { Bidder } from "@/lib/bidder";
 import { closingParts, formatPrice, formatWeekdayTime } from "@/lib/format";
 import { defaultCountry, defaultMarket } from "@/lib/market";
 import { messages } from "@/lib/messages";
@@ -68,6 +69,10 @@ export default function AuctionBar({ href, title, photo }: AuctionBarProps) {
   );
 }
 
+function nameInSentence({ id, alias }: Bidder): string {
+  return alias || `el postor ${id}`;
+}
+
 function Headline({
   auction,
   title,
@@ -102,7 +107,7 @@ function Headline({
             ? "Todavía no hay pujas"
             : auction.bidder === "me"
               ? "Vas ganando"
-              : `Va ganando el postor ${auction.bidder}`}
+              : `Va ganando ${nameInSentence(auction.bidder)}`}
         </span>
       )}
       {auction.status === "upcoming" && auction.opensAt && (
@@ -114,7 +119,7 @@ function Headline({
         <span>
           {auction.bidder === "me"
             ? "Ganaste tú."
-            : `Ganó el postor ${auction.bidder}. Llegaste tarde.`}
+            : `Ganó ${nameInSentence(auction.bidder)}. Llegaste tarde.`}
         </span>
       )}
     </div>

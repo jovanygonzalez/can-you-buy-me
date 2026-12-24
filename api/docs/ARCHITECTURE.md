@@ -86,6 +86,8 @@ Medidos el 2026-12-23 en una laptop (Ryzen 7 7435HS, Windows, Docker Desktop), c
 
 En el último, desde que alguien puja hasta que lo ve un espectador: p50 78 ms, p95 134 ms. Sin errores ni inconsistencias. Cerca de la mitad de los intentos se rechazó porque otra persona ya había ofrecido ese monto; así que una subasta aceptó unas 100 pujas por segundo.
 
+Con 2,000 personas pidiendo a la vez un historial de 500 pujas: p50 764 ms, p95 1.2 s, máx. 1.3 s.
+
 Falta medir en AWS, sobre todo con decenas de miles de espectadores. Cómo repetirlo: `SETUP.md`.
 
 ## Componentes Principales
@@ -155,7 +157,7 @@ Implementado en: `internal/handlers/payment.go`
 
 #### Middleware de autenticación ✓
 `internal/middleware/auth.go` — `UnaryServerInterceptor` que valida el JWT
-en todos los RPC salvo los públicos (LoginWithProvider, GetAuction, ListAuctions, Health Ping/Check) e
+en todos los RPC salvo los públicos (LoginWithProvider, GetAuction, ListAuctions, ListBids, Health Ping/Check) e
 inyecta `user_id`/`email` en el `context`.
 
 #### AuctionService ✓ (implementado)
@@ -163,6 +165,7 @@ inyecta `user_id`/`email` en el `context`.
 service AuctionService {
   rpc GetAuction(GetAuctionRequest) returns (Auction);
   rpc ListAuctions(ListAuctionsRequest) returns (ListAuctionsResponse);
+  rpc ListBids(ListBidsRequest) returns (ListBidsResponse);
   rpc PlaceBid(PlaceBidRequest) returns (PlaceBidResponse);
 }
 ```
@@ -171,6 +174,9 @@ Implementado en: `internal/handlers/auction.go`
 - **PlaceBid**: traduce entre gRPC y `internal/auction` (ver "Motor de pujas").
 - **GetAuction** y **ListAuctions**: estado desde Postgres, públicos. Incluyen
   `closes_at`, la hora del servidor y `version`.
+- **ListBids**: las últimas 500 pujas, de la más reciente a la primera. Público: solo
+  número y alias, nunca nombre ni correo. Omite las invalidadas (`is_valid = false`). Al
+  corregir un precio a mano, invalida también la puja equivocada.
 
 #### AccountService ✓ (implementado)
 ```protobuf
@@ -188,8 +194,7 @@ Implementado en: `internal/handlers/account.go`; reglas en `internal/account/rul
   `ALREADY_EXISTS`.
 - **Dirección**: una por país (MX y BR). Guardar reemplaza la de ese país. Un campo
   inválido da `INVALID_ARGUMENT` y el mensaje lo nombra.
-- **Pendiente**: `PlaceBid` todavía no exige dirección en Brasil, y ni la subasta ni los
-  avisos en vivo incluyen el alias.
+- **Pendiente**: `PlaceBid` todavía no exige dirección en Brasil.
 
 ## Integración con Servicios Externos
 
@@ -204,7 +209,7 @@ Driver: `github.com/jackc/pgx/v5` (NO `lib/pq`). Queries generadas por sqlc en `
 ### NATS Core ✓ (implementado — avisos en vivo)
 - Solo transmite: si se cae, las pujas siguen y la conexión se reintenta sola.
 - Tema `auction.<id>.state` con el estado completo (`StateEvent` en
-  `internal/messaging/nats.go`). Se repite cada 5 s para recuperar avisos perdidos.
+  `internal/messaging/nats.go`), incluido el alias de quien va ganando. Se repite cada 5 s para recuperar avisos perdidos.
 - Los navegadores se conectan por WebSocket (`:8443`) sin credenciales y solo
   pueden suscribirse. El backend usa el usuario `backend`.
 - **Pendiente para producción**: TLS y otra contraseña.

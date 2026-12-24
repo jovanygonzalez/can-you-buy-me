@@ -18,6 +18,9 @@ import (
 	pb "github.com/can-you-buy-me/pkg/gen/auction/v1"
 )
 
+// maxHistory limita cuántas pujas devuelve ListBids.
+const maxHistory = 500
+
 // AuctionHandler traduce entre gRPC y el motor de pujas (internal/auction).
 type AuctionHandler struct {
 	pb.UnimplementedAuctionServiceServer
@@ -94,7 +97,44 @@ func (h *AuctionHandler) GetAuction(ctx context.Context, req *pb.GetAuctionReque
 		slog.Error("get auction failed", "error", err, "auction_id", req.AuctionId)
 		return nil, status.Error(codes.Internal, "could not load auction")
 	}
-	return auctionToProto(row.Auction, row.ServerNow.Time), nil
+	out := auctionToProto(row.Auction, row.ServerNow.Time)
+	out.HighestBidderAlias = row.HighestBidderAlias
+	return out, nil
+}
+
+// ListBids devuelve las pujas más recientes de una subasta. Las siguientes
+// llegan por NATS, dentro del estado.
+func (h *AuctionHandler) ListBids(ctx context.Context, req *pb.ListBidsRequest) (*pb.ListBidsResponse, error) {
+	// Primero la versión: así la lista nunca está más atrasada de lo que dice.
+	row, err := h.queries.GetAuctionByID(ctx, req.AuctionId)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, status.Error(codes.NotFound, "auction not found")
+	}
+	if err != nil {
+		slog.Error("list bids: load auction failed", "error", err, "auction_id", req.AuctionId)
+		return nil, status.Error(codes.Internal, "could not load bids")
+	}
+	bids, err := h.queries.ListBidHistory(ctx, db.ListBidHistoryParams{AuctionID: req.AuctionId, Limit: maxHistory})
+	if err != nil {
+		slog.Error("list bids failed", "error", err, "auction_id", req.AuctionId)
+		return nil, status.Error(codes.Internal, "could not load bids")
+	}
+
+	out := &pb.ListBidsResponse{
+		Bids:            make([]*pb.Bid, 0, len(bids)),
+		Version:         row.Auction.Version,
+		ServerNowUnixMs: unixMs(row.ServerNow.Time),
+	}
+	for _, b := range bids {
+		out.Bids = append(out.Bids, &pb.Bid{
+			Id:             b.ID,
+			BidderId:       b.UserID,
+			BidderAlias:    b.Alias,
+			Amount:         auction.Cents(b.AmountCents).Float(),
+			PlacedAtUnixMs: unixMs(b.PlacedAt.Time),
+		})
+	}
+	return out, nil
 }
 
 // ListAuctions devuelve el catálogo (filtrable por status).

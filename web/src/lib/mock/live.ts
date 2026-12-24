@@ -1,3 +1,4 @@
+import type { Bidder } from "@/lib/bidder";
 import type { Bid } from "@/lib/live-auction";
 import type { Country } from "@/lib/market";
 
@@ -73,6 +74,17 @@ const BIDDERS = [
   26, 189, 58, 133, 81,
 ];
 
+/** Los demás pujan con su número. */
+const ALIASES: Record<number, string> = {
+  52: "nopal_87",
+  19: "azul_do_mar",
+  7: "Jade_y_obsidiana_mx",
+};
+
+export function mockBidder(id: number): Bidder {
+  return { id, alias: ALIASES[id] ?? "" };
+}
+
 /**
  * Historial inventado pero siempre igual: unos dos días de pujas, cada vez más
  * seguidas. De la más reciente a la más antigua.
@@ -100,7 +112,7 @@ function bidHistory(country: Country, now: number): Bid[] {
       bidder = BIDDERS[Math.floor(random() * active)];
     }
     // Nadie se supera a sí mismo.
-    if (bidder === bids[0]?.bidder) {
+    if (bidder === bids[0]?.bidder?.id) {
       bidder = BIDDERS[(BIDDERS.indexOf(bidder) + 1) % BIDDERS.length];
     }
     if (i > 0) amount += i % 10 === 5 && i < 80 ? 2 * minRaise : minRaise;
@@ -109,7 +121,11 @@ function bidHistory(country: Country, now: number): Bid[] {
       (remaining / (totalBids - 1)) ** 1.7 * 171_000_000 +
       remaining * 55_000 +
       40_000;
-    bids.unshift({ bidder, amount, placedAt: Math.round(now - age) });
+    bids.unshift({
+      bidder: mockBidder(bidder),
+      amount,
+      placedAt: Math.round(now - age),
+    });
   }
   return bids;
 }

@@ -16,6 +16,8 @@ export interface StateEvent {
   highest_bid: number;
   /** 0 = sin pujas. Al cerrar, quien ganó. */
   highest_bidder_id: number;
+  /** "" = puja con su número. */
+  highest_bidder_alias: string;
   min_next_bid: number;
   currency: string;
   /** Milisegundos desde epoch, igual que server_now. */

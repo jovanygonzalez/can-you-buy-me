@@ -178,6 +178,39 @@ func TestBidRules(t *testing.T) {
 	}
 }
 
+// Los avisos nombran a quien va ganando: al pujar, al repetirse y al cerrar.
+func TestUpdatesCarryLeaderAlias(t *testing.T) {
+	f := setup(t)
+	f.exec(`UPDATE users SET alias = 'jade' WHERE id = 2`)
+	id := f.live(time.Hour)
+	last := func() State {
+		states := f.sent.of(id)
+		return states[len(states)-1]
+	}
+
+	f.bid(id, 2, testBase)
+	if got := last(); got.HighestBidderAlias != "jade" {
+		t.Errorf("after bid: %q", got.HighestBidderAlias)
+	}
+	if err := f.service.publishLive(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := last(); got.HighestBidderAlias != "jade" {
+		t.Errorf("heartbeat: %q", got.HighestBidderAlias)
+	}
+	f.bid(id, 3, testBase+testRaise)
+	if got := last(); got.HighestBidder != 3 || got.HighestBidderAlias != "" {
+		t.Errorf("leader without alias: %+v", got)
+	}
+	f.bid(id, 2, testBase+2*testRaise)
+	if _, err := f.service.Close(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+	if got := last(); got.Status != statusClosed || got.HighestBidderAlias != "jade" {
+		t.Errorf("closing: %+v", got)
+	}
+}
+
 func TestLateBidResetsClock(t *testing.T) {
 	f := setup(t)
 	id := f.live(40 * time.Second)

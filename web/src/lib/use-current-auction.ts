@@ -2,12 +2,13 @@ import { useState } from "react";
 
 import { leaderOf, useAuctionFeed } from "@/lib/auction-feed";
 import { getUserId } from "@/lib/auth";
+import type { Bidder } from "@/lib/bidder";
 import { currentAuctionIds } from "@/lib/current-auction-ids";
 import { defaultCountry, type Country } from "@/lib/market";
 import { useMockCurrentAuction } from "@/lib/mock/current-auction";
 
 /** Quién va ganando o ganó; "me" si eres tú y `null` si nadie pujó. */
-type Bidder = number | "me" | null;
+type Leader = Bidder | "me" | null;
 
 export type CurrentAuctionState =
   | { status: "loading" }
@@ -17,14 +18,14 @@ export type CurrentAuctionState =
       status: "live";
       /** La puja más alta o, sin pujas, el precio de salida. */
       amount: number;
-      bidder: Bidder;
+      bidder: Leader;
       closesAt: Date;
       secondsLeft: number;
     }
   /** `opensAt` es null si no hay fecha o ya pasó: la apertura es manual. */
   | { status: "upcoming"; opensAt: Date | null; secondsLeft: number }
   /** Recién terminada, mientras no se anuncia la siguiente. */
-  | { status: "closed"; finalPrice: number; bidder: Bidder }
+  | { status: "closed"; finalPrice: number; bidder: Leader }
   | { status: "none" };
 
 /**

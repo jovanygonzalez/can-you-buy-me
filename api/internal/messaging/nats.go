@@ -19,15 +19,16 @@ import (
 // StateEvent es el mensaje de auction.<id>.state. Lleva el estado completo, así
 // que basta con el más reciente (mayor version).
 type StateEvent struct {
-	AuctionID       int32   `json:"auction_id"`
-	Status          string  `json:"status"`
-	HighestBid      float64 `json:"highest_bid"`       // 0 = sin pujas
-	HighestBidderID int32   `json:"highest_bidder_id"` // al cerrar, quien ganó
-	MinNextBid      float64 `json:"min_next_bid"`
-	Currency        string  `json:"currency"`
-	ClosesAt        int64   `json:"closes_at"`  // unix millis
-	ServerNow       int64   `json:"server_now"` // unix millis
-	Version         int64   `json:"version"`
+	AuctionID          int32   `json:"auction_id"`
+	Status             string  `json:"status"`
+	HighestBid         float64 `json:"highest_bid"`          // 0 = sin pujas
+	HighestBidderID    int32   `json:"highest_bidder_id"`    // al cerrar, quien ganó
+	HighestBidderAlias string  `json:"highest_bidder_alias"` // vacío = puja con su número
+	MinNextBid         float64 `json:"min_next_bid"`
+	Currency           string  `json:"currency"`
+	ClosesAt           int64   `json:"closes_at"`  // unix millis
+	ServerNow          int64   `json:"server_now"` // unix millis
+	Version            int64   `json:"version"`
 }
 
 // Client publica el estado de las subastas.
@@ -73,15 +74,16 @@ func StateSubject(auctionID int32) string {
 // PublishState implementa auction.Notifier.
 func (c *Client) PublishState(st auction.State) {
 	data, err := json.Marshal(StateEvent{
-		AuctionID:       st.AuctionID,
-		Status:          st.Status,
-		HighestBid:      st.HighestBid.Float(),
-		HighestBidderID: st.HighestBidder,
-		MinNextBid:      st.MinNextBid().Float(),
-		Currency:        st.Currency,
-		ClosesAt:        st.ClosesAt.UnixMilli(),
-		ServerNow:       st.Now.UnixMilli(),
-		Version:         st.Version,
+		AuctionID:          st.AuctionID,
+		Status:             st.Status,
+		HighestBid:         st.HighestBid.Float(),
+		HighestBidderID:    st.HighestBidder,
+		HighestBidderAlias: st.HighestBidderAlias,
+		MinNextBid:         st.MinNextBid().Float(),
+		Currency:           st.Currency,
+		ClosesAt:           st.ClosesAt.UnixMilli(),
+		ServerNow:          st.Now.UnixMilli(),
+		Version:            st.Version,
 	})
 	if err == nil {
 		err = c.nc.Publish(StateSubject(st.AuctionID), data)

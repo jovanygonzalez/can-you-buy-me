@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file v1/auction.proto.
  */
 export const file_v1_auction: GenFile = /*@__PURE__*/
-  fileDesc("ChB2MS9hdWN0aW9uLnByb3RvEgphdWN0aW9uLnYxIicKEUdldEF1Y3Rpb25SZXF1ZXN0EhIKCmF1Y3Rpb25faWQYASABKAUiRAoTTGlzdEF1Y3Rpb25zUmVxdWVzdBIOCgZzdGF0dXMYASABKAkSDQoFbGltaXQYAiABKAUSDgoGb2Zmc2V0GAMgASgFIkwKFExpc3RBdWN0aW9uc1Jlc3BvbnNlEiUKCGF1Y3Rpb25zGAEgAygLMhMuYXVjdGlvbi52MS5BdWN0aW9uEg0KBXRvdGFsGAIgASgFItUDCgdBdWN0aW9uEgoKAmlkGAEgASgFEhIKCmJhc2VfcHJpY2UYBiABKAESGwoTY3VycmVudF9oaWdoZXN0X2JpZBgHIAEoARIZChFzY2hlZHVsZWRfYXRfdW5peBgKIAEoAxIXCg9zdGFydGVkX2F0X3VuaXgYCyABKAMSFQoNZW5kZWRfYXRfdW5peBgMIAEoAxIOCgZzdGF0dXMYDSABKAkSEQoJd2lubmVyX2lkGA4gASgFEhkKEWhpZ2hlc3RfYmlkZGVyX2lkGA8gASgFEhkKEWNsb3Nlc19hdF91bml4X21zGBIgASgDEhoKEnNlcnZlcl9ub3dfdW5peF9tcxgTIAEoAxIPCgd2ZXJzaW9uGBQgASgDEhEKCW1pbl9yYWlzZRgVIAEoARIQCghjdXJyZW5jeRgWIAEoCRIUCgxjb3VudHJ5X2NvZGUYFyABKAlKBAgCEANKBAgDEARKBAgEEAVKBAgFEAZKBAgIEAlKBAgJEApKBAgQEBFKBAgREBJSBXRpdGxlUghzdWJ0aXRsZVILZGVzY3JpcHRpb25SCGNhdGVnb3J5UgppbWFnZV91cmxzUg10aHVtYm5haWxfdXJsUgNza3VSCWNvbmRpdGlvbiI5Cg9QbGFjZUJpZFJlcXVlc3QSEgoKYXVjdGlvbl9pZBgBIAEoBRISCgpiaWRfYW1vdW50GAIgASgBIuwBChBQbGFjZUJpZFJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCRIOCgZiaWRfaWQYAyABKAMSKwoJcmVqZWN0aW9uGAQgASgOMhguYXVjdGlvbi52MS5CaWRSZWplY3Rpb24SGwoTY3VycmVudF9oaWdoZXN0X2JpZBgFIAEoARIUCgxtaW5fbmV4dF9iaWQYBiABKAESGQoRY2xvc2VzX2F0X3VuaXhfbXMYByABKAMSDwoHdmVyc2lvbhgIIAEoAxIaChJzZXJ2ZXJfbm93X3VuaXhfbXMYCSABKAMqZAoMQmlkUmVqZWN0aW9uEh0KGUJJRF9SRUpFQ1RJT05fVU5TUEVDSUZJRUQQABIZChVCSURfUkVKRUNUSU9OX1RPT19MT1cQARIaChZCSURfUkVKRUNUSU9OX05PVF9PUEVOEAIy7AEKDkF1Y3Rpb25TZXJ2aWNlEkAKCkdldEF1Y3Rpb24SHS5hdWN0aW9uLnYxLkdldEF1Y3Rpb25SZXF1ZXN0GhMuYXVjdGlvbi52MS5BdWN0aW9uElEKDExpc3RBdWN0aW9ucxIfLmF1Y3Rpb24udjEuTGlzdEF1Y3Rpb25zUmVxdWVzdBogLmF1Y3Rpb24udjEuTGlzdEF1Y3Rpb25zUmVzcG9uc2USRQoIUGxhY2VCaWQSGy5hdWN0aW9uLnYxLlBsYWNlQmlkUmVxdWVzdBocLmF1Y3Rpb24udjEuUGxhY2VCaWRSZXNwb25zZUIuWixnaXRodWIuY29tL2Nhbi15b3UtYnV5LW1lL3BrZy9nZW4vYXVjdGlvbi92MWIGcHJvdG8z");
+  fileDesc("ChB2MS9hdWN0aW9uLnByb3RvEgphdWN0aW9uLnYxIicKEUdldEF1Y3Rpb25SZXF1ZXN0EhIKCmF1Y3Rpb25faWQYASABKAUiRAoTTGlzdEF1Y3Rpb25zUmVxdWVzdBIOCgZzdGF0dXMYASABKAkSDQoFbGltaXQYAiABKAUSDgoGb2Zmc2V0GAMgASgFIkwKFExpc3RBdWN0aW9uc1Jlc3BvbnNlEiUKCGF1Y3Rpb25zGAEgAygLMhMuYXVjdGlvbi52MS5BdWN0aW9uEg0KBXRvdGFsGAIgASgFIvMDCgdBdWN0aW9uEgoKAmlkGAEgASgFEhIKCmJhc2VfcHJpY2UYBiABKAESGwoTY3VycmVudF9oaWdoZXN0X2JpZBgHIAEoARIZChFzY2hlZHVsZWRfYXRfdW5peBgKIAEoAxIXCg9zdGFydGVkX2F0X3VuaXgYCyABKAMSFQoNZW5kZWRfYXRfdW5peBgMIAEoAxIOCgZzdGF0dXMYDSABKAkSEQoJd2lubmVyX2lkGA4gASgFEhkKEWhpZ2hlc3RfYmlkZGVyX2lkGA8gASgFEhkKEWNsb3Nlc19hdF91bml4X21zGBIgASgDEhoKEnNlcnZlcl9ub3dfdW5peF9tcxgTIAEoAxIPCgd2ZXJzaW9uGBQgASgDEhEKCW1pbl9yYWlzZRgVIAEoARIQCghjdXJyZW5jeRgWIAEoCRIUCgxjb3VudHJ5X2NvZGUYFyABKAkSHAoUaGlnaGVzdF9iaWRkZXJfYWxpYXMYGCABKAlKBAgCEANKBAgDEARKBAgEEAVKBAgFEAZKBAgIEAlKBAgJEApKBAgQEBFKBAgREBJSBXRpdGxlUghzdWJ0aXRsZVILZGVzY3JpcHRpb25SCGNhdGVnb3J5UgppbWFnZV91cmxzUg10aHVtYm5haWxfdXJsUgNza3VSCWNvbmRpdGlvbiIlCg9MaXN0Qmlkc1JlcXVlc3QSEgoKYXVjdGlvbl9pZBgBIAEoBSJeChBMaXN0Qmlkc1Jlc3BvbnNlEh0KBGJpZHMYASADKAsyDy5hdWN0aW9uLnYxLkJpZBIPCgd2ZXJzaW9uGAIgASgDEhoKEnNlcnZlcl9ub3dfdW5peF9tcxgDIAEoAyJlCgNCaWQSCgoCaWQYASABKAMSEQoJYmlkZGVyX2lkGAIgASgFEhQKDGJpZGRlcl9hbGlhcxgDIAEoCRIOCgZhbW91bnQYBCABKAESGQoRcGxhY2VkX2F0X3VuaXhfbXMYBSABKAMiOQoPUGxhY2VCaWRSZXF1ZXN0EhIKCmF1Y3Rpb25faWQYASABKAUSEgoKYmlkX2Ftb3VudBgCIAEoASLsAQoQUGxhY2VCaWRSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSDgoGYmlkX2lkGAMgASgDEisKCXJlamVjdGlvbhgEIAEoDjIYLmF1Y3Rpb24udjEuQmlkUmVqZWN0aW9uEhsKE2N1cnJlbnRfaGlnaGVzdF9iaWQYBSABKAESFAoMbWluX25leHRfYmlkGAYgASgBEhkKEWNsb3Nlc19hdF91bml4X21zGAcgASgDEg8KB3ZlcnNpb24YCCABKAMSGgoSc2VydmVyX25vd191bml4X21zGAkgASgDKmQKDEJpZFJlamVjdGlvbhIdChlCSURfUkVKRUNUSU9OX1VOU1BFQ0lGSUVEEAASGQoVQklEX1JFSkVDVElPTl9UT09fTE9XEAESGgoWQklEX1JFSkVDVElPTl9OT1RfT1BFThACMrMCCg5BdWN0aW9uU2VydmljZRJACgpHZXRBdWN0aW9uEh0uYXVjdGlvbi52MS5HZXRBdWN0aW9uUmVxdWVzdBoTLmF1Y3Rpb24udjEuQXVjdGlvbhJRCgxMaXN0QXVjdGlvbnMSHy5hdWN0aW9uLnYxLkxpc3RBdWN0aW9uc1JlcXVlc3QaIC5hdWN0aW9uLnYxLkxpc3RBdWN0aW9uc1Jlc3BvbnNlEkUKCExpc3RCaWRzEhsuYXVjdGlvbi52MS5MaXN0Qmlkc1JlcXVlc3QaHC5hdWN0aW9uLnYxLkxpc3RCaWRzUmVzcG9uc2USRQoIUGxhY2VCaWQSGy5hdWN0aW9uLnYxLlBsYWNlQmlkUmVxdWVzdBocLmF1Y3Rpb24udjEuUGxhY2VCaWRSZXNwb25zZUIuWixnaXRodWIuY29tL2Nhbi15b3UtYnV5LW1lL3BrZy9nZW4vYXVjdGlvbi92MWIGcHJvdG8z");
 
 /**
  * @generated from message auction.v1.GetAuctionRequest
@@ -166,6 +166,13 @@ export type Auction = Message<"auction.v1.Auction"> & {
    * @generated from field: string country_code = 23;
    */
   countryCode: string;
+
+  /**
+   * "" = puja con su número o nadie ha pujado. Solo lo llena GetAuction.
+   *
+   * @generated from field: string highest_bidder_alias = 24;
+   */
+  highestBidderAlias: string;
 };
 
 /**
@@ -174,6 +181,93 @@ export type Auction = Message<"auction.v1.Auction"> & {
  */
 export const AuctionSchema: GenMessage<Auction> = /*@__PURE__*/
   messageDesc(file_v1_auction, 3);
+
+/**
+ * @generated from message auction.v1.ListBidsRequest
+ */
+export type ListBidsRequest = Message<"auction.v1.ListBidsRequest"> & {
+  /**
+   * @generated from field: int32 auction_id = 1;
+   */
+  auctionId: number;
+};
+
+/**
+ * Describes the message auction.v1.ListBidsRequest.
+ * Use `create(ListBidsRequestSchema)` to create a new message.
+ */
+export const ListBidsRequestSchema: GenMessage<ListBidsRequest> = /*@__PURE__*/
+  messageDesc(file_v1_auction, 4);
+
+/**
+ * @generated from message auction.v1.ListBidsResponse
+ */
+export type ListBidsResponse = Message<"auction.v1.ListBidsResponse"> & {
+  /**
+   * De la más reciente a la primera; como máximo las últimas 500.
+   *
+   * @generated from field: repeated auction.v1.Bid bids = 1;
+   */
+  bids: Bid[];
+
+  /**
+   * Incluye todas las pujas hasta esta versión; puede traer alguna posterior.
+   *
+   * @generated from field: int64 version = 2;
+   */
+  version: bigint;
+
+  /**
+   * @generated from field: int64 server_now_unix_ms = 3;
+   */
+  serverNowUnixMs: bigint;
+};
+
+/**
+ * Describes the message auction.v1.ListBidsResponse.
+ * Use `create(ListBidsResponseSchema)` to create a new message.
+ */
+export const ListBidsResponseSchema: GenMessage<ListBidsResponse> = /*@__PURE__*/
+  messageDesc(file_v1_auction, 5);
+
+/**
+ * @generated from message auction.v1.Bid
+ */
+export type Bid = Message<"auction.v1.Bid"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: int32 bidder_id = 2;
+   */
+  bidderId: number;
+
+  /**
+   * "" = puja con su número (bidder_id)
+   *
+   * @generated from field: string bidder_alias = 3;
+   */
+  bidderAlias: string;
+
+  /**
+   * @generated from field: double amount = 4;
+   */
+  amount: number;
+
+  /**
+   * @generated from field: int64 placed_at_unix_ms = 5;
+   */
+  placedAtUnixMs: bigint;
+};
+
+/**
+ * Describes the message auction.v1.Bid.
+ * Use `create(BidSchema)` to create a new message.
+ */
+export const BidSchema: GenMessage<Bid> = /*@__PURE__*/
+  messageDesc(file_v1_auction, 6);
 
 /**
  * @generated from message auction.v1.PlaceBidRequest
@@ -195,7 +289,7 @@ export type PlaceBidRequest = Message<"auction.v1.PlaceBidRequest"> & {
  * Use `create(PlaceBidRequestSchema)` to create a new message.
  */
 export const PlaceBidRequestSchema: GenMessage<PlaceBidRequest> = /*@__PURE__*/
-  messageDesc(file_v1_auction, 4);
+  messageDesc(file_v1_auction, 7);
 
 /**
  * @generated from message auction.v1.PlaceBidResponse
@@ -252,7 +346,7 @@ export type PlaceBidResponse = Message<"auction.v1.PlaceBidResponse"> & {
  * Use `create(PlaceBidResponseSchema)` to create a new message.
  */
 export const PlaceBidResponseSchema: GenMessage<PlaceBidResponse> = /*@__PURE__*/
-  messageDesc(file_v1_auction, 5);
+  messageDesc(file_v1_auction, 8);
 
 /**
  * @generated from enum auction.v1.BidRejection
@@ -305,6 +399,16 @@ export const AuctionService: GenService<{
     methodKind: "unary";
     input: typeof ListAuctionsRequestSchema;
     output: typeof ListAuctionsResponseSchema;
+  },
+  /**
+   * Público, igual que GetAuction. NOT_FOUND si la subasta no existe.
+   *
+   * @generated from rpc auction.v1.AuctionService.ListBids
+   */
+  listBids: {
+    methodKind: "unary";
+    input: typeof ListBidsRequestSchema;
+    output: typeof ListBidsResponseSchema;
   },
   /**
    * @generated from rpc auction.v1.AuctionService.PlaceBid

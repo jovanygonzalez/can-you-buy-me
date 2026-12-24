@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { Bidder } from "@/lib/bidder";
 import { FINAL_WINDOW_SECONDS, type LiveAuction } from "@/lib/live-auction";
 import type { Country } from "@/lib/market";
 import {
   RIVAL_DELAY_MS,
   SETUPS,
   initialBids,
+  mockBidder,
   secondsLeftIn,
   type Moment,
 } from "@/lib/mock/live";
@@ -46,7 +48,7 @@ export function useMockAuction(
 
   /** Registra una puja; devuelve false si ya cerró o el monto no alcanza. */
   const accept = useCallback(
-    (bidder: number | null, amount: number): boolean => {
+    (bidder: Bidder | null, amount: number): boolean => {
       const msLeft = (closesAt.current ?? 0) - Date.now();
       if (msLeft <= 0) return false;
       if (amount < latestBids.current[0].amount + minRaise) return false;
@@ -74,7 +76,7 @@ export function useMockAuction(
     (amount: number) => {
       if (!accept(null, amount)) return;
       schedule("rival", RIVAL_DELAY_MS, () => {
-        accept(rival, latestBids.current[0].amount + minRaise);
+        accept(mockBidder(rival), latestBids.current[0].amount + minRaise);
       });
     },
     [accept, minRaise, rival, schedule],

@@ -10,7 +10,7 @@ Configuración completada para SQLC y PostgreSQL en el proyecto "Can You Buy Me"
 ### Queries SQL
 - ✅ `db/queries/users.sql` - Queries para usuarios (GetUserByEmail, CreateUser, etc.)
 - ✅ `db/queries/auctions.sql` - Queries para subastas (GetAuction, ListAuctions, PlaceBid, etc.)
-- ✅ `db/queries/bids.sql` - Queries para pujas (CreateBid, ListBidsByAuction, etc.)
+- ✅ `db/queries/bids.sql` - Queries para pujas (ListBidHistory, ListBidsByUser, etc.)
 
 ### Paquete Database
 - ✅ `internal/database/database.go` - Conexión a PostgreSQL con pgxpool + healthcheck
@@ -101,7 +101,7 @@ Las de esta segunda parte solo las usa `internal/auction`, dentro de una transac
 
 ### Bids
 - `GetBidByID(ctx, id)` - Una fila
-- `ListBidsByAuction(ctx, auction_id, limit, offset)` - Historial
+- `ListBidHistory(ctx, auction_id, limit)` - Historial público
 - `GetHighestBidForAuction(ctx, auction_id)` - Mayor puja
 - `ListBidsByUser(ctx, user_id, limit, offset)` - Pujas del usuario
 - `CountBidsByAuction(ctx, auction_id)` - Cuenta de pujas

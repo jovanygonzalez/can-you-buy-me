@@ -19,7 +19,7 @@ Every screen is an Astro page; what varies is how much React it contains.
 | My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Mock (no backend) |
 | Terms / privacy | `/terminos`, `/privacidad` | Everything | — | Before public launch | Pending |
 | Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Current auction is live; past lots are a mock |
-| Drop detail + live bidding | `/drops/[id]` | Photos, story, spec sheet, link preview | Bid card, turntable | 2 | Price, clock and bids are live; bid history pending |
+| Drop detail + live bidding | `/drops/[id]` | Photos, story, spec sheet, link preview | Bid card, turntable | 2 | Price, clock, bids and bid history are live |
 | Closed lot | `/drops/[id]` | Photos, story, spec sheet, final price | Bid history, link to the current auction | 2 | Mock at `/drops/1` to `/drops/6` (no backend) |
 | Brazil catalog | `/br/drops` (`/br` redirects here) | Layout, title | Current auction | 2 | Live |
 | Brazil drop | `/br/drops/[id]` | Photo, spec sheet, link preview | Bid card, address form | 2 | Price, clock and bids are live; address is a mock |
@@ -92,7 +92,9 @@ can-you-buy-me/
         │   ├── nats.ts           # NATS subscription
         │   ├── live-auction.ts   # LiveAuction: what the bid card shows
         │   ├── auction-feed.ts   # GetAuction + NATS, shared by all islands of a page
-        │   ├── use-live-auction.ts     # Bid card: feed + PlaceBid
+        │   ├── bid-history.ts    # ListBids + new bids from the feed; bid card only
+        │   ├── bidder.ts         # Public name of a bidder: alias or number
+        │   ├── use-live-auction.ts     # Bid card: feed + history + PlaceBid
         │   ├── use-current-auction.ts  # Landing, catalog and country switcher
         │   └── current-auction-ids.ts  # Which auction each country has now
         └── styles/global.css     # Tailwind theme + design tokens (single source)
@@ -190,6 +192,7 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 /drops/123
   ├─ connect:  NATS WebSocket → subscribe to auction.123.state (no credentials)
   ├─ load:     auctionClient.getAuction() → price, status, closes_at and version (public)
+  ├─ history:  auctionClient.listBids() → last 500 bids, newest first (public)
   └─ write:    auctionClient.placeBid() → ack or rejection
 ```
 
@@ -199,7 +202,8 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 - **Batch updates.** Keep incoming bids outside React state and commit at most once per animation frame, so a burst doesn't trigger a render per message.
 - **The server decides.** `placeBid` can be rejected even if the UI looked valid: show `rejection` and offer `min_next_bid`. Repeating a bid you are already winning with returns success, so retrying after a lost connection is safe.
 - **Closing** is automatic. At 0:00 the card waits for the server instead of declaring a winner. The closed state arrives on the same subject with `status: "closed"`; `highest_bidder_id` is the winner (0 if nobody bid).
-- **Missing from the contract:** the bid history, and the alias of each bidder. Today only the bidder id is available, so the card hides the history and, after a reload, cannot tell that you were outbid.
+- **Bid history:** `ListBids` is requested once; each new bid then comes from the live state, with no extra request. If a `version` was skipped or the price was lowered by hand, the list is requested again after a random 0–3 s wait. The history also tells the card that you were outbid after a reload.
+- **Names:** bidders appear with their alias, or their number if they have none. Phones (up to 900 px) hide the history (`bid-card.css`).
 - **Before production:** NATS needs TLS and a real backend password. Browsers are already limited to subscribing.
 
 ---
@@ -209,6 +213,6 @@ The landing (`/`) reads the same current auction and `subasta` parameter in its 
 1. Finish auth end to end: connect the login mock to `LoginWithProvider`, add Apple, and connect `/login/alias` to `AccountService.SetAlias`.
 2. `/account`: replace the sample card fields with the Stripe Payment Element (SetupIntent), and connect the address and alias to `AccountService`. Pending: copy the address to the Stripe Customer.
 3. `/drops` catalog and closed lots: replace the mock with `ListAuctions` (final prices at build time), and check that every auction has its folder in `src/content/pieces`.
-4. Live bidding on `/drops/[id]`: add the bid history to the contract and the card.
+4. Live bidding on `/drops/[id]`: done, including the bid history. Pending: real history on closed lots (step 3).
 5. Load test the bid screen with a burst of updates. The backend already has one (`make loadtest`).
 6. Deploy: S3 + CloudFront, `api.` and `nats.` subdomains, NATS TLS + auth.

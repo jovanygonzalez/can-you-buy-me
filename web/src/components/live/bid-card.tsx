@@ -12,6 +12,7 @@ import { StatusStrip, type StripTone } from "@/components/live/status-strip";
 import { useMarket } from "@/components/market-context";
 import { buttonVariants } from "@/components/ui/button";
 import { isAuthenticated } from "@/lib/auth";
+import { bidderName } from "@/lib/bidder";
 import {
   closingParts,
   formatPrice,
@@ -311,11 +312,11 @@ function StandingStrip({
   } else if (leader === "me") {
     text = closed ? t.bid.won : t.bid.winning;
   } else if (closed) {
-    text = t.bid.wonBy(leader);
+    text = t.bid.wonBy(bidderName(leader, t));
   } else if (standing === "outbid") {
     text = t.bid.outbid;
   } else {
-    text = t.bid.leading(leader);
+    text = t.bid.leading(bidderName(leader, t));
   }
 
   return (

@@ -98,14 +98,15 @@ func (s *Service) PlaceBid(ctx context.Context, auctionID, userID int32, amount 
 		st.HighestBid = amount
 		st.HighestBidder = userID
 		st.Version++
-		var err error
-		result.BidID, err = q.ApplyBid(ctx, db.ApplyBidParams{
+		bid, err := q.ApplyBid(ctx, db.ApplyBidParams{
 			AuctionID: auctionID, UserID: userID, AmountCents: int64(amount),
 			ClosesAt: timestamptz(st.ClosesAt), Version: st.Version,
 		})
 		if err != nil {
 			return false, fmt.Errorf("apply bid: %w", err)
 		}
+		result.BidID = bid.ID
+		st.HighestBidderAlias = bid.Alias
 		return true, nil
 	})
 	if errors.Is(err, ErrNotFound) {
@@ -261,17 +262,18 @@ func audit(ctx context.Context, q *db.Queries, event string, st State, extra map
 
 func stateFrom(row db.LockAuctionRow) State {
 	return State{
-		AuctionID:     row.ID,
-		Status:        row.Status,
-		CountryCode:   row.CountryCode,
-		Currency:      row.Currency,
-		BasePrice:     Cents(row.BasePriceCents),
-		HighestBid:    Cents(row.HighestBidCents),
-		HighestBidder: row.HighestBidderID,
-		MinRaise:      Cents(row.MinRaiseCents),
-		ClosesAt:      row.ClosesAt.Time,
-		Version:       row.Version,
-		Now:           row.Now.Time,
+		AuctionID:          row.ID,
+		Status:             row.Status,
+		CountryCode:        row.CountryCode,
+		Currency:           row.Currency,
+		BasePrice:          Cents(row.BasePriceCents),
+		HighestBid:         Cents(row.HighestBidCents),
+		HighestBidder:      row.HighestBidderID,
+		HighestBidderAlias: row.HighestBidderAlias,
+		MinRaise:           Cents(row.MinRaiseCents),
+		ClosesAt:           row.ClosesAt.Time,
+		Version:            row.Version,
+		Now:                row.Now.Time,
 	}
 }
 

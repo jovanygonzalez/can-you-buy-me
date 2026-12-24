@@ -43,17 +43,18 @@ func (c Cents) Float() float64 { return float64(c) / 100 }
 
 // State es el estado visible de una subasta en un instante.
 type State struct {
-	AuctionID     int32
-	Status        string
-	CountryCode   string
-	Currency      string
-	BasePrice     Cents
-	HighestBid    Cents // 0 = sin pujas
-	HighestBidder int32 // 0 = sin pujas
-	MinRaise      Cents
-	ClosesAt      time.Time // cero = no se ha abierto
-	Version       int64
-	Now           time.Time // hora de Postgres al leer el estado
+	AuctionID          int32
+	Status             string
+	CountryCode        string
+	Currency           string
+	BasePrice          Cents
+	HighestBid         Cents  // 0 = sin pujas
+	HighestBidder      int32  // 0 = sin pujas
+	HighestBidderAlias string // vacío = puja con su número
+	MinRaise           Cents
+	ClosesAt           time.Time // cero = no se ha abierto
+	Version            int64
+	Now                time.Time // hora de Postgres al leer el estado
 }
 
 // MinNextBid es lo mínimo que acepta la siguiente puja.

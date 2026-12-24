@@ -1,11 +1,13 @@
+import type { Bidder } from "@/lib/bidder";
+
 /** Una subasta en vivo tal como la muestra el card, real o simulada. */
 
 /** Una puja dentro de esta ventana regresa el reloj a este valor. */
 export const FINAL_WINDOW_SECONDS = 120;
 
 export interface Bid {
-  /** Número de postor; `null` si la puja es tuya. */
-  bidder: number | null;
+  /** `null` si la puja es tuya. */
+  bidder: Bidder | null;
   amount: number;
   /** Momento de la puja, en ms desde epoch. */
   placedAt: number;
@@ -23,7 +25,7 @@ export interface LiveAuction {
   /** La puja más alta o, si no hay ninguna, el precio de salida. */
   price: number;
   /** Quién va ganando; `null` si nadie ha pujado. */
-  leader: number | "me" | null;
+  leader: Bidder | "me" | null;
   standing: Standing;
   /** Lo mínimo que debe subir cada puja. */
   minRaise: number;
@@ -40,7 +42,7 @@ export interface LiveAuction {
   /** Hay una puja tuya esperando respuesta. */
   sending: boolean;
   rejection: RejectionReason | null;
-  /** De la más reciente a la más antigua. Vacío: no hay historial que mostrar. */
+  /** De la más reciente a la más antigua. Vacío: no hay pujas o no se han podido leer. */
   bids: Bid[];
   /** Puja por un monto total. */
   placeBid: (amount: number) => void;

@@ -84,7 +84,7 @@ React bid screen → gRPC-Web → Go (one queue per auction) → PostgreSQL tran
 
 ### Data Flow Patterns
 - **Writes (bids, registration):** gRPC-Web → Go handler → PostgreSQL → NATS broadcast (bids only)
-- **Reads (price, clock, status):** Browser → Go → PostgreSQL. Text and photos come from the static HTML. `GetAuction` and `ListAuctions` are public
+- **Reads (price, clock, status):** Browser → Go → PostgreSQL. Text and photos come from the static HTML. `GetAuction`, `ListAuctions` and `ListBids` are public
 - **Real-time (live updates):** NATS Core over WebSocket → React bid screen
 
 ## Future Scaling Vision (Post-MVP)
@@ -163,7 +163,9 @@ Once the MVP validates the market:
 /web/src/lib/nats.ts         # NATS WebSocket subscription
 /web/src/lib/live-auction.ts # LiveAuction: what the bid card shows, real or simulated
 /web/src/lib/auction-feed.ts # State of an auction (GetAuction + NATS), shared by all islands of a page
-/web/src/lib/use-live-auction.ts # Bid card: feed + PlaceBid
+/web/src/lib/bid-history.ts  # Bid history: ListBids + new bids from the feed (bid card only)
+/web/src/lib/bidder.ts       # Public name of a bidder: alias or number
+/web/src/lib/use-live-auction.ts # Bid card: feed + history + PlaceBid
 /web/src/lib/use-current-auction.ts # Landing, catalog and country switcher
 /web/src/lib/current-auction-ids.ts # Which auction each country has now — edit when publishing a new piece
 /web/src/lib/stripe.ts       # Stripe.js Elements + SetupIntent flow — to be created in Phase 1

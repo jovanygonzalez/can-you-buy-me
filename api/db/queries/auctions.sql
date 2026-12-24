@@ -1,7 +1,11 @@
 -- name: GetAuctionByID :one
-SELECT sqlc.embed(auctions), clock_timestamp()::timestamptz AS server_now
+SELECT
+  sqlc.embed(auctions),
+  COALESCE(u.alias, '')::text AS highest_bidder_alias,
+  clock_timestamp()::timestamptz AS server_now
 FROM auctions
-WHERE id = $1;
+LEFT JOIN users u ON u.id = auctions.highest_bidder_id
+WHERE auctions.id = $1;
 
 -- name: ListActiveAuctions :many
 SELECT * FROM auctions
@@ -28,36 +32,40 @@ WITH locked AS MATERIALIZED (
   SELECT * FROM auctions WHERE auctions.id = $1 FOR UPDATE
 )
 SELECT
-  id,
-  COALESCE(status, '')::text AS status,
-  COALESCE(country_code, '')::text AS country_code,
-  currency,
-  (base_price * 100)::bigint AS base_price_cents,
-  COALESCE(current_highest_bid * 100, 0)::bigint AS highest_bid_cents,
-  COALESCE(highest_bidder_id, 0)::int AS highest_bidder_id,
-  (min_raise * 100)::bigint AS min_raise_cents,
-  closes_at,
-  version,
+  a.id,
+  COALESCE(a.status, '')::text AS status,
+  COALESCE(a.country_code, '')::text AS country_code,
+  a.currency,
+  (a.base_price * 100)::bigint AS base_price_cents,
+  COALESCE(a.current_highest_bid * 100, 0)::bigint AS highest_bid_cents,
+  COALESCE(a.highest_bidder_id, 0)::int AS highest_bidder_id,
+  COALESCE(u.alias, '')::text AS highest_bidder_alias,
+  (a.min_raise * 100)::bigint AS min_raise_cents,
+  a.closes_at,
+  a.version,
   clock_timestamp()::timestamptz AS now
-FROM locked;
+FROM locked a
+LEFT JOIN users u ON u.id = a.highest_bidder_id;
 
 -- name: ListLiveAuctions :many
 -- Mismas columnas que LockAuction, sin bloquear.
 SELECT
-  id,
-  COALESCE(status, '')::text AS status,
-  COALESCE(country_code, '')::text AS country_code,
-  currency,
-  (base_price * 100)::bigint AS base_price_cents,
-  COALESCE(current_highest_bid * 100, 0)::bigint AS highest_bid_cents,
-  COALESCE(highest_bidder_id, 0)::int AS highest_bidder_id,
-  (min_raise * 100)::bigint AS min_raise_cents,
-  closes_at,
-  version,
+  a.id,
+  COALESCE(a.status, '')::text AS status,
+  COALESCE(a.country_code, '')::text AS country_code,
+  a.currency,
+  (a.base_price * 100)::bigint AS base_price_cents,
+  COALESCE(a.current_highest_bid * 100, 0)::bigint AS highest_bid_cents,
+  COALESCE(a.highest_bidder_id, 0)::int AS highest_bidder_id,
+  COALESCE(u.alias, '')::text AS highest_bidder_alias,
+  (a.min_raise * 100)::bigint AS min_raise_cents,
+  a.closes_at,
+  a.version,
   clock_timestamp()::timestamptz AS now
-FROM auctions
-WHERE status = 'active' AND closes_at IS NOT NULL
-ORDER BY id;
+FROM auctions a
+LEFT JOIN users u ON u.id = a.highest_bidder_id
+WHERE a.status = 'active' AND a.closes_at IS NOT NULL
+ORDER BY a.id;
 
 -- name: DatabaseNow :one
 SELECT clock_timestamp()::timestamptz AS now;
@@ -88,7 +96,9 @@ VALUES (
   clock_timestamp(),
   true
 )
-RETURNING id;
+RETURNING
+  id,
+  COALESCE((SELECT u.alias FROM users u WHERE u.id = sqlc.arg(user_id)::int), '')::text AS alias;
 
 -- name: OpenAuction :exec
 UPDATE auctions

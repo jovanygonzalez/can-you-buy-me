@@ -2,11 +2,20 @@
 SELECT * FROM bids
 WHERE id = $1;
 
--- name: ListBidsByAuction :many
-SELECT * FROM bids
-WHERE auction_id = $1
-ORDER BY id DESC
-LIMIT $2 OFFSET $3;
+-- name: ListBidHistory :many
+-- Historial público: solo el número y el alias de cada postor, nunca su nombre
+-- ni su correo. created_at no guarda zona horaria; está en la de la sesión.
+SELECT
+  b.id,
+  b.user_id,
+  COALESCE(u.alias, '')::text AS alias,
+  (b.bid_amount * 100)::bigint AS amount_cents,
+  b.created_at::timestamptz AS placed_at
+FROM bids b
+JOIN users u ON u.id = b.user_id
+WHERE b.auction_id = $1 AND b.is_valid IS NOT FALSE
+ORDER BY b.id DESC
+LIMIT $2;
 
 -- name: GetHighestBidForAuction :one
 SELECT * FROM bids

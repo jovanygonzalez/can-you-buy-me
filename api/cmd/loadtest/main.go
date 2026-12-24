@@ -47,9 +47,11 @@ const (
 )
 
 var (
-	scenario = flag.String("scenario", "burst", "burst: todos el mismo monto a la vez; steady: ritmo constante")
+	scenario = flag.String("scenario", "burst", "burst: todos el mismo monto a la vez; steady: ritmo constante; open: todos abren la página a la vez")
 	auctions = flag.Int("auctions", 1, "subastas simultáneas")
 	bids     = flag.Int("bids", 1000, "burst: pujas simultáneas por subasta")
+	opens    = flag.Int("opens", 2000, "open: personas que piden el historial a la vez")
+	history  = flag.Int("history", 500, "open: pujas que ya tiene la subasta")
 	rate     = flag.Int("rate", 200, "steady: intentos por segundo por subasta")
 	duration = flag.Duration("duration", 60*time.Second, "steady: duración")
 	viewers  = flag.Int("viewers", 0, "espectadores por WebSocket, repartidos entre las subastas")
@@ -154,6 +156,8 @@ func run() error {
 
 	var results []outcome
 	switch *scenario {
+	case "open":
+		return open(ctx, pool, targets[0].id)
 	case "burst":
 		results = burst(tokens, targets)
 	case "steady":
@@ -262,47 +266,98 @@ func steady(client *http.Client, tokens []string, targets []*target) []outcome {
 	return results
 }
 
-// placeBid habla gRPC-Web igual que el navegador: cada mensaje lleva 1 byte de
-// tipo y 4 de largo; el estado final viene en un bloque de tipo 0x80.
+// open mide cuánto tarda el historial cuando mucha gente abre la página en el
+// mismo instante.
+func open(ctx context.Context, pool *pgxpool.Pool, auctionID int32) error {
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO bids (auction_id, user_id, bid_amount, created_at)
+		SELECT $1::int, (SELECT id FROM users WHERE email = 'load' || (n % $3::int + 1) || '@example.com'), $4::int + n * $5::int, now()
+		FROM generate_series(1, $2::int) n`, auctionID, *history, bidders, basePrice, minRaise); err != nil {
+		return err
+	}
+	want := min(*history, 500)
+	times := make([]time.Duration, *opens)
+	errs := make([]error, *opens)
+	start := make(chan struct{})
+	slots := make(chan struct{}, 50)
+	var ready, done sync.WaitGroup
+	for i := range times {
+		ready.Add(1)
+		done.Add(1)
+		go func() {
+			defer done.Done()
+			client := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{}}
+			defer client.CloseIdleConnections()
+			slots <- struct{}{}
+			// Solo abre la conexión.
+			_ = call(client, "", pb.AuctionService_GetAuction_FullMethodName, &pb.GetAuctionRequest{AuctionId: auctionID}, &pb.Auction{})
+			<-slots
+			ready.Done()
+			<-start
+			begin := time.Now()
+			resp := &pb.ListBidsResponse{}
+			errs[i] = call(client, "", pb.AuctionService_ListBids_FullMethodName, &pb.ListBidsRequest{AuctionId: auctionID}, resp)
+			times[i] = time.Since(begin)
+			if errs[i] == nil && len(resp.Bids) != want {
+				errs[i] = fmt.Errorf("got %d bids, want %d", len(resp.Bids), want)
+			}
+		}()
+	}
+	ready.Wait()
+	log.Printf("open: %d people load %d bids at once", *opens, want)
+	close(start)
+	done.Wait()
+	percentiles("history response", times)
+	return errors.Join(errs...)
+}
+
 func placeBid(client *http.Client, token string, auctionID int32, amount float64) outcome {
 	out := outcome{auction: auctionID, start: time.Now()}
-	out.resp, out.err = func() (*pb.PlaceBidResponse, error) {
-		msg, err := proto.Marshal(&pb.PlaceBidRequest{AuctionId: auctionID, BidAmount: amount})
-		if err != nil {
-			return nil, err
-		}
-		body := binary.BigEndian.AppendUint32([]byte{0}, uint32(len(msg)))
-		req, err := http.NewRequest(http.MethodPost, *api+pb.AuctionService_PlaceBid_FullMethodName, bytes.NewReader(append(body, msg...)))
-		if err != nil {
-			return nil, err
-		}
-		req.Header.Set("Content-Type", "application/grpc-web+proto")
-		req.Header.Set("X-Grpc-Web", "1")
-		req.Header.Set("Authorization", "Bearer "+token)
-		res, err := client.Do(req)
-		if err != nil {
-			return nil, err
-		}
-		defer res.Body.Close()
-		data, err := io.ReadAll(res.Body)
-		if err != nil {
-			return nil, err
-		}
-		if code := res.Header.Get("Grpc-Status"); code != "" && code != "0" {
-			return nil, fmt.Errorf("grpc status %s: %s", code, res.Header.Get("Grpc-Message"))
-		}
-		if len(data) < 5 || data[0] != 0 {
-			return nil, fmt.Errorf("http %d: %q", res.StatusCode, data)
-		}
-		size := int(binary.BigEndian.Uint32(data[1:5]))
-		if len(data) < 5+size {
-			return nil, errors.New("truncated response")
-		}
-		resp := &pb.PlaceBidResponse{}
-		return resp, proto.Unmarshal(data[5:5+size], resp)
-	}()
+	resp := &pb.PlaceBidResponse{}
+	if out.err = call(client, token, pb.AuctionService_PlaceBid_FullMethodName, &pb.PlaceBidRequest{AuctionId: auctionID, BidAmount: amount}, resp); out.err == nil {
+		out.resp = resp
+	}
 	out.latency = time.Since(out.start)
 	return out
+}
+
+// call habla gRPC-Web igual que el navegador: cada mensaje lleva 1 byte de tipo
+// y 4 de largo; el estado final viene en un bloque de tipo 0x80.
+func call(client *http.Client, token, method string, in, out proto.Message) error {
+	msg, err := proto.Marshal(in)
+	if err != nil {
+		return err
+	}
+	body := binary.BigEndian.AppendUint32([]byte{0}, uint32(len(msg)))
+	req, err := http.NewRequest(http.MethodPost, *api+method, bytes.NewReader(append(body, msg...)))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/grpc-web+proto")
+	req.Header.Set("X-Grpc-Web", "1")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		return err
+	}
+	if code := res.Header.Get("Grpc-Status"); code != "" && code != "0" {
+		return fmt.Errorf("grpc status %s: %s", code, res.Header.Get("Grpc-Message"))
+	}
+	if len(data) < 5 || data[0] != 0 {
+		return fmt.Errorf("http %d: %q", res.StatusCode, data)
+	}
+	size := int(binary.BigEndian.Uint32(data[1:5]))
+	if len(data) < 5+size {
+		return errors.New("truncated response")
+	}
+	return proto.Unmarshal(data[5:5+size], out)
 }
 
 func report(results []outcome) {
