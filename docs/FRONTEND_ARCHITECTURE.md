@@ -138,6 +138,7 @@ cd web && npm run proto:gen    # proto/ → web/src/lib/grpc/gen
 
 - Clients live in `lib/grpc/clients.ts`, one line per service, all sharing the transport and JWT interceptor. `healthClient`, `authClient` and `auctionClient` exist; `paymentClient` and `accountClient` are pending.
 - Always use `createGrpcWebTransport`. See `GRPC_WEB_COMPATIBILITY.md`.
+- Generated TS stubs are committed. After changing a `.proto`, run `npm run proto:gen` and commit the result in the same commit.
 - Never edit generated files.
 
 ---
