@@ -195,7 +195,7 @@ In development, these parameters replace the real data with samples (`lib/mock/`
 
 To go through a real win with your own account, use `make rehearse` (see `api/docs/SETUP.md`).
 
-`/postor` shows one user what another has won (`lib/profile.ts`, from `ProfileService`). It is a single page that reads `id` in the browser, because static output cannot generate a page per user; without `id` it shows your own. Only Mexico for now: pieces won in Brazil do not appear. It is linked from the bid history (live and closed), the winner of a closed lot, the auction bar on the landing, and `/account` (your own). The Brazilian bid card does not link to it.
+`/postor` shows one user what another has won (`lib/profile.ts`, from `ProfileService`). It is a single page that reads `id` in the browser, because static output cannot generate a page per user; without `id` it shows your own. Only Mexico for now: pieces won in Brazil do not appear. It is linked from the bid history (live and closed), the winner of a closed auction, the auction bar on the landing, and `/account` (your own). The Brazilian bid card does not link to it. Names and titles in lists and cards are underlined only on hover; links inside a single sentence are always underlined.
 
 - `margin` has no value when nobody else bid: the page hides "Ganó por…".
 - `first_bid_at_unix_ms` decides between "Llegó en" and "Puja desde". Someone whose only bids are in the live auction has a value there and empty lists.

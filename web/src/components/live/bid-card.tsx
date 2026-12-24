@@ -1,5 +1,5 @@
 import { CircleCheck, Eye, TrendingUp, type LucideIcon } from "lucide-react";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { AddressGate } from "@/components/live/address-gate";
 import { BidControls } from "@/components/live/bid-controls";
@@ -13,7 +13,7 @@ import { useMarket } from "@/components/market-context";
 import { buttonVariants } from "@/components/ui/button";
 import type { Address } from "@/lib/address";
 import { isAuthenticated } from "@/lib/auth";
-import { bidderName } from "@/lib/bidder";
+import { bidderHref, bidderName, type Bidder } from "@/lib/bidder";
 import {
   closingParts,
   formatPrice,
@@ -287,6 +287,22 @@ const STRIPS: Record<Standing, { icon: LucideIcon; tone: StripTone }> = {
   outbid: { icon: TrendingUp, tone: "danger" },
 };
 
+/** "Ganó Postor 52", con enlace a su perfil. */
+function WonBy({ winner }: { winner: Bidder }) {
+  const { t } = useMarket();
+  return (
+    <>
+      Ganó{" "}
+      <a
+        href={bidderHref(winner.id)}
+        className="underline underline-offset-4 hover:text-cybm-muted"
+      >
+        {bidderName(winner, t)}
+      </a>
+    </>
+  );
+}
+
 function StandingStrip({
   phase,
   standing,
@@ -296,12 +312,12 @@ function StandingStrip({
   standing: Standing;
   leader: LiveAuction["leader"];
 }) {
-  const { t } = useMarket();
+  const { country, t } = useMarket();
   const closed = phase === "closed";
   // Al cerrar solo importa si ganaste; "te superaron" ya no es accionable.
   const strip = STRIPS[closed && standing === "outbid" ? "neutral" : standing];
 
-  let text: string;
+  let text: ReactNode;
   if (phase === "upcoming") {
     text = t.bid.notOpen;
   } else if (leader === null) {
@@ -309,7 +325,13 @@ function StandingStrip({
   } else if (leader === "me") {
     text = closed ? t.bid.won : t.bid.winning;
   } else if (closed) {
-    text = t.bid.wonBy(bidderName(leader, t));
+    // Los perfiles todavía solo existen para México.
+    text =
+      country === defaultCountry ? (
+        <WonBy winner={leader} />
+      ) : (
+        t.bid.wonBy(bidderName(leader, t))
+      );
   } else if (standing === "outbid") {
     text = t.bid.outbid;
   } else {

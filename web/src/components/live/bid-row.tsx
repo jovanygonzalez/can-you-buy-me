@@ -49,7 +49,7 @@ export function BidRow({
           // El área para tocar incluye la hora.
           <a
             href={href}
-            className="block truncate underline decoration-cybm-border-strong underline-offset-4 after:absolute after:inset-0 hover:decoration-current"
+            className="block truncate underline-offset-4 after:absolute after:inset-0 hover:underline"
           >
             {name}
           </a>

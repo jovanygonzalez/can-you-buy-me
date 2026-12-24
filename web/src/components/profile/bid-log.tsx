@@ -33,7 +33,7 @@ export function BidLog({ bids, pieces }: BidLogProps) {
               Ganó{" "}
               <a
                 href={bidderHref(winner.id)}
-                className="underline underline-offset-4 hover:text-cybm-muted"
+                className="underline-offset-4 hover:underline"
               >
                 {bidderName(winner, messages.MX)}
               </a>
