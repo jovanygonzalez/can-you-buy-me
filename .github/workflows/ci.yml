@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Un push nuevo cancela la corrida anterior de la misma rama.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+
+      - name: Stubs al día con los .proto
+        run: |
+          rm -rf src/lib/grpc/gen
+          npm run proto:gen
+          if [ -n "$(git status --porcelain -- src/lib/grpc/gen)" ]; then
+            git status --short -- src/lib/grpc/gen
+            git diff -- src/lib/grpc/gen
+            echo "::error::Los stubs no coinciden con proto/. Corre 'npm run proto:gen' en web/ y guarda el resultado."
+            exit 1
+          fi
+
+      - name: Formato
+        if: ${{ !cancelled() }}
+        run: npm run format:check
+
+      - name: Tipos
+        if: ${{ !cancelled() }}
+        run: npm run check
+
+      # `npm run build` no corre aquí: lee los lotes vendidos del backend.
+
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    env:
+      # Las mismas versiones que en local: el código que generan no está en git.
+      PROTOC_VERSION: "33.2"
+      PROTOC_GEN_GO_VERSION: v1.36.11
+      PROTOC_GEN_GO_GRPC_VERSION: v1.6.0
+      SQLC_VERSION: "1.30.0"
+      GOOSE_VERSION: v3.27.0
+      TEST_DB_URL: postgres://root:root@localhost:5435/auction_test?sslmode=disable
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: auction_test
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U root -d auction_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+
+      - name: Instalar protoc, sqlc y goose
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools/bin"
+          cd "$RUNNER_TEMP/tools"
+          curl -fsSL -o protoc.zip "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip"
+          unzip -q protoc.zip
+          curl -fsSL "https://github.com/sqlc-dev/sqlc/releases/download/v${SQLC_VERSION}/sqlc_${SQLC_VERSION}_linux_amd64.tar.gz" | tar -xz -C bin sqlc
+          curl -fsSL -o bin/goose "https://github.com/pressly/goose/releases/download/${GOOSE_VERSION}/goose_linux_x86_64"
+          chmod +x bin/goose
+          GOBIN="$PWD/bin" go install "google.golang.org/protobuf/cmd/protoc-gen-go@${PROTOC_GEN_GO_VERSION}"
+          GOBIN="$PWD/bin" go install "google.golang.org/grpc/cmd/protoc-gen-go-grpc@${PROTOC_GEN_GO_GRPC_VERSION}"
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+
+      - name: Generar código (protos y sqlc)
+        run: |
+          cp .env.example .env # el Makefile lo necesita
+          make proto sqlc
+
+      - run: go vet ./...
+      - run: go build ./...
+
+      - name: Migraciones
+        run: goose -dir db/migrations postgres "$TEST_DB_URL" up
+
+      # -p 1: los paquetes comparten la base y cada prueba la vacía.
+      - name: Pruebas (con PostgreSQL)
+        run: go test -count=1 -p 1 ./...

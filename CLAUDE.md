@@ -185,6 +185,9 @@ Once the MVP validates the market:
 - **Integration tests:** `make test-integration` runs the engine against a real PostgreSQL (`auction_test`): bid races, close races, downtime. Mocks would hide the locking, which is what matters.
 - **React:** Focus on bid screen state (outbid, reconnect, auction closed) and UI responsiveness under bid bursts, not gRPC plumbing (mock the services).
 
+- **CI:** `.github/workflows/ci.yml` runs on every PR and on pushes to `main` and `dev`: stubs up to date, format, types, and Go tests with PostgreSQL. It does not run `npm run build`, which needs the backend.
+- **Prettier and spaces:** in `.astro` files, check that a line break before or after an inline tag (`<a>`, `<strong>`) does not add or remove a visible space.
+
 ### Secrets & Deployment
 - **Environment variables:** Stripe API keys, JWT secret, database credentials, NATS connection strings.
 - **No secrets in code:** Use `.env` or AWS Secrets Manager in production.
@@ -206,7 +209,9 @@ go build -o bin/server ./cmd/server/main.go  # Build binary
 npm install                    # Install dependencies
 npm run dev                    # Dev server on http://localhost:4321
 npm run build                  # Static build to /web/dist
-npm run proto:gen              # Regenerate TS stubs from /proto
+npm run proto:gen              # Regenerate TS stubs from /proto (commit the result)
+npm run check                  # Type-check, including .astro files
+npm run format                 # Prettier; run before committing
 
 # Database
 psql postgresql://user:pass@localhost/auction_db -f migrations/001_init.sql  # Apply migrations
