@@ -30,6 +30,7 @@ import (
 	authpb "github.com/can-you-buy-me/pkg/gen/auth/v1"
 	healthpb "github.com/can-you-buy-me/pkg/gen/health/v1"
 	paymentpb "github.com/can-you-buy-me/pkg/gen/payment/v1"
+	profilepb "github.com/can-you-buy-me/pkg/gen/profile/v1"
 	purchasepb "github.com/can-you-buy-me/pkg/gen/purchase/v1"
 )
 
@@ -176,6 +177,10 @@ func main() {
 	// Registrar PurchaseService
 	purchasepb.RegisterPurchaseServiceServer(grpcServer, handlers.NewPurchaseHandler(dbConn.Pool, queries))
 	slog.Info("Purchase service registered")
+
+	// Registrar ProfileService
+	profilepb.RegisterProfileServiceServer(grpcServer, handlers.NewProfileHandler(queries))
+	slog.Info("Profile service registered")
 
 	// Registrar PaymentService (solo si Stripe está configurado)
 	if stripeClient != nil {

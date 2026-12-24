@@ -1,0 +1,109 @@
+syntax = "proto3";
+
+package profile.v1;
+
+option go_package = "github.com/can-you-buy-me/pkg/gen/profile/v1";
+
+// ProfileService: lo que cualquiera puede ver de un postor. Nunca lleva nombre
+// real, correo, ciudad ni total gastado. Salvo first_bid_at, todo sale de
+// subastas ya cerradas; la subasta en vivo se lee con AuctionService.
+//
+// Cada petición es de un solo país ("MX" | "BR"): INVALID_ARGUMENT con otro.
+// Las listas van de la más reciente a la más antigua.
+service ProfileService {
+  // Público. NOT_FOUND si no existe o desactivó su cuenta.
+  rpc GetProfile(GetProfileRequest) returns (Profile);
+  // Requiere sesión: compara a quien pregunta (sale del JWT) con otro postor.
+  // Vacío si nunca coincidieron o si es tu propio perfil.
+  rpc GetHeadToHead(GetHeadToHeadRequest) returns (GetHeadToHeadResponse);
+  // Público. Quienes han ganado piezas; primero quien ganó más recientemente.
+  rpc ListCollections(ListCollectionsRequest) returns (ListCollectionsResponse);
+}
+
+message Bidder {
+  int32 id = 1;
+  string alias = 2;  // "" = puja con su número (id)
+}
+
+message GetProfileRequest {
+  int32 bidder_id = 1;
+  string country_code = 2;
+}
+
+message Profile {
+  Bidder bidder = 1;
+  string currency = 2;  // de todos los montos
+  int64 joined_at_unix_ms = 3;
+  // 0 = nunca ha pujado en este país. Puede tener valor con wins y lost_bids
+  // vacías: solo ha pujado en la subasta en vivo.
+  int64 first_bid_at_unix_ms = 4;
+  repeated Win wins = 5;
+  repeated LostBid lost_bids = 6;
+  Habits habits = 7;
+}
+
+message Win {
+  int32 auction_id = 1;
+  int64 closed_at_unix_ms = 2;
+  double amount = 3;
+  // Cuánto más ofreció que el segundo lugar. Sin valor = nadie más pujó.
+  optional double margin = 4;
+}
+
+// Una pieza por la que pujó y ganó alguien más.
+message LostBid {
+  int32 auction_id = 1;
+  int64 closed_at_unix_ms = 2;
+  double last_bid = 3;
+  double final_price = 4;
+  Bidder winner = 5;
+}
+
+// Cada hábito va sin valor si faltan datos para afirmarlo o si no se cumple.
+message Habits {
+  Ratio late_wins = 1;       // piezas ganadas con una puja en los últimos 2 minutos
+  Ratio minimum_raises = 2;  // pujas por el monto mínimo
+  QuickReplies quick_replies = 3;
+}
+
+message Ratio {
+  int32 count = 1;
+  int32 total = 2;
+}
+
+message QuickReplies {
+  // Mediana de lo que tarda en volver a pujar después de que lo superan.
+  int32 median_seconds = 1;
+}
+
+message GetHeadToHeadRequest {
+  int32 bidder_id = 1;
+  string country_code = 2;
+}
+
+message GetHeadToHeadResponse {
+  repeated Crossing crossings = 1;
+}
+
+// Una pieza por la que pujaron los dos y ganó uno de ellos: el del monto mayor.
+message Crossing {
+  int32 auction_id = 1;
+  int64 closed_at_unix_ms = 2;
+  double your_bid = 3;
+  double their_bid = 4;
+}
+
+message ListCollectionsRequest {
+  string country_code = 1;
+  int32 limit = 2;  // 6 si no se indica; como máximo 24
+}
+
+message ListCollectionsResponse {
+  repeated Collection collections = 1;
+}
+
+message Collection {
+  Bidder bidder = 1;
+  repeated int32 auction_ids = 2;  // las 4 más recientes
+  int32 total = 3;                 // todas las que ha ganado
+}

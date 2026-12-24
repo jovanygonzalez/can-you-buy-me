@@ -154,6 +154,13 @@ Requiere sesión. Salvo `SuggestAliases`, todos devuelven la cuenta completa.
 - `SuggestAliases(SuggestAliasesRequest) -> SuggestAliasesResponse` — 4 alias al azar que nadie usa
 - `SaveAddress(SaveAddressRequest) -> Account` — crea o reemplaza la dirección de un país (MX o BR)
 
+### ProfileService ✓
+Perfil público de un postor (`/postor`). Cada petición es de un país (`MX` o `BR`) y solo usa subastas cerradas. Nunca devuelve nombre real, correo, ciudad ni total gastado.
+- `GetProfile(GetProfileRequest) -> Profile` — piezas ganadas, pujas perdidas y hábitos; no requiere sesión
+- `GetHeadToHead(GetHeadToHeadRequest) -> GetHeadToHeadResponse` — piezas por las que pujaron tú y esa persona; requiere sesión
+- `ListCollections(ListCollectionsRequest) -> ListCollectionsResponse` — quienes han ganado piezas; no requiere sesión
+- Cuándo se muestra un hábito: `internal/profile/habits.go`
+
 ### Operación manual (HTTP)
 Requiere `ADMIN_TOKEN` en `.env`; sin él, los endpoints no existen.
 

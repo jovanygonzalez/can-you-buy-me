@@ -17,7 +17,7 @@ Every screen is an Astro page; what varies is how much React it contains.
 | Choose alias | `/login/alias` | Layout | Alias form, bid history preview | 1 | Mock (no backend) |
 | Account + card | `/account` | Layout, title | Current purchase, card, delivery address, alias, sign out | 1 | Live, except the card (no Stripe) |
 | My purchases | `/account/compras` | Layout, title | Purchase status, address form | 2 | Live; payment is simulated in development, shipping is filled in with SQL |
-| Public profile | `/postor?id=<bidder>` | Layout, piece photos | Shelf of won pieces, live auction, head to head with the visitor | 2 | Mock (no backend); only the live auction is real |
+| Public profile | `/postor?id=<bidder>` | Layout, piece photos | Shelf of won pieces, live auction, head to head with the visitor | 2 | Mock; `ProfileService` is ready but not connected. Only the live auction is real |
 | Terms | `/terminos` | Everything | — | Before public launch | Pending |
 | Privacy notice | `/privacidad` | Everything | — | Before public launch | Draft: data in brackets and legal review pending (`DRAFT` in the page) |
 | Drop catalog | `/drops`, `/drops/pagina/[page]` | Layout, title | Current auction, search over past lots | 2 | Current auction is live; past lots are read at build time |
@@ -196,6 +196,14 @@ In development, these parameters replace the real data with samples (`lib/mock/`
 To go through a real win with your own account, use `make rehearse` (see `api/docs/SETUP.md`).
 
 `/postor` shows one user what another has won (`lib/mock/profiles.ts`). It is a single page that reads `id` in the browser, because static output cannot generate a page per user. Everything is a mock except the live auction, which comes from `lib/use-current-auction.ts`. Nothing links to it yet: the bid history has real bidder ids and the mock only knows these.
+
+The backend is ready (`ProfileService` in `proto/v1/profile.proto`) but the page does not use it yet. When connecting it:
+
+- `margin` has no value when nobody else bid: hide "Ganó por…".
+- `first_bid_at_unix_ms` decides between "Llegó en" and "Puja desde". Someone whose only bids are in the live auction has a value there and empty lists; the mock does not cover this case.
+- Habits come as numbers, and only the ones that hold. The reply time is a median, so the text must not say "en promedio".
+- `GetHeadToHead` needs a session and is a separate call: an expired session must not hide the profile.
+- An auction can close before its piece has a published page: do not assume every `auction_id` has a title and photo.
 
 | `id` | Profile |
 |---|---|

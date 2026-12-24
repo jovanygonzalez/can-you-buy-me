@@ -28,8 +28,11 @@ func AuthInterceptor(jwtManager *security.JWTManager) grpc.UnaryServerIntercepto
 			"/auction.v1.AuctionService/GetAuction":   true,
 			"/auction.v1.AuctionService/ListAuctions": true,
 			"/auction.v1.AuctionService/ListBids":     true,
-			"/health.v1.HealthService/Ping":           true,
-			"/health.v1.HealthService/Check":          true,
+			// El perfil es público; compararte con alguien (GetHeadToHead) no.
+			"/profile.v1.ProfileService/GetProfile":      true,
+			"/profile.v1.ProfileService/ListCollections": true,
+			"/health.v1.HealthService/Ping":              true,
+			"/health.v1.HealthService/Check":             true,
 		}
 
 		// Si es un método público, saltarse validación

@@ -85,7 +85,7 @@ React bid screen → gRPC-Web → Go (one queue per auction) → PostgreSQL tran
 
 ### Data Flow Patterns
 - **Writes (bids, registration):** gRPC-Web → Go handler → PostgreSQL → NATS broadcast (bids only)
-- **Reads (price, clock, status):** Browser → Go → PostgreSQL. Text and photos come from the static HTML. `GetAuction`, `ListAuctions` and `ListBids` are public
+- **Reads (price, clock, status):** Browser → Go → PostgreSQL. Text and photos come from the static HTML. `GetAuction`, `ListAuctions`, `ListBids`, `GetProfile` and `ListCollections` are public
 - **Real-time (live updates):** NATS Core over WebSocket → React bid screen
 
 ## Future Scaling Vision (Post-MVP)
@@ -123,6 +123,7 @@ Once the MVP validates the market:
 /internal/auth/              # JWT, user validation
 /internal/account/           # Alias and delivery address rules (MX, BR)
 /internal/auction/           # Bidding engine: rules, per-auction queue, automatic close, purchase of the winner
+/internal/profile/           # Public profile: when a bidding habit can be shown
 /internal/messaging/         # NATS Core broadcast
 /internal/stripe/            # Stripe Setup Intent and charge handlers
 /internal/db/                # PostgreSQL migrations and queries
@@ -158,7 +159,7 @@ Once the MVP validates the market:
 /web/src/content.config.ts   # Schema of pieza.yaml; an invalid piece stops the build
 /web/src/lib/pieces.ts       # Reads the pieces at build time: getPieces(), getPiece(id), getCurrentPiece(country)
 /web/src/lib/closed-lots.ts  # Sold lots and their bids, read from the backend at build time: the build needs the backend running
-/web/src/lib/mock/           # Simulated bid card and current auction (`?momento=`, `?subasta=`), purchases and account (`?etapa=`, `?cuenta=`), all dev only; the card in /account and public profiles (/postor) have no backend yet. session.ts: alias, and sign-in for providers without a client ID (dev only)
+/web/src/lib/mock/           # Simulated bid card and current auction (`?momento=`, `?subasta=`), purchases and account (`?etapa=`, `?cuenta=`), all dev only; the card in /account has no backend yet, and public profiles (/postor) are not connected to theirs (`ProfileService`). session.ts: alias, and sign-in for providers without a client ID (dev only)
 /web/src/lib/testing/        # Simulated backend, NATS and clock, for tests only
 /web/src/lib/auth.ts         # Session in localStorage: JWT, provider, expiry
 /web/src/lib/use-session.ts  # Session state for islands: useSession, useUserId, useRequireSession

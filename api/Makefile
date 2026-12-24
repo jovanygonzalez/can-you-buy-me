@@ -50,6 +50,7 @@ proto:
 	protoc $(PROTOC_FLAGS) v1/payment.proto
 	protoc $(PROTOC_FLAGS) v1/account.proto
 	protoc $(PROTOC_FLAGS) v1/purchase.proto
+	protoc $(PROTOC_FLAGS) v1/profile.proto
 	@echo Protobuf code generated
 
 # Generar codigo Go desde queries SQL (sqlc lee el schema de db/migrations)
