@@ -71,12 +71,15 @@ export default function AuctionBar({ href, title, photo }: AuctionBarProps) {
 
 function BidderLink({ bidder: { id, alias } }: { bidder: Bidder }) {
   return (
-    <a
-      href={bidderHref(id)}
-      className="underline underline-offset-4 hover:no-underline"
-    >
-      {alias || `el postor ${id}`}
-    </a>
+    <>
+      {!alias && "el "}
+      <a
+        href={bidderHref(id)}
+        className="underline underline-offset-4 hover:no-underline"
+      >
+        {alias || `postor ${id}`}
+      </a>
+    </>
   );
 }
 

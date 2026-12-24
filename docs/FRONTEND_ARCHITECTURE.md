@@ -25,6 +25,7 @@ Every screen is an Astro page; what varies is how much React it contains.
 | Closed lot | `/drops/[id]` | Photos, story, spec sheet, final price | Bid history, link to the current auction | 2 | Mock at `/drops/1` to `/drops/6` (no backend) |
 | Brazil catalog | `/br/drops` (`/br` redirects here) | Layout, title | Current auction | 2 | Live |
 | Brazil drop | `/br/drops/[id]` | Photo, spec sheet, link preview | Bid card, address form | 2 | Price, clock, bids and address are live |
+| Not found | `/404.html` | Layout | Switches to Portuguese under `/br` | 2 | Done; CloudFront setup pending |
 | How it works / FAQ | `/como-funciona` | Everything | — | Optional | Done; 5 answers pending |
 
 `/health` also exists as a technical page to check the backend connection.
@@ -147,8 +148,8 @@ cd web && npm run proto:gen    # proto/ → web/src/lib/grpc/gen
 ## 6. Session
 
 1. Login obtains a JWT from `AuthService`; `lib/auth.ts` stores it in `localStorage` (`cybm_jwt`).
-2. The auth interceptor adds `Authorization: Bearer <jwt>` to every call. If the backend rejects the token, it clears the session.
-3. `/account` and `/account/compras` redirect to `/login?next=<path>` when there is no token. `/drops/[id]` is public; placing a bid without a token does the same redirect. `lib/next-path.ts` builds these URLs and only accepts a `next` on this same origin, to avoid open redirects.
+2. The auth interceptor adds `Authorization: Bearer <jwt>` to every call. If the backend rejects the token, it ends the session and remembers why (`getSessionEnd()`). See `ERROR_HANDLING.md`.
+3. `/account` and `/account/compras` redirect to `/login?next=<path>` when there is no token. If the session expired or the account was removed, they show an error screen instead, with a link to sign in. `/drops/[id]` is public; placing a bid without a token does the same redirect. `lib/next-path.ts` builds these URLs and only accepts a `next` on this same origin, to avoid open redirects.
 4. The first time, login goes through `/login/alias` before returning to `next`. The alias is the public name in the bid history; people can also keep a bidder number.
 5. Returning to a piece adds `pujar=<amount>`: the amount is preselected, but **the bid is never sent automatically**.
 6. Islands read the session with `lib/use-session.ts`, which follows changes from other islands and other tabs. `useSession()` is `"unknown"` in the static HTML, so never treat that as signed out. Private pages use `useRequireSession()`.

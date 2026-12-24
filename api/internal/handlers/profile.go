@@ -3,15 +3,13 @@ package handlers
 import (
 	"context"
 	"errors"
-	"log/slog"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	db "github.com/can-you-buy-me/db/sqlc"
+	"github.com/can-you-buy-me/internal/apperr"
 	"github.com/can-you-buy-me/internal/auction"
-	"github.com/can-you-buy-me/internal/middleware"
 	"github.com/can-you-buy-me/internal/profile"
 	pb "github.com/can-you-buy-me/pkg/gen/profile/v1"
 )
@@ -61,7 +59,7 @@ func (h *ProfileHandler) GetProfile(ctx context.Context, req *pb.GetProfileReque
 
 	wins, err := h.queries.ListWins(ctx, db.ListWinsParams{BidderID: bidder.ID, CountryCode: req.CountryCode})
 	if err != nil {
-		return nil, profileError("list wins", bidder.ID, err)
+		return nil, fmt.Errorf("list wins: %w", err)
 	}
 	for _, w := range wins {
 		win := &pb.Win{
@@ -78,7 +76,7 @@ func (h *ProfileHandler) GetProfile(ctx context.Context, req *pb.GetProfileReque
 
 	lost, err := h.queries.ListLostBids(ctx, db.ListLostBidsParams{BidderID: bidder.ID, CountryCode: req.CountryCode})
 	if err != nil {
-		return nil, profileError("list lost bids", bidder.ID, err)
+		return nil, fmt.Errorf("list lost bids: %w", err)
 	}
 	for _, l := range lost {
 		out.LostBids = append(out.LostBids, &pb.LostBid{
@@ -96,7 +94,7 @@ func (h *ProfileHandler) GetProfile(ctx context.Context, req *pb.GetProfileReque
 		FinalWindowSeconds: auction.FinalWindow.Seconds(),
 	})
 	if err != nil {
-		return nil, profileError("read bidding stats", bidder.ID, err)
+		return nil, fmt.Errorf("read bidding stats: %w", err)
 	}
 	out.Habits = habitsToProto(profile.HabitsFrom(profile.Stats(stats)))
 	return out, nil
@@ -105,9 +103,9 @@ func (h *ProfileHandler) GetProfile(ctx context.Context, req *pb.GetProfileReque
 // GetHeadToHead devuelve las piezas por las que pujaron tanto quien pregunta
 // como otro postor, y que ganó uno de los dos.
 func (h *ProfileHandler) GetHeadToHead(ctx context.Context, req *pb.GetHeadToHeadRequest) (*pb.GetHeadToHeadResponse, error) {
-	viewerID, ok := middleware.GetUserIDFromContext(ctx)
-	if !ok {
-		return nil, status.Error(codes.Unauthenticated, "user_id not found in context")
+	viewer, err := activeUser(ctx, h.queries)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := currencyOf(req.CountryCode); err != nil {
 		return nil, err
@@ -117,14 +115,14 @@ func (h *ProfileHandler) GetHeadToHead(ctx context.Context, req *pb.GetHeadToHea
 		return nil, err
 	}
 	out := &pb.GetHeadToHeadResponse{}
-	if bidder.ID == viewerID {
+	if bidder.ID == viewer.ID {
 		return out, nil
 	}
 	rows, err := h.queries.ListCrossings(ctx, db.ListCrossingsParams{
-		ViewerID: viewerID, BidderID: bidder.ID, CountryCode: req.CountryCode,
+		ViewerID: viewer.ID, BidderID: bidder.ID, CountryCode: req.CountryCode,
 	})
 	if err != nil {
-		return nil, profileError("list crossings", bidder.ID, err)
+		return nil, fmt.Errorf("list crossings: %w", err)
 	}
 	for _, c := range rows {
 		out.Crossings = append(out.Crossings, &pb.Crossing{
@@ -150,7 +148,7 @@ func (h *ProfileHandler) ListCollections(ctx context.Context, req *pb.ListCollec
 		CountryCode: req.CountryCode, MaxRows: min(limit, maxCollections),
 	})
 	if err != nil {
-		return nil, profileError("list collections", 0, err)
+		return nil, fmt.Errorf("list collections: %w", err)
 	}
 	out := &pb.ListCollectionsResponse{}
 	for _, c := range rows {
@@ -166,10 +164,10 @@ func (h *ProfileHandler) ListCollections(ctx context.Context, req *pb.ListCollec
 func (h *ProfileHandler) bidder(ctx context.Context, id int32, country string) (db.GetPublicBidderRow, error) {
 	bidder, err := h.queries.GetPublicBidder(ctx, db.GetPublicBidderParams{BidderID: id, CountryCode: country})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return bidder, errUserNotFound
+		return bidder, apperr.New(apperr.BidderNotFound, "bidder not found")
 	}
 	if err != nil {
-		return bidder, profileError("load bidder", id, err)
+		return bidder, fmt.Errorf("load bidder: %w", err)
 	}
 	return bidder, nil
 }
@@ -177,7 +175,7 @@ func (h *ProfileHandler) bidder(ctx context.Context, id int32, country string) (
 func currencyOf(country string) (string, error) {
 	currency, ok := currencies[country]
 	if !ok {
-		return "", status.Error(codes.InvalidArgument, "country_code must be MX or BR")
+		return "", apperr.InvalidField("country_code", apperr.Invalid, "country_code must be MX or BR")
 	}
 	return currency, nil
 }
@@ -195,12 +193,4 @@ func ratioToProto(r *profile.Ratio) *pb.Ratio {
 		return nil
 	}
 	return &pb.Ratio{Count: r.Count, Total: r.Total}
-}
-
-func profileError(action string, bidderID int32, err error) error {
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return status.FromContextError(err).Err()
-	}
-	slog.Error("profile request failed", "action", action, "bidder_id", bidderID, "error", err)
-	return status.Error(codes.Internal, "could not process profile request")
 }

@@ -2,10 +2,10 @@
  * El alias del usuario: lo guarda y lo sugiere AccountService. Con la sesión
  * simulada (solo desarrollo) no hay backend y responde lib/mock/session.
  */
-import { Code, ConnectError } from "@connectrpc/connect";
-
 import { MOCK_TOKEN, getToken, getUserId } from "@/lib/auth";
 import { accountClient } from "@/lib/grpc";
+import { toAppError } from "@/lib/grpc/errors";
+import { failureText } from "@/lib/messages";
 import * as mock from "@/lib/mock/session";
 
 /** "unchecked": el formato es válido; si está ocupado se sabe al guardar. */
@@ -38,9 +38,7 @@ export async function saveAlias(alias: string): Promise<boolean> {
     await accountClient.setAlias({ alias });
     return true;
   } catch (error) {
-    if (error instanceof ConnectError && error.code === Code.AlreadyExists) {
-      return false;
-    }
+    if (toAppError(error).kind === "conflict") return false;
     throw error;
   }
 }
@@ -65,5 +63,9 @@ export function checkAlias(
 export const canSave = (status: AliasStatus) =>
   status === "free" || status === "unchecked";
 
-export const SAVE_ERROR =
-  "No pudimos guardar tu alias. Revisa tu conexión e inténtalo de nuevo.";
+/** Qué decir si no se pudo guardar. */
+export function aliasSaveError(error: unknown): string {
+  const { kind } = toAppError(error);
+  if (kind === "invalid") return "Usa de 3 a 20 letras, números o _";
+  return `No pudimos guardar tu alias. ${failureText(kind)}`;
+}

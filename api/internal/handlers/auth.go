@@ -3,16 +3,16 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	db "github.com/can-you-buy-me/db/sqlc"
+	"github.com/can-you-buy-me/internal/apperr"
 	"github.com/can-you-buy-me/internal/auth"
 	"github.com/can-you-buy-me/internal/security"
 	pb "github.com/can-you-buy-me/pkg/gen/auth/v1"
@@ -51,30 +51,33 @@ func NewAuthHandler(
 // LoginWithProvider verifica el id_token del proveedor, resuelve (o crea) el
 // usuario con vinculación por email verificado, y devuelve un JWT propio.
 func (h *AuthHandler) LoginWithProvider(ctx context.Context, req *pb.LoginWithProviderRequest) (*pb.LoginResponse, error) {
-	if req.Provider == "" || req.IdToken == "" {
-		return nil, status.Error(codes.InvalidArgument, "provider and id_token are required")
+	if req.Provider == "" {
+		return nil, apperr.InvalidField("provider", apperr.Required, "provider is required")
+	}
+	if req.IdToken == "" {
+		return nil, apperr.InvalidField("id_token", apperr.Required, "id_token is required")
 	}
 
 	verifier, ok := h.verifiers[req.Provider]
 	if !ok {
-		return nil, status.Errorf(codes.Unimplemented, "provider %q is not supported", req.Provider)
+		return nil, apperr.New(apperr.ProviderDisabled, "provider is not supported")
 	}
 
 	// El id_token se valida criptográficamente contra el proveedor.
 	identity, err := verifier.Verify(ctx, req.IdToken)
+	if errors.Is(err, auth.ErrProviderUnavailable) {
+		return nil, apperr.Wrap(apperr.ProviderUnavailable, "login provider unavailable", err)
+	}
 	if err != nil {
-		slog.Warn("Login rejected", "provider", req.Provider, "reason", "invalid id_token", "error", err)
-		return nil, status.Error(codes.Unauthenticated, "invalid id_token")
+		return nil, apperr.Wrap(apperr.LoginRejected, "invalid id_token", err)
 	}
 
 	// La vinculación por email exige un correo verificado por el proveedor.
 	if identity.Email == "" {
-		slog.Warn("Login rejected", "provider", req.Provider, "reason", "no email")
-		return nil, status.Error(codes.PermissionDenied, "provider did not return an email")
+		return nil, apperr.New(apperr.EmailNotVerified, "provider did not return an email")
 	}
 	if !identity.EmailVerified {
-		slog.Warn("Login rejected", "provider", req.Provider, "reason", "email not verified")
-		return nil, status.Error(codes.PermissionDenied, "provider email is not verified")
+		return nil, apperr.New(apperr.EmailNotVerified, "provider email is not verified")
 	}
 
 	// El correo distingue cuentas: "Ana@x.com" y "ana@x.com" son la misma.
@@ -82,17 +85,15 @@ func (h *AuthHandler) LoginWithProvider(ctx context.Context, req *pb.LoginWithPr
 
 	user, isNew, err := h.resolveUser(ctx, identity)
 	if errors.Is(err, errInactiveUser) {
-		slog.Warn("Login rejected", "provider", req.Provider, "user_id", user.ID, "reason", "inactive user")
-		return nil, status.Error(codes.PermissionDenied, "user is inactive")
+		return nil, apperr.Wrap(apperr.AccountDisabled, "account is inactive", fmt.Errorf("user %d: %w", user.ID, err))
 	}
 	if err != nil {
-		slog.Error("Login failed", "provider", req.Provider, "error", err)
-		return nil, status.Error(codes.Internal, "failed to resolve user")
+		return nil, fmt.Errorf("resolve %s user: %w", req.Provider, err)
 	}
 
 	token, err := h.jwtManager.GenerateToken(user.ID, user.Email)
 	if err != nil {
-		return nil, status.Error(codes.Internal, "failed to generate token")
+		return nil, fmt.Errorf("generate token: %w", err)
 	}
 
 	slog.Info("Login", "provider", req.Provider, "user_id", user.ID, "new_user", isNew)

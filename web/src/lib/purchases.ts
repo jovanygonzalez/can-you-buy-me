@@ -7,8 +7,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { Palette } from "@/components/live/card-style";
 import { fromMessage, toMessage, type Address } from "@/lib/address";
 import { isMockSession } from "@/lib/alias";
-import { TIMEOUT_MS } from "@/lib/auction-feed";
 import { purchaseClient } from "@/lib/grpc";
+import { logError, toAppError, type FailureKind } from "@/lib/grpc/errors";
 import {
   PurchaseStage as Stage,
   type Purchase as PurchaseMessage,
@@ -111,7 +111,8 @@ export function toPurchase(
 export interface MyPurchases {
   /** De la más reciente a la más antigua; null mientras no se han leído. */
   purchases: Purchase[] | null;
-  failed: boolean;
+  /** Por qué no se pudieron leer. */
+  failure: FailureKind | null;
   retry: () => void;
   /** Cambia a dónde se envía una compra. Falla si no se pudo guardar. */
   saveAddress: (purchase: Purchase, address: Address) => Promise<void>;
@@ -121,23 +122,23 @@ export interface MyPurchases {
 export function usePurchases(pieces: PurchasePieces): MyPurchases {
   const userId = useUserId();
   const [purchases, setPurchases] = useState<Purchase[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<FailureKind | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // Lo de una cuenta no debe verse en la siguiente.
     setPurchases(isMockSession() ? [] : null);
-    setFailed(false);
+    setFailure(null);
     if (userId === null) return;
     let current = true;
-    purchaseClient.listMyPurchases({}, { timeoutMs: TIMEOUT_MS }).then(
+    purchaseClient.listMyPurchases({}).then(
       (response) => {
         if (!current) return;
         setPurchases(response.purchases.map((it) => toPurchase(it, pieces)));
       },
       (error: unknown) => {
-        console.warn("ListMyPurchases:", error);
-        if (current) setFailed(true);
+        logError("ListMyPurchases", error);
+        if (current) setFailure(toAppError(error).kind);
       },
     );
     return () => {
@@ -150,10 +151,10 @@ export function usePurchases(pieces: PurchasePieces): MyPurchases {
   const saveAddress = useCallback(
     async ({ auctionId, country }: Purchase, address: Address) => {
       const saved = toPurchase(
-        await purchaseClient.setPurchaseAddress(
-          { auctionId, address: toMessage(country, address) },
-          { timeoutMs: TIMEOUT_MS },
-        ),
+        await purchaseClient.setPurchaseAddress({
+          auctionId,
+          address: toMessage(country, address),
+        }),
         pieces,
       );
       setPurchases(
@@ -164,5 +165,5 @@ export function usePurchases(pieces: PurchasePieces): MyPurchases {
     [pieces],
   );
 
-  return { purchases, failed, retry, saveAddress };
+  return { purchases, failure, retry, saveAddress };
 }

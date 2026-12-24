@@ -35,12 +35,10 @@ const pieces: PieceMap = Object.fromEntries(
 ---
 
 <Layout title="Perfil de postor — Can You Buy Me">
-  <SiteHeader />
+  <div class="flex min-h-screen flex-col">
+    <SiteHeader />
 
-  <main class="mx-auto flex max-w-[1240px] flex-col gap-[88px] px-[clamp(16px,4vw,32px)] pt-10 pb-20">
     <!-- El perfil depende de ?id=, que solo se conoce en el navegador. -->
-    <ProfilePanel client:only="react" pieces={pieces} currentId={current.id}>
-      <div slot="fallback" class="h-[660px]"></div>
-    </ProfilePanel>
-  </main>
+    <ProfilePanel client:only="react" pieces={pieces} currentId={current.id} />
+  </div>
 </Layout>

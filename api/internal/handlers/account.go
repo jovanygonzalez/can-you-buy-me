@@ -3,24 +3,19 @@ package handlers
 import (
 	"context"
 	"errors"
-	"log/slog"
+	"fmt"
 	"slices"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	db "github.com/can-you-buy-me/db/sqlc"
 	"github.com/can-you-buy-me/internal/account"
-	"github.com/can-you-buy-me/internal/middleware"
+	"github.com/can-you-buy-me/internal/apperr"
 	pb "github.com/can-you-buy-me/pkg/gen/account/v1"
 )
 
 // uniqueViolation es el código de Postgres para un valor repetido.
 const uniqueViolation = "23505"
-
-var errUserNotFound = status.Error(codes.NotFound, "user not found")
 
 // AccountHandler guarda lo que el usuario edita en /account.
 type AccountHandler struct {
@@ -35,40 +30,33 @@ func NewAccountHandler(queries *db.Queries) *AccountHandler {
 
 // GetAccount devuelve el alias y las direcciones del usuario.
 func (h *AccountHandler) GetAccount(ctx context.Context, _ *pb.GetAccountRequest) (*pb.Account, error) {
-	userID, ok := middleware.GetUserIDFromContext(ctx)
-	if !ok {
-		return nil, status.Error(codes.Unauthenticated, "user_id not found in context")
-	}
-	return h.load(ctx, userID)
+	return h.load(ctx)
 }
 
 // SetAlias cambia el nombre público en las pujas; vacío vuelve al número.
 func (h *AccountHandler) SetAlias(ctx context.Context, req *pb.SetAliasRequest) (*pb.Account, error) {
-	userID, ok := middleware.GetUserIDFromContext(ctx)
-	if !ok {
-		return nil, status.Error(codes.Unauthenticated, "user_id not found in context")
+	userID, err := sessionUser(ctx)
+	if err != nil {
+		return nil, err
 	}
 	alias, err := account.CleanAlias(req.Alias)
-	if errors.Is(err, account.ErrReservedAlias) {
-		return nil, status.Error(codes.AlreadyExists, "alias is not available")
-	}
 	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, err.Error())
+		return nil, err
 	}
 
 	// El índice único decide: dos personas pueden pedir el mismo alias a la vez.
 	updated, err := h.queries.SetUserAlias(ctx, db.SetUserAliasParams{Alias: textOrNull(alias), ID: userID})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-		return nil, status.Error(codes.AlreadyExists, "alias is not available")
+		return nil, account.ErrAliasTaken
 	}
 	if err != nil {
-		return nil, accountError("set alias", userID, err)
+		return nil, fmt.Errorf("set alias: %w", err)
 	}
 	if updated == 0 {
-		return nil, errUserNotFound
+		return nil, apperr.ErrAccountRemoved
 	}
-	return h.load(ctx, userID)
+	return h.load(ctx)
 }
 
 // suggestionCount es una para el campo y tres como botones; se generan de más
@@ -80,9 +68,8 @@ const (
 
 // SuggestAliases propone alias al azar que nadie usa.
 func (h *AccountHandler) SuggestAliases(ctx context.Context, _ *pb.SuggestAliasesRequest) (*pb.SuggestAliasesResponse, error) {
-	userID, ok := middleware.GetUserIDFromContext(ctx)
-	if !ok {
-		return nil, status.Error(codes.Unauthenticated, "user_id not found in context")
+	if _, err := sessionUser(ctx); err != nil {
+		return nil, err
 	}
 	free, err := h.freeAliases(ctx, account.Suggestions(suggestionCandidates))
 	if err == nil && len(free) < suggestionCount {
@@ -91,7 +78,7 @@ func (h *AccountHandler) SuggestAliases(ctx context.Context, _ *pb.SuggestAliase
 		free = append(free, spare...)
 	}
 	if err != nil {
-		return nil, accountError("suggest aliases", userID, err)
+		return nil, fmt.Errorf("suggest aliases: %w", err)
 	}
 	return &pb.SuggestAliasesResponse{Aliases: free[:min(len(free), suggestionCount)]}, nil
 }
@@ -110,13 +97,13 @@ func (h *AccountHandler) freeAliases(ctx context.Context, candidates []string) (
 
 // SaveAddress crea o reemplaza la dirección de entrega de un país.
 func (h *AccountHandler) SaveAddress(ctx context.Context, req *pb.SaveAddressRequest) (*pb.Account, error) {
-	userID, ok := middleware.GetUserIDFromContext(ctx)
-	if !ok {
-		return nil, status.Error(codes.Unauthenticated, "user_id not found in context")
+	userID, err := sessionUser(ctx)
+	if err != nil {
+		return nil, err
 	}
 	address, err := account.CleanAddress(addressFromProto(req.GetAddress()))
 	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, err.Error())
+		return nil, err
 	}
 
 	saved, err := h.queries.SaveAddress(ctx, db.SaveAddressParams{
@@ -132,25 +119,22 @@ func (h *AccountHandler) SaveAddress(ctx context.Context, req *pb.SaveAddressReq
 		DeliveryNotes: address.References,
 	})
 	if err != nil {
-		return nil, accountError("save address", userID, err)
+		return nil, fmt.Errorf("save address: %w", err)
 	}
 	if saved == 0 {
-		return nil, errUserNotFound
+		return nil, apperr.ErrAccountRemoved
 	}
-	return h.load(ctx, userID)
+	return h.load(ctx)
 }
 
-func (h *AccountHandler) load(ctx context.Context, userID int32) (*pb.Account, error) {
-	user, err := h.queries.GetActiveUser(ctx, userID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, errUserNotFound
-	}
+func (h *AccountHandler) load(ctx context.Context) (*pb.Account, error) {
+	user, err := activeUser(ctx, h.queries)
 	if err != nil {
-		return nil, accountError("load user", userID, err)
+		return nil, err
 	}
-	rows, err := h.queries.ListAddresses(ctx, userID)
+	rows, err := h.queries.ListAddresses(ctx, user.ID)
 	if err != nil {
-		return nil, accountError("load addresses", userID, err)
+		return nil, fmt.Errorf("load addresses: %w", err)
 	}
 
 	out := &pb.Account{BidderNumber: user.ID, Alias: textVal(user.Alias)}
@@ -168,16 +152,6 @@ func (h *AccountHandler) load(ctx context.Context, userID int32) (*pb.Account, e
 		})
 	}
 	return out, nil
-}
-
-// accountError registra la causa sin datos personales: el detalle de un error
-// de Postgres puede traer la fila completa, y Error() no lo incluye.
-func accountError(action string, userID int32, err error) error {
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return status.FromContextError(err).Err()
-	}
-	slog.Error("account request failed", "action", action, "user_id", userID, "error", err)
-	return status.Error(codes.Internal, "could not process account request")
 }
 
 func addressFromProto(in *pb.Address) account.Address {

@@ -209,7 +209,7 @@ export const AccountService: GenService<{
     output: typeof AccountSchema;
   },
   /**
-   * INVALID_ARGUMENT si no cumple el formato; ALREADY_EXISTS si ya está en uso.
+   * INVALID_FIELDS si no cumple el formato; ALIAS_TAKEN si no está disponible.
    *
    * @generated from rpc account.v1.AccountService.SetAlias
    */

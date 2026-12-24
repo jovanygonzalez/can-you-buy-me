@@ -1,9 +1,15 @@
 import { useState, type ReactNode } from "react";
 
+import { ErrorBoundary } from "@/components/errors/error-boundary";
+import { SectionError } from "@/components/errors/section-error";
+import { SessionEnded } from "@/components/errors/session-ended";
 import { ActivePurchase } from "@/components/purchases/active-purchase";
 import { DeliveredPurchase } from "@/components/purchases/delivered-purchase";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { PurchasesMain } from "@/components/purchases/purchases-main";
+import { buttonVariants } from "@/components/ui/button";
 import type { Address } from "@/lib/address";
+import { useRetryOnReconnect } from "@/lib/connection";
+import { failureText } from "@/lib/messages";
 import {
   DEFAULT_STAGE,
   deliveredPurchases,
@@ -20,34 +26,41 @@ import { cn } from "@/lib/utils";
 
 /**
  * Isla de /account/compras. Se monta con client:only: son datos privados de
- * cada usuario y no deben quedar en el HTML estático. Sin sesión lleva a entrar.
+ * cada usuario y no deben quedar en el HTML estático. Pone su propio <main>,
+ * porque una sesión vencida reemplaza la página entera. Sin sesión lleva a entrar.
  * En desarrollo, `?etapa=` muestra compras de ejemplo.
  */
 export default function PurchasesPanel({ pieces }: { pieces: PurchasePieces }) {
-  const signedIn = useRequireSession();
-  if (!signedIn) return null;
-  return isSimulated("etapa") ? (
-    <SamplePurchases />
-  ) : (
-    <MyPurchases pieces={pieces} />
+  const session = useRequireSession();
+  if (session !== null && session !== "in") {
+    return <SessionEnded lost={session} />;
+  }
+  return (
+    <PurchasesMain>
+      <ErrorBoundary>
+        {session &&
+          (isSimulated("etapa") ? (
+            <SamplePurchases />
+          ) : (
+            <MyPurchases pieces={pieces} />
+          ))}
+      </ErrorBoundary>
+    </PurchasesMain>
   );
 }
 
 function MyPurchases({ pieces }: { pieces: PurchasePieces }) {
-  const { purchases, failed, retry, saveAddress } = usePurchases(pieces);
+  const { purchases, failure, retry, saveAddress } = usePurchases(pieces);
+  useRetryOnReconnect(failure === "offline", retry);
 
-  if (failed) {
+  if (failure) {
     return (
-      <Message
+      <SectionError
+        kind={failure === "offline" ? "offline" : "serverError"}
         title="No pudimos cargar tus compras"
-        action={
-          <Button size="xl" onClick={retry} className="px-6">
-            Intentar de nuevo
-          </Button>
-        }
-      >
-        Revisa tu conexión. Tus compras siguen guardadas.
-      </Message>
+        body={`${failureText(failure)} Tus compras siguen guardadas.`}
+        onRetry={retry}
+      />
     );
   }
   if (!purchases) {

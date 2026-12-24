@@ -2,14 +2,14 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5/pgtype"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"github.com/stripe/stripe-go/v76"
 
 	db "github.com/can-you-buy-me/db/sqlc"
-	"github.com/can-you-buy-me/internal/middleware"
+	"github.com/can-you-buy-me/internal/apperr"
 	"github.com/can-you-buy-me/internal/payment"
 	pb "github.com/can-you-buy-me/pkg/gen/payment/v1"
 )
@@ -21,7 +21,8 @@ type PaymentHandler struct {
 	stripeClient *payment.StripeClient
 }
 
-// NewPaymentHandler crea un nuevo PaymentHandler
+// NewPaymentHandler crea un nuevo PaymentHandler. Sin Stripe configurado,
+// stripeClient es nil y responde PAYMENTS_UNAVAILABLE.
 func NewPaymentHandler(queries *db.Queries, stripeClient *payment.StripeClient) *PaymentHandler {
 	return &PaymentHandler{
 		queries:      queries,
@@ -32,16 +33,12 @@ func NewPaymentHandler(queries *db.Queries, stripeClient *payment.StripeClient) 
 // InitializeStripePayment crea un Stripe Customer (si no existe) y un Setup Intent
 // El cliente (web) usa el client_secret para confirmar la tarjeta con Stripe.js
 func (h *PaymentHandler) InitializeStripePayment(ctx context.Context, req *pb.InitializeStripePaymentRequest) (*pb.InitializeStripePaymentResponse, error) {
-	// Extraer user_id del contexto JWT (inyectado por AuthInterceptor)
-	userID, ok := middleware.GetUserIDFromContext(ctx)
-	if !ok {
-		return nil, status.Error(codes.Unauthenticated, "user_id not found in context")
-	}
-
-	// Obtener información del usuario
-	user, err := h.queries.GetUserByID(ctx, userID)
+	user, err := activeUser(ctx, h.queries)
 	if err != nil {
-		return nil, status.Error(codes.NotFound, "user not found")
+		return nil, err
+	}
+	if h.stripeClient == nil {
+		return nil, apperr.New(apperr.PaymentsUnavailable, "payments are not configured")
 	}
 
 	// stripe_customer_id es nullable en la BD → sqlc lo expone como pgtype.Text
@@ -54,7 +51,7 @@ func (h *PaymentHandler) InitializeStripePayment(ctx context.Context, req *pb.In
 	if stripeCustomerID == "" {
 		cust, err := h.stripeClient.CreateCustomer(user.Email, user.Name)
 		if err != nil {
-			return nil, status.Error(codes.Internal, fmt.Sprintf("failed to create Stripe customer: %v", err))
+			return nil, stripeError(err)
 		}
 
 		stripeCustomerID = cust.ID
@@ -62,22 +59,32 @@ func (h *PaymentHandler) InitializeStripePayment(ctx context.Context, req *pb.In
 		// Guardar el Customer ID en la base de datos
 		_, err = h.queries.UpdateUserStripeCustomer(ctx, db.UpdateUserStripeCustomerParams{
 			StripeCustomerID: pgtype.Text{String: stripeCustomerID, Valid: true},
-			ID:               userID,
+			ID:               user.ID,
 		})
 		if err != nil {
-			return nil, status.Error(codes.Internal, fmt.Sprintf("failed to save Stripe customer ID: %v", err))
+			return nil, fmt.Errorf("save Stripe customer: %w", err)
 		}
 	}
 
 	// Crear un Setup Intent para que el cliente pueda guardar su tarjeta
 	intent, err := h.stripeClient.CreateSetupIntent(stripeCustomerID)
 	if err != nil {
-		return nil, status.Error(codes.Internal, fmt.Sprintf("failed to create Setup Intent: %v", err))
+		return nil, stripeError(err)
 	}
 
 	return &pb.InitializeStripePaymentResponse{
-		ClientSecret:      intent.ClientSecret,
-		StripeCustomerId:  stripeCustomerID,
-		Message:           "Setup Intent created successfully",
+		ClientSecret:     intent.ClientSecret,
+		StripeCustomerId: stripeCustomerID,
+		Message:          "Setup Intent created successfully",
 	}, nil
+}
+
+// stripeError distingue "Stripe no responde" de una petición nuestra mal hecha,
+// que es un error interno. La causa solo va al log.
+func stripeError(err error) error {
+	var stripeErr *stripe.Error
+	if errors.As(err, &stripeErr) && stripeErr.HTTPStatusCode < 500 && stripeErr.HTTPStatusCode != 429 {
+		return apperr.Wrap(apperr.Internal, "internal error", err)
+	}
+	return apperr.Wrap(apperr.PaymentsUnavailable, "payments unavailable", err)
 }

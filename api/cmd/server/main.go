@@ -104,6 +104,7 @@ func main() {
 	grpcServer, grpcListener, err := grpcpkg.NewGRPCServer(
 		grpcConfig,
 		grpc.ChainUnaryInterceptor(
+			middleware.ErrorInterceptor(), // siempre primero
 			middleware.AuthInterceptor(jwtManager),
 		),
 	)
@@ -182,14 +183,9 @@ func main() {
 	profilepb.RegisterProfileServiceServer(grpcServer, handlers.NewProfileHandler(queries))
 	slog.Info("Profile service registered")
 
-	// Registrar PaymentService (solo si Stripe está configurado)
-	if stripeClient != nil {
-		paymentHandler := handlers.NewPaymentHandler(queries, stripeClient)
-		paymentpb.RegisterPaymentServiceServer(grpcServer, paymentHandler)
-		slog.Info("Payment service registered")
-	} else {
-		slog.Warn("Payment service disabled (Stripe not configured)")
-	}
+	// Registrar PaymentService. Sin Stripe responde PAYMENTS_UNAVAILABLE.
+	paymentpb.RegisterPaymentServiceServer(grpcServer, handlers.NewPaymentHandler(queries, stripeClient))
+	slog.Info("Payment service registered", "enabled", stripeClient != nil)
 
 	// Registrar AuctionService
 	auctionHandler := handlers.NewAuctionHandler(queries, auctionService)

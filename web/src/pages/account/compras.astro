@@ -1,6 +1,5 @@
 ---
-import { ChevronLeft } from "lucide-react";
-
+import { PurchasesMain } from "@/components/purchases/purchases-main";
 import PurchasesPanel from "@/components/purchases/purchases-panel";
 import SiteHeader from "@/components/site-header.astro";
 import Layout from "@/layouts/Layout.astro";
@@ -10,28 +9,12 @@ const pieces = await getPurchasePieces();
 ---
 
 <Layout title="Mis compras — Can You Buy Me">
-  <SiteHeader />
-
-  <main class="mx-auto flex max-w-[1064px] flex-col gap-12 px-8 pt-12 pb-20 max-[900px]:gap-8 max-[900px]:px-4 max-[900px]:pt-8">
-    <div class="flex flex-col items-start gap-1">
-      <a
-        href="/account"
-        class="-ml-1 flex h-11 items-center gap-1 font-semibold hover:text-cybm-muted"
-      >
-        <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={1.7} />
-        Mi cuenta
-      </a>
-      <h1 class="text-[42px] leading-[48px] font-[650] tracking-[-0.02em]">
-        Mis compras
-      </h1>
-    </div>
+  <div class="flex min-h-screen flex-col">
+    <SiteHeader />
 
     <!-- Datos privados: solo existen en el navegador, nunca en el HTML. -->
     <PurchasesPanel client:only="react" pieces={pieces}>
-      <div
-        slot="fallback"
-        class="h-[560px] rounded-cybm-card border border-cybm-border shadow-cybm-card"
-      ></div>
+      <PurchasesMain slot="fallback" />
     </PurchasesPanel>
-  </main>
+  </div>
 </Layout>

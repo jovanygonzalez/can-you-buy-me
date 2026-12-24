@@ -191,8 +191,8 @@ func TestAccountNeedsActiveUser(t *testing.T) {
 		want codes.Code
 	}{
 		"no session": {context.Background(), codes.Unauthenticated},
-		"inactive":   {ana, codes.NotFound},
-		"deleted":    {context.WithValue(context.Background(), middleware.ContextUserID, int32(9999)), codes.NotFound},
+		"inactive":   {ana, codes.Unauthenticated},
+		"deleted":    {context.WithValue(context.Background(), middleware.ContextUserID, int32(9999)), codes.Unauthenticated},
 	} {
 		_, getErr := h.GetAccount(tc.ctx, &pb.GetAccountRequest{})
 		_, saveErr := h.SaveAddress(tc.ctx, &pb.SaveAddressRequest{Address: mxAddress()})

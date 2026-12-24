@@ -221,7 +221,7 @@ export const PurchaseService: GenService<{
   /**
    * Solo cambia esta compra, mientras no haya salido. Si la cuenta no tenía
    * dirección en ese país, también queda guardada en la cuenta.
-   * NOT_FOUND si no es suya; FAILED_PRECONDITION si ya salió.
+   * PURCHASE_NOT_FOUND si no es suya; PURCHASE_SHIPPED si ya salió.
    *
    * @generated from rpc purchase.v1.PurchaseService.SetPurchaseAddress
    */

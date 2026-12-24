@@ -4,11 +4,10 @@ import (
 	"context"
 	"strings"
 
+	"github.com/can-you-buy-me/internal/apperr"
 	"github.com/can-you-buy-me/internal/security"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/status"
 )
 
 const (
@@ -43,12 +42,12 @@ func AuthInterceptor(jwtManager *security.JWTManager) grpc.UnaryServerIntercepto
 		// Extraer token del metadata
 		md, ok := metadata.FromIncomingContext(ctx)
 		if !ok {
-			return nil, status.Error(codes.Unauthenticated, "missing metadata")
+			return nil, apperr.ErrSessionInvalid
 		}
 
 		tokens := md.Get("authorization")
 		if len(tokens) == 0 {
-			return nil, status.Error(codes.Unauthenticated, "missing authorization token")
+			return nil, apperr.ErrSessionInvalid
 		}
 
 		// El token viene como "Bearer <token>" — tolerar mayúsculas/minúsculas
@@ -62,12 +61,15 @@ func AuthInterceptor(jwtManager *security.JWTManager) grpc.UnaryServerIntercepto
 		// Validar token
 		claims, err := jwtManager.ValidateToken(tokenString)
 		if err != nil {
-			return nil, status.Error(codes.Unauthenticated, "invalid token")
+			return nil, apperr.Wrap(apperr.SessionInvalid, "invalid session", err)
 		}
 
 		// Agregar información del usuario al contexto
 		ctx = context.WithValue(ctx, ContextUserID, claims.UserID)
 		ctx = context.WithValue(ctx, ContextEmail, claims.Email)
+		if c, ok := ctx.Value(callKey{}).(*call); ok {
+			c.userID = claims.UserID
+		}
 
 		return handler(ctx, req)
 	}

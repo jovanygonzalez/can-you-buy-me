@@ -8,7 +8,7 @@ option go_package = "github.com/can-you-buy-me/pkg/gen/account/v1";
 // sale del JWT; ningún mensaje lleva user_id de entrada.
 service AccountService {
   rpc GetAccount(GetAccountRequest) returns (Account);
-  // INVALID_ARGUMENT si no cumple el formato; ALREADY_EXISTS si ya está en uso.
+  // INVALID_FIELDS si no cumple el formato; ALIAS_TAKEN si no está disponible.
   rpc SetAlias(SetAliasRequest) returns (Account);
   // Alias al azar que nadie usa. No los aparta: eso lo hace SetAlias.
   rpc SuggestAliases(SuggestAliasesRequest) returns (SuggestAliasesResponse);

@@ -1,15 +1,24 @@
-import { ErrorArt } from "@/components/errors/error-art";
+import { ErrorArt, type ErrorKind } from "@/components/errors/error-art";
+import { useMarket } from "@/components/market-context";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface SectionErrorProps {
   title: string;
   body: string;
+  /** De quién es la falla; cambia la ilustración. */
+  kind?: Extract<ErrorKind, "offline" | "serverError">;
   onRetry?: () => void;
 }
 
 /** Falló una parte de la página; el resto sigue funcionando. */
-export function SectionError({ title, body, onRetry }: SectionErrorProps) {
+export function SectionError({
+  title,
+  body,
+  kind = "offline",
+  onRetry,
+}: SectionErrorProps) {
+  const { t } = useMarket();
   return (
     <section
       role="alert"
@@ -27,11 +36,11 @@ export function SectionError({ title, body, onRetry }: SectionErrorProps) {
           onClick={onRetry}
           className={cn(buttonVariants({ size: "xl" }), "cursor-pointer px-6")}
         >
-          Intentar de nuevo
+          {t.failure.retry}
         </button>
       </div>
       <div className="min-w-0 flex-[0_1_320px] pt-6">
-        <ErrorArt kind="offline" />
+        <ErrorArt kind={kind} />
       </div>
     </section>
   );

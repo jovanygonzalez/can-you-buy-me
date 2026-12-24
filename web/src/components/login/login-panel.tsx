@@ -1,4 +1,3 @@
-import { Code, ConnectError } from "@connectrpc/connect";
 import { useEffect, useState } from "react";
 
 import {
@@ -12,8 +11,15 @@ import { isAuthenticated, setSession, type Provider } from "@/lib/auth";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { formatPrice } from "@/lib/format";
 import { authClient } from "@/lib/grpc";
+import {
+  ErrorReason,
+  isRpcError,
+  logError,
+  toAppError,
+} from "@/lib/grpc/errors";
 import { isInAppBrowser } from "@/lib/in-app-browser";
 import { markets, type Country } from "@/lib/market";
+import { failureText } from "@/lib/messages";
 import { getAlias, resetSession, signIn } from "@/lib/mock/session";
 import { aliasPath, readNext, readPendingBid } from "@/lib/next-path";
 import {
@@ -45,10 +51,21 @@ const showGoogle = Boolean(googleClientId) || import.meta.env.DEV;
 const showApple = Boolean(appleClientId) || import.meta.env.DEV;
 
 function messageFor(error: unknown): string {
-  if (error instanceof ConnectError && error.code === Code.PermissionDenied) {
-    return `No puedes entrar con esa cuenta. Prueba con otra o escríbenos a ${SUPPORT_EMAIL}.`;
+  const { kind, reason } = toAppError(error);
+  switch (reason) {
+    case ErrorReason.EMAIL_NOT_VERIFIED:
+      return "Esa cuenta no tiene un correo verificado. Verifícalo o entra con otra.";
+    case ErrorReason.ACCOUNT_DISABLED:
+      return `Esa cuenta está desactivada. Si crees que es un error, escríbenos a ${SUPPORT_EMAIL}.`;
+    case ErrorReason.LOGIN_REJECTED:
+      return "No pudimos confirmar tu cuenta. Inténtalo de nuevo.";
+    case ErrorReason.PROVIDER_UNAVAILABLE:
+      return "El servicio para entrar no responde. Inténtalo de nuevo en un momento.";
+    case ErrorReason.PROVIDER_DISABLED:
+      return "Esta forma de entrar no está disponible por ahora.";
   }
-  return "No pudimos completar el acceso. Revisa tu conexión e inténtalo de nuevo.";
+  // Si falló el script del proveedor, lo más probable es la conexión.
+  return `No pudimos completar el acceso. ${failureText(isRpcError(error) ? kind : "offline")}`;
 }
 
 /** `?sesion=cerrada` repite la primera entrada; solo en desarrollo. */
@@ -89,7 +106,7 @@ export default function LoginPanel({ pieces }: LoginPanelProps) {
   }, []);
 
   function fail(reason: unknown) {
-    console.error("Login failed", reason);
+    logError("Login", reason);
     setEntering(false);
     setError(messageFor(reason));
   }

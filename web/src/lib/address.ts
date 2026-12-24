@@ -6,8 +6,8 @@ import { create } from "@bufbuild/protobuf";
 import { useCallback, useEffect, useState } from "react";
 
 import { isMockSession } from "@/lib/alias";
-import { TIMEOUT_MS } from "@/lib/auction-feed";
 import { accountClient } from "@/lib/grpc";
+import { logError, toAppError, type FailureKind } from "@/lib/grpc/errors";
 import {
   AddressSchema,
   type Address as AddressMessage,
@@ -53,7 +53,9 @@ function pick(addresses: AddressMessage[], country: Country): Address | null {
 export interface SavedAddress {
   /** `undefined` mientras no se sabe; `null` si no tiene. */
   address: Address | null | undefined;
-  failed: boolean;
+  /** Por qué no se pudo leer. */
+  failure: FailureKind | null;
+  retry: () => void;
   /** Falla si no se pudo guardar. */
   save: (address: Address) => Promise<void>;
 }
@@ -65,25 +67,26 @@ export interface SavedAddress {
 export function useAddress(country: Country, needed = true): SavedAddress {
   const userId = useUserId();
   const [address, setAddress] = useState<Address | null>();
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<FailureKind | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // La de una cuenta no debe verse en la siguiente.
     setAddress(isMockSession() ? null : undefined);
-    setFailed(false);
+    setFailure(null);
     if (userId === null || !needed) return;
     let current = true;
-    accountClient.getAccount({}, { timeoutMs: TIMEOUT_MS }).then(
+    accountClient.getAccount({}).then(
       ({ addresses }) => current && setAddress(pick(addresses, country)),
       (error: unknown) => {
-        console.warn("GetAccount:", error);
-        if (current) setFailed(true);
+        logError("GetAccount", error);
+        if (current) setFailure(toAppError(error).kind);
       },
     );
     return () => {
       current = false;
     };
-  }, [userId, country, needed]);
+  }, [userId, country, needed, attempt]);
 
   const save = useCallback(
     async (next: Address) => {
@@ -91,15 +94,16 @@ export function useAddress(country: Country, needed = true): SavedAddress {
         setAddress(next);
         return;
       }
-      const { addresses } = await accountClient.saveAddress(
-        { address: toMessage(country, next) },
-        { timeoutMs: TIMEOUT_MS },
-      );
+      const { addresses } = await accountClient.saveAddress({
+        address: toMessage(country, next),
+      });
       setAddress(pick(addresses, country));
-      setFailed(false);
+      setFailure(null);
     },
     [country],
   );
 
-  return { address, failed, save };
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+
+  return { address, failure, retry, save };
 }

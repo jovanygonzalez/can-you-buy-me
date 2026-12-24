@@ -1,33 +1,38 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import {
   AccountSection,
   SavedValue,
 } from "@/components/account/account-section";
+import { InlineError } from "@/components/errors/inline-error";
 import { AliasField } from "@/components/login/alias-field";
 import { Button } from "@/components/ui/button";
 import {
-  SAVE_ERROR,
+  aliasSaveError,
   bidderNumber,
   canSave,
   checkAlias,
   loadAlias,
   saveAlias,
 } from "@/lib/alias";
+import { logError, toAppError, type FailureKind } from "@/lib/grpc/errors";
+import { failureText } from "@/lib/messages";
 
 /** Nombre público en el historial de pujas. */
 export function AliasSection() {
   const [number] = useState(bidderNumber);
   // Sin alias se puja con el número; null mientras no responde el servidor.
   const [alias, setAlias] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<FailureKind | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setFailure(null);
     loadAlias().then(setAlias, (reason: unknown) => {
-      console.error("Could not load account", reason);
-      setFailed(true);
+      logError("GetAccount", reason);
+      setFailure(toAppError(reason).kind);
     });
   }, []);
+  useEffect(load, [load]);
 
   return (
     <AccountSection
@@ -45,11 +50,14 @@ export function AliasSection() {
       )}
     >
       {(edit) =>
-        alias === null ? (
+        failure ? (
+          <InlineError
+            text={`No pudimos cargar tu alias. ${failureText(failure)}`}
+            onRetry={load}
+          />
+        ) : alias === null ? (
           <p role="status" className="leading-[25px] text-cybm-muted">
-            {failed
-              ? "No pudimos cargar tu alias. Vuelve a cargar la página."
-              : "Cargando…"}
+            Cargando…
           </p>
         ) : (
           <SavedValue
@@ -103,8 +111,8 @@ function AliasEditor({
       const lower = draft.toLowerCase();
       setTaken((known) => [...known, lower]);
     } catch (reason) {
-      console.error("Could not save alias", reason);
-      setError(SAVE_ERROR);
+      logError("SetAlias", reason);
+      setError(aliasSaveError(reason));
     }
     setSaving(false);
   }

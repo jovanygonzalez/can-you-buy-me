@@ -7,7 +7,7 @@ option go_package = "github.com/can-you-buy-me/pkg/gen/auction/v1";
 service AuctionService {
   rpc GetAuction(GetAuctionRequest) returns (Auction);
   rpc ListAuctions(ListAuctionsRequest) returns (ListAuctionsResponse);
-  // Público, igual que GetAuction. NOT_FOUND si la subasta no existe.
+  // Público, igual que GetAuction. AUCTION_NOT_FOUND si la subasta no existe.
   rpc ListBids(ListBidsRequest) returns (ListBidsResponse);
   rpc PlaceBid(PlaceBidRequest) returns (PlaceBidResponse);
 }

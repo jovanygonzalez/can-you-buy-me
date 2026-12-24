@@ -13,6 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/can-you-buy-me/internal/apperr"
 )
 
 const (
@@ -485,5 +487,29 @@ func BenchmarkPlaceBid(b *testing.B) {
 		if r, err := svc.PlaceBid(ctx, id, user, Cents(100*(i+1))); err != nil || r.Rejection != Accepted {
 			b.Fatal(r, err)
 		}
+	}
+}
+
+// El token de una cuenta desactivada sigue siendo válido hasta por un día.
+func TestInactiveAccountCannotBid(t *testing.T) {
+	f := setup(t)
+	id := f.live(time.Hour)
+	f.exec(`UPDATE users SET is_active = false WHERE id = 1`)
+	for _, user := range []int32{1, 9999} {
+		if _, err := f.service.PlaceBid(context.Background(), id, user, testBase); !errors.Is(err, apperr.ErrAccountRemoved) {
+			t.Errorf("user %d: got %v", user, err)
+		}
+	}
+	if n := scan[int](f, `SELECT count(*) FROM bids`); n != 0 {
+		t.Errorf("stored %d bids", n)
+	}
+	if v := scan[int64](f, `SELECT version FROM auctions WHERE id = $1`, id); v != 0 {
+		t.Errorf("the auction moved to version %d", v)
+	}
+	if len(f.sent.of(id)) != 0 {
+		t.Error("a rejected bid was announced")
+	}
+	if res, err := f.service.PlaceBid(context.Background(), id, 2, testBase); err != nil || res.Rejection != Accepted {
+		t.Errorf("the next bidder: %+v, %v", res, err)
 	}
 }

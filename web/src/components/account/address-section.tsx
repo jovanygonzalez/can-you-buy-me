@@ -4,12 +4,19 @@ import {
   AccountSection,
   SavedValue,
 } from "@/components/account/account-section";
+import { InlineError } from "@/components/errors/inline-error";
 import { AddressForm } from "@/components/purchases/address-form";
 import { Button } from "@/components/ui/button";
 import type { SavedAddress } from "@/lib/address";
+import { failureText } from "@/lib/messages";
 
 /** Dirección que se copia a cada compra nueva. */
-export function AddressSection({ address, failed, save }: SavedAddress) {
+export function AddressSection({
+  address,
+  failure,
+  retry,
+  save,
+}: SavedAddress) {
   return (
     <AccountSection
       title="Dirección de entrega"
@@ -27,11 +34,14 @@ export function AddressSection({ address, failed, save }: SavedAddress) {
       )}
     >
       {(edit) =>
-        address === undefined ? (
+        failure ? (
+          <InlineError
+            text={`No pudimos cargar tu dirección. ${failureText(failure)}`}
+            onRetry={retry}
+          />
+        ) : address === undefined ? (
           <p role="status" className="leading-[25px] text-cybm-muted">
-            {failed
-              ? "No pudimos cargar tu dirección. Vuelve a cargar la página."
-              : "Cargando…"}
+            Cargando…
           </p>
         ) : (
           <SavedValue

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { ErrorBoundary, reloadPage } from "@/components/errors/error-boundary";
+import { ErrorScreen } from "@/components/errors/error-screen";
 import { BidLog } from "@/components/profile/bid-log";
 import { Habits } from "@/components/profile/habits";
 import { HeadToHead } from "@/components/profile/head-to-head";
@@ -7,8 +9,9 @@ import { LiveSlot } from "@/components/profile/live-slot";
 import { OtherCollections } from "@/components/profile/other-collections";
 import type { PieceMap } from "@/components/profile/piece-info";
 import { EmptyShelf, Shelf } from "@/components/profile/shelf";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { bidderBadge, bidderHref, bidderName } from "@/lib/bidder";
+import { useRetryOnReconnect } from "@/lib/connection";
 import { messages } from "@/lib/messages";
 import {
   readSample,
@@ -70,14 +73,31 @@ function emptyShelfText(
 
 /**
  * Isla de /postor: lo que un usuario ve de otro. Se monta con client:only
- * porque depende de `?id=`, de la sesión y de la subasta en vivo. En
+ * porque depende de `?id=`, de la sesión y de la subasta en vivo. Pone su propio
+ * <main>: si el perfil no carga, no queda nada que mostrar. En
  * desarrollo, `?perfil=` muestra perfiles de ejemplo.
  */
 export default function ProfilePanel(props: ProfilePanelProps) {
-  return isSimulated("perfil") ? (
-    <SampleProfile {...props} />
-  ) : (
-    <RealProfile {...props} />
+  return (
+    <ErrorBoundary
+      fallback={<ErrorScreen kind="serverError" onRetry={reloadPage} />}
+    >
+      {isSimulated("perfil") ? (
+        <Main>
+          <SampleProfile {...props} />
+        </Main>
+      ) : (
+        <RealProfile {...props} />
+      )}
+    </ErrorBoundary>
+  );
+}
+
+function Main({ children }: { children: ReactNode }) {
+  return (
+    <main className="mx-auto flex w-full max-w-[1240px] flex-col gap-[88px] px-[clamp(16px,4vw,32px)] pt-10 pb-20">
+      {children}
+    </main>
   );
 }
 
@@ -98,53 +118,58 @@ function RealProfile(props: ProfilePanelProps) {
     wasLive.current = auction.status === "live";
   }, [auction.status, reload]);
 
+  useRetryOnReconnect(
+    state.status === "failed" && state.kind === "offline",
+    reload,
+  );
+
   if (state.status === "loading") {
     return (
-      <p
-        role="status"
-        className="min-h-[660px] text-[17px] leading-[25px] text-cybm-muted"
-      >
-        Cargando el perfil…
-      </p>
+      <Main>
+        <p
+          role="status"
+          className="min-h-[660px] text-[17px] leading-[25px] text-cybm-muted"
+        >
+          Cargando el perfil…
+        </p>
+      </Main>
     );
   }
   if (state.status === "failed") {
     return (
-      <Notice
-        title="No pudimos cargar este perfil"
-        action={
-          <Button size="xl" onClick={reload}>
-            Intentar de nuevo
-          </Button>
-        }
-      >
-        Revisa tu conexión.
-      </Notice>
+      <ErrorScreen
+        kind={state.kind === "offline" ? "offline" : "serverError"}
+        onRetry={reload}
+      />
     );
   }
   if (state.status === "missing") {
     return (
-      <Notice
-        title="No encontramos este perfil"
-        action={
-          <a href="/drops" className={buttonVariants({ size: "xl" })}>
-            Ver las subastas
-          </a>
-        }
-      >
-        Revisa que el enlace esté completo.
-      </Notice>
+      <Main>
+        <Notice
+          title="No encontramos este perfil"
+          action={
+            <a href="/drops" className={buttonVariants({ size: "xl" })}>
+              Ver las subastas
+            </a>
+          }
+        >
+          Revisa que el enlace esté completo.
+        </Notice>
+      </Main>
     );
   }
   return (
-    <ProfileView
-      {...props}
-      profile={state.profile}
-      crossings={crossings}
-      collections={collections}
-      auction={auction}
-      viewerId={viewerId}
-    />
+    <Main>
+      <ProfileView
+        {...props}
+        profile={state.profile}
+        crossings={crossings}
+        collections={collections}
+        auction={auction}
+        viewerId={viewerId}
+      />
+    </Main>
   );
 }
 

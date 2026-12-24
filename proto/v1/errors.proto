@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package errors.v1;
+
+option go_package = "github.com/can-you-buy-me/pkg/gen/errors/v1";
+
+// ErrorDetail viaja como detalle del status gRPC de todo error de un RPC. Qué
+// código lleva cada motivo y qué hace la web con él: docs/ERROR_HANDLING.md.
+message ErrorDetail {
+  ErrorReason reason = 1;
+  repeated FieldError fields = 2;  // solo con INVALID_FIELDS y ALIAS_TAKEN
+  string request_id = 3;           // el mismo que aparece en el log del servidor
+}
+
+message FieldError {
+  string field = 1;  // ruta dentro de la petición: "address.postal_code"
+  FieldProblem problem = 2;
+}
+
+enum FieldProblem {
+  FIELD_PROBLEM_UNSPECIFIED = 0;
+  FIELD_PROBLEM_REQUIRED = 1;
+  FIELD_PROBLEM_TOO_LONG = 2;
+  FIELD_PROBLEM_INVALID = 3;
+}
+
+enum ErrorReason {
+  ERROR_REASON_UNSPECIFIED = 0;
+
+  // UNAUTHENTICATED
+  ERROR_REASON_SESSION_INVALID = 1;  // sin token, vencido o mal firmado
+  ERROR_REASON_ACCOUNT_REMOVED = 2;  // el token sirve, pero la cuenta ya no
+  ERROR_REASON_LOGIN_REJECTED = 3;   // el id_token del proveedor no es válido
+
+  // PERMISSION_DENIED
+  ERROR_REASON_EMAIL_NOT_VERIFIED = 4;
+  ERROR_REASON_ACCOUNT_DISABLED = 5;  // al entrar con una cuenta desactivada
+
+  // INVALID_ARGUMENT
+  ERROR_REASON_INVALID_FIELDS = 6;
+
+  // NOT_FOUND
+  ERROR_REASON_AUCTION_NOT_FOUND = 7;
+  ERROR_REASON_BIDDER_NOT_FOUND = 8;
+  ERROR_REASON_PURCHASE_NOT_FOUND = 9;
+
+  // ALREADY_EXISTS
+  ERROR_REASON_ALIAS_TAKEN = 10;
+
+  // FAILED_PRECONDITION
+  ERROR_REASON_PURCHASE_SHIPPED = 11;
+  ERROR_REASON_AUCTION_NOT_ACTIVE = 12;      // solo /admin
+  ERROR_REASON_AUCTION_ALREADY_OPENED = 13;  // solo /admin
+
+  // UNIMPLEMENTED
+  ERROR_REASON_PROVIDER_DISABLED = 14;
+
+  // UNAVAILABLE
+  ERROR_REASON_DATABASE_UNAVAILABLE = 15;
+  ERROR_REASON_PROVIDER_UNAVAILABLE = 16;  // Google o Apple no responden
+  ERROR_REASON_PAYMENTS_UNAVAILABLE = 17;  // Stripe no responde o no está configurado
+
+  // INTERNAL
+  ERROR_REASON_INTERNAL = 18;
+}

@@ -5,13 +5,15 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/json"
-	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
 	"time"
 
+	"github.com/can-you-buy-me/internal/apperr"
 	"github.com/can-you-buy-me/internal/auction"
+	"github.com/can-you-buy-me/internal/middleware"
 )
 
 // AdminHandler expone las operaciones manuales de la subasta por HTTP.
@@ -49,26 +51,20 @@ func (h *AdminHandler) Register(mux *http.ServeMux) {
 func (h *AdminHandler) handle(action func(context.Context, adminRequest) (auction.State, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !h.authorized(r) {
-			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "invalid admin token"})
+			writeError(w, r, apperr.New(apperr.SessionInvalid, "invalid admin token"))
 			return
 		}
 		var req adminRequest
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&req); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
+			writeError(w, r, apperr.New(apperr.InvalidFields, err.Error()))
 			return
 		}
 
 		st, err := action(r.Context(), req)
 		if err != nil {
-			code := adminStatus(err)
-			message := err.Error()
-			if code == http.StatusInternalServerError {
-				slog.Error("admin action failed", "path", r.URL.Path, "auction_id", req.AuctionID, "error", err)
-				message = "internal error"
-			}
-			writeJSON(w, code, map[string]any{"error": message})
+			writeError(w, r, fmt.Errorf("auction %d: %w", req.AuctionID, err))
 			return
 		}
 		slog.Info("admin action", "path", r.URL.Path, "auction_id", st.AuctionID)
@@ -90,17 +86,16 @@ func (h *AdminHandler) authorized(r *http.Request) bool {
 	return ok && subtle.ConstantTimeCompare(a[:], b[:]) == 1
 }
 
-func adminStatus(err error) int {
-	switch {
-	case errors.Is(err, auction.ErrNotFound):
-		return http.StatusNotFound
-	case errors.Is(err, auction.ErrInvalidTime):
-		return http.StatusBadRequest
-	case errors.Is(err, auction.ErrNotActive), errors.Is(err, auction.ErrAlreadyOpened):
-		return http.StatusConflict
-	default:
-		return http.StatusInternalServerError
-	}
+// writeError responde con el mismo motivo que daría un RPC, en JSON.
+func writeError(w http.ResponseWriter, r *http.Request, err error) {
+	appErr := apperr.From(err)
+	requestID := middleware.NewRequestID()
+	middleware.LogError(r.Context(), appErr, "path", r.URL.Path, "request_id", requestID)
+	writeJSON(w, appErr.HTTPStatus(), map[string]any{"error": map[string]string{
+		"reason":     appErr.ReasonName(),
+		"message":    appErr.Message,
+		"request_id": requestID,
+	}})
 }
 
 func writeJSON(w http.ResponseWriter, code int, body any) {

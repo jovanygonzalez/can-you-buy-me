@@ -120,6 +120,7 @@ Once the MVP validates the market:
 ### Code Organization (Go Backend)
 ```
 /cmd/server/main.go          # Entry point
+/internal/apperr/            # Errors the client can see: one code per reason (docs/ERROR_HANDLING.md)
 /internal/auth/              # JWT, user validation
 /internal/account/           # Alias and delivery address rules (MX, BR)
 /internal/auction/           # Bidding engine: rules, per-auction queue, automatic close, purchase of the winner
@@ -140,7 +141,7 @@ Once the MVP validates the market:
 
 ### Code Organization (Frontend — `/web/`)
 ```
-/web/src/pages/              # File-based routes: index, como-funciona, privacidad, login, login/alias, account/index, account/compras, postor, drops/index, drops/pagina/[page], drops/[id], br/drops/index, br/drops/[id]
+/web/src/pages/              # File-based routes: index, como-funciona, privacidad, login, login/alias, account/index, account/compras, postor, 404, drops/index, drops/pagina/[page], drops/[id], br/drops/index, br/drops/[id]
 /web/src/layouts/            # Shared Astro layout (head, SEO, global styles)
 /web/src/components/         # React islands (forms, countdowns) and Astro components
 /web/src/components/ui/      # shadcn/ui primitives
@@ -153,8 +154,10 @@ Once the MVP validates the market:
 /web/src/components/piece/   # /drops/[id]: live drop, closed lot, shared sections
 /web/src/components/account/  # /account: card, address, alias, current purchase
 /web/src/components/profile/  # Public profile (/postor): shelf, live slot, head to head
+/web/src/components/errors/  # Error screens, section and inline errors, ErrorBoundary; previews at /errores/ (dev only)
 /web/src/components/purchases/ # Purchase cards, progress steps, address form (/account/compras)
-/web/src/lib/grpc/           # Generated TS stubs (gen/), transport, interceptors, typed clients
+/web/src/lib/grpc/           # Generated TS stubs (gen/), transport, interceptors, typed clients; errors.ts reads every backend error
+/web/src/lib/connection.ts   # Offline or backend down; retry when the connection returns
 /web/src/content/pieces/     # One folder per piece: pieza.yaml + photos. The number in the folder name is the auction id
 /web/src/content.config.ts   # Schema of pieza.yaml; an invalid piece stops the build
 /web/src/lib/pieces.ts       # Reads the pieces at build time: getPieces(), getPiece(id), getCurrentPiece(country)
@@ -182,6 +185,12 @@ Once the MVP validates the market:
 /web/src/lib/stripe.ts       # Stripe.js Elements + SetupIntent flow — to be created in Phase 1
 /web/src/styles/global.css   # Tailwind theme + design tokens — SINGLE source
 ```
+
+### Error Handling
+Read `docs/ERROR_HANDLING.md` before adding or changing an RPC, an HTTP route, or a call from the web. In short:
+- **Go:** handlers return `apperr` errors or `fmt.Errorf("...: %w", err)`. No `status.Error`, no logging of request errors, no causes sent to the client.
+- **Web:** read errors only with `toAppError` (`lib/grpc/errors.ts`). Never show or compare the backend's `message`.
+- **New reason:** add it to `proto/v1/errors.proto` and to the tables in that document.
 
 ### Database First
 - **PostgreSQL migrations:** Version all schema changes. Start minimal (users, auctions, bids, payments).
@@ -245,6 +254,7 @@ docker-compose down            # Tear down local services
 ## References
 
 - **README.md:** Business context, user flow, and full technical vision.
+- **docs/ERROR_HANDLING.md:** Error standard for backend, contract and screens.
 - **Stripe Docs:** https://stripe.com/docs/payments/setup-intents
 - **gRPC-Web:** https://grpc.io/docs/platforms/web/
 - **NATS Core:** https://docs.nats.io/nats-concepts/core-nats

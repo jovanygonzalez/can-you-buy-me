@@ -5,6 +5,9 @@ import (
 	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -83,5 +86,30 @@ func TestAppleVerifier(t *testing.T) {
 				t.Errorf("got %+v, want %+v", *got, want)
 			}
 		})
+	}
+}
+
+// Si no se pueden leer las llaves, el problema no es el token.
+func TestAppleKeysUnavailable(t *testing.T) {
+	down := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	failing := down.URL
+	defer down.Close()
+	gone := httptest.NewServer(nil)
+	gone.Close()
+
+	token := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"iss": appleIssuer, "aud": testServicesID, "sub": "1", "exp": time.Now().Add(time.Hour).Unix(),
+	})
+	raw, err := token.SignedString(newKey(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, url := range []string{failing, gone.URL} {
+		verifier := newAppleVerifier(testServicesID, oidc.NewRemoteKeySet(context.Background(), url))
+		if _, err := verifier.Verify(context.Background(), raw); !errors.Is(err, ErrProviderUnavailable) {
+			t.Errorf("got %v", err)
+		}
 	}
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { ErrorBoundary } from "@/components/errors/error-boundary";
 import { BidCard, type DeliveryAddress } from "@/components/live/bid-card";
 import { BidCardFrame, type Phase } from "@/components/live/bid-card-frame";
 import {
@@ -55,11 +56,13 @@ export default function BidPanel({
 
   return (
     <MarketProvider country={country}>
-      {isSimulated("momento") ? (
-        <SimulatedPanel country={country} {...look} />
-      ) : (
-        <LivePanel auctionId={auctionId} {...look} />
-      )}
+      <ErrorBoundary>
+        {isSimulated("momento") ? (
+          <SimulatedPanel country={country} {...look} />
+        ) : (
+          <LivePanel auctionId={auctionId} {...look} />
+        )}
+      </ErrorBoundary>
     </MarketProvider>
   );
 }

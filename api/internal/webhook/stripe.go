@@ -12,6 +12,9 @@ import (
 	"github.com/stripe/stripe-go/v76/webhook"
 )
 
+// maxBodyBytes es el límite que recomienda Stripe.
+const maxBodyBytes = 65536
+
 // StripeWebhookHandler maneja los webhooks de Stripe
 type StripeWebhookHandler struct {
 	webhookSecret string
@@ -39,9 +42,9 @@ func (h *StripeWebhookHandler) Handle(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Leer el body crudo (necesario para verificar la firma)
-	body, err := io.ReadAll(r.Body)
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	if err != nil {
-		slog.Error("Failed to read webhook body", "error", err)
+		slog.Warn("Failed to read webhook body", "error", err)
 		http.Error(w, "Failed to read body", http.StatusBadRequest)
 		return
 	}
@@ -52,7 +55,7 @@ func (h *StripeWebhookHandler) Handle(w http.ResponseWriter, r *http.Request) {
 	// Verificar la firma con webhook.ConstructEvent
 	event, err := webhook.ConstructEvent(body, sigHeader, h.webhookSecret)
 	if err != nil {
-		slog.Error("Failed to verify webhook signature", "error", err)
+		slog.Warn("Failed to verify webhook signature", "error", err)
 		http.Error(w, "Bad signature", http.StatusBadRequest)
 		return
 	}
@@ -76,7 +79,9 @@ func (h *StripeWebhookHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		slog.Info("Unhandled Stripe event type", "event_type", event.Type)
 	}
 
-	// Siempre responder 200 OK a Stripe
+	// 200 aunque el evento no se haya podido leer: reintentarlo daría lo mismo.
+	// Cuando un evento escriba en la base y falle, responder 500 para que Stripe
+	// lo reintente (docs/ERROR_HANDLING.md).
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte(`{"status":"ok"}`))

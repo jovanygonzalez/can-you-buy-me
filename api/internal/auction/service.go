@@ -13,16 +13,18 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	db "github.com/can-you-buy-me/db/sqlc"
+	"github.com/can-you-buy-me/internal/apperr"
 )
 
 // txTimeout limita cuánto puede tardar una transacción del motor.
 const txTimeout = 5 * time.Second
 
 var (
-	ErrNotFound      = errors.New("auction not found")
-	ErrNotActive     = errors.New("auction is not active")
-	ErrAlreadyOpened = errors.New("auction was already opened")
-	ErrInvalidTime   = errors.New("closing time must be in the future")
+	ErrNotFound         = apperr.New(apperr.AuctionNotFound, "auction not found")
+	ErrNotActive        = apperr.New(apperr.AuctionNotActive, "auction is not active")
+	ErrAlreadyOpened    = apperr.New(apperr.AuctionAlreadyOpened, "auction was already opened")
+	ErrInvalidTime      = apperr.InvalidField("closes_at", apperr.Invalid, "closing time must be in the future")
+	ErrInvalidExtension = apperr.InvalidField("minutes", apperr.Invalid, "minutes must be positive")
 )
 
 // Rejection es el motivo por el que no se aceptó una puja.
@@ -107,6 +109,9 @@ func (s *Service) PlaceBid(ctx context.Context, auctionID, userID int32, amount 
 			AuctionID: auctionID, UserID: userID, AmountCents: int64(amount),
 			ClosesAt: timestamptz(st.ClosesAt), Version: st.Version,
 		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, apperr.ErrAccountRemoved
+		}
 		if err != nil {
 			return false, fmt.Errorf("apply bid: %w", err)
 		}
@@ -157,7 +162,7 @@ func (s *Service) Open(ctx context.Context, auctionID int32, closesAt time.Time)
 // venció, desde ahora.
 func (s *Service) Extend(ctx context.Context, auctionID int32, extra time.Duration) (State, error) {
 	if extra <= 0 {
-		return State{}, ErrInvalidTime
+		return State{}, ErrInvalidExtension
 	}
 	return s.change(ctx, auctionID, func(ctx context.Context, q *db.Queries, st *State) (bool, error) {
 		if st.Status != statusActive || st.ClosesAt.IsZero() {

@@ -5,22 +5,19 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	db "github.com/can-you-buy-me/db/sqlc"
 	"github.com/can-you-buy-me/internal/account"
-	"github.com/can-you-buy-me/internal/middleware"
+	"github.com/can-you-buy-me/internal/apperr"
 	accountpb "github.com/can-you-buy-me/pkg/gen/account/v1"
 	pb "github.com/can-you-buy-me/pkg/gen/purchase/v1"
 )
 
-var errPurchaseNotFound = status.Error(codes.NotFound, "purchase not found")
+var errPurchaseNotFound = apperr.New(apperr.PurchaseNotFound, "purchase not found")
 
 // PurchaseHandler muestra a cada usuario lo que ganó. Las compras las crea el
 // cierre de la subasta (internal/auction).
@@ -38,19 +35,19 @@ func NewPurchaseHandler(pool *pgxpool.Pool, queries *db.Queries) *PurchaseHandle
 // ListMyPurchases devuelve las compras del usuario, de la más reciente a la
 // más antigua.
 func (h *PurchaseHandler) ListMyPurchases(ctx context.Context, _ *pb.ListMyPurchasesRequest) (*pb.ListMyPurchasesResponse, error) {
-	userID, ok := middleware.GetUserIDFromContext(ctx)
-	if !ok {
-		return nil, status.Error(codes.Unauthenticated, "user_id not found in context")
-	}
-	rows, err := h.queries.ListPurchasesByUser(ctx, userID)
+	user, err := activeUser(ctx, h.queries)
 	if err != nil {
-		return nil, purchaseError("list", userID, err)
+		return nil, err
+	}
+	rows, err := h.queries.ListPurchasesByUser(ctx, user.ID)
+	if err != nil {
+		return nil, fmt.Errorf("list purchases: %w", err)
 	}
 	out := &pb.ListMyPurchasesResponse{}
 	for _, row := range rows {
 		purchase, err := purchaseToProto(row)
 		if err != nil {
-			return nil, purchaseError("read", userID, err)
+			return nil, err
 		}
 		out.Purchases = append(out.Purchases, purchase)
 	}
@@ -59,28 +56,28 @@ func (h *PurchaseHandler) ListMyPurchases(ctx context.Context, _ *pb.ListMyPurch
 
 // SetPurchaseAddress cambia a dónde se envía una compra que todavía no sale.
 func (h *PurchaseHandler) SetPurchaseAddress(ctx context.Context, req *pb.SetPurchaseAddressRequest) (*pb.Purchase, error) {
-	userID, ok := middleware.GetUserIDFromContext(ctx)
-	if !ok {
-		return nil, status.Error(codes.Unauthenticated, "user_id not found in context")
+	user, err := activeUser(ctx, h.queries)
+	if err != nil {
+		return nil, err
 	}
 	address, err := account.CleanAddress(addressFromProto(req.GetAddress()))
 	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, err.Error())
+		return nil, err
 	}
-	key := db.GetUserPurchaseParams{AuctionID: req.AuctionId, UserID: userID}
+	key := db.GetUserPurchaseParams{AuctionID: req.AuctionId, UserID: user.ID}
 	current, err := h.queries.GetUserPurchase(ctx, key)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errPurchaseNotFound
 	}
 	if err != nil {
-		return nil, purchaseError("load", userID, err)
+		return nil, fmt.Errorf("load purchase: %w", err)
 	}
 	if address.Country != current.CountryCode {
-		return nil, status.Errorf(codes.InvalidArgument, "country_code must be %s", current.CountryCode)
+		return nil, apperr.InvalidField("address.country_code", apperr.Invalid, "country_code must be "+current.CountryCode)
 	}
 	data, err := json.Marshal(address)
 	if err != nil {
-		return nil, purchaseError("encode address", userID, err)
+		return nil, fmt.Errorf("encode address: %w", err)
 	}
 
 	var saved db.Purchase
@@ -88,16 +85,16 @@ func (h *PurchaseHandler) SetPurchaseAddress(ctx context.Context, req *pb.SetPur
 		q := h.queries.WithTx(tx)
 		// La consulta vuelve a comprobar que no haya salido mientras tanto.
 		updated, err := q.SetPurchaseAddress(ctx, db.SetPurchaseAddressParams{
-			AuctionID: req.AuctionId, UserID: userID, Address: data,
+			AuctionID: req.AuctionId, UserID: user.ID, Address: data,
 		})
 		if err != nil {
 			return err
 		}
 		if updated == 0 {
-			return status.Error(codes.FailedPrecondition, "purchase was already shipped")
+			return apperr.New(apperr.PurchaseShipped, "purchase was already shipped")
 		}
 		if err := q.AddAddressIfMissing(ctx, db.AddAddressIfMissingParams{
-			UserID:        userID,
+			UserID:        user.ID,
 			CountryCode:   address.Country,
 			Recipient:     address.Recipient,
 			Phone:         address.Phone,
@@ -113,7 +110,7 @@ func (h *PurchaseHandler) SetPurchaseAddress(ctx context.Context, req *pb.SetPur
 		// Sin la dirección: la auditoría no guarda datos personales.
 		if err := q.CreateAuditLog(ctx, db.CreateAuditLogParams{
 			EventType: "purchase_address_set",
-			UserID:    pgtype.Int4{Int32: userID, Valid: true},
+			UserID:    pgtype.Int4{Int32: user.ID, Valid: true},
 			AuctionID: pgtype.Int4{Int32: req.AuctionId, Valid: true},
 		}); err != nil {
 			return err
@@ -121,17 +118,10 @@ func (h *PurchaseHandler) SetPurchaseAddress(ctx context.Context, req *pb.SetPur
 		saved, err = q.GetUserPurchase(ctx, key)
 		return err
 	})
-	if status.Code(err) == codes.FailedPrecondition {
-		return nil, err
-	}
 	if err != nil {
-		return nil, purchaseError("set address", userID, err)
+		return nil, fmt.Errorf("set purchase address: %w", err)
 	}
-	out, err := purchaseToProto(saved)
-	if err != nil {
-		return nil, purchaseError("read", userID, err)
-	}
-	return out, nil
+	return purchaseToProto(saved)
 }
 
 // stageOf resume en qué va una compra. Primero lo que ya pasó; después, lo que
@@ -189,12 +179,4 @@ func purchaseToProto(p db.Purchase) (*pb.Purchase, error) {
 		}
 	}
 	return out, nil
-}
-
-func purchaseError(action string, userID int32, err error) error {
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return status.FromContextError(err).Err()
-	}
-	slog.Error("purchase request failed", "action", action, "user_id", userID, "error", err)
-	return status.Error(codes.Internal, "could not process purchase request")
 }

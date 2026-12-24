@@ -2,6 +2,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ErrorDetailSchema, ErrorReason } from "@/lib/grpc/gen/v1/errors_pb";
 import { account, auctionClient, newAuction } from "@/lib/testing/fake-backend";
 import { after, signIn, useFakeClock, wait } from "@/lib/testing/live";
 import { useLiveAuction } from "@/lib/use-live-auction";
@@ -107,6 +108,20 @@ describe("puja que no entra", () => {
     );
     await after(() => card().placeBid(1000));
     expect(card()).toMatchObject({ rejection: reason, sending: false });
+  });
+
+  it("la cuenta ya no existe", async () => {
+    const { card } = await open();
+    vi.spyOn(auctionClient, "placeBid").mockRejectedValue(
+      new ConnectError("", Code.Unauthenticated, undefined, [
+        {
+          desc: ErrorDetailSchema,
+          value: { reason: ErrorReason.ACCOUNT_REMOVED },
+        },
+      ]),
+    );
+    await after(() => card().placeBid(1000));
+    expect(card()).toMatchObject({ rejection: "removed", sending: false });
   });
 
   it("si se pierde la respuesta pero la puja entró, vas ganando", async () => {

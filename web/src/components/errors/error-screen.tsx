@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 
 import { ErrorArt, type ErrorKind } from "@/components/errors/error-art";
+import { useMarket } from "@/components/market-context";
 import { buttonVariants } from "@/components/ui/button";
 import { supportHref, SUPPORT_EMAIL } from "@/lib/contact";
+import { marketPath } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
 interface ErrorScreenProps {
@@ -35,6 +37,7 @@ function Support({ lead }: { lead: string }) {
 function content(
   kind: ErrorKind,
   { onRetry, loginHref }: Omit<ErrorScreenProps, "kind">,
+  { country, t }: ReturnType<typeof useMarket>,
 ): { title: string; body: string; actions: ReactNode; note?: ReactNode } {
   const retry = (
     <button type="button" onClick={onRetry} className={PRIMARY}>
@@ -55,15 +58,15 @@ function content(
   switch (kind) {
     case "notFound":
       return {
-        title: "Esta página no existe",
-        body: "Puede que el enlace esté incompleto o que la página haya cambiado de lugar.",
+        title: t.notFound.title,
+        body: t.notFound.body,
         actions: (
           <>
-            <a href="/drops" className={PRIMARY}>
-              Ver subastas
+            <a href={marketPath(country, "/drops")} className={PRIMARY}>
+              {t.notFound.auctions}
             </a>
             <a href="/" className={SECONDARY}>
-              Ir al inicio
+              {t.notFound.home}
             </a>
           </>
         ),
@@ -105,7 +108,11 @@ export function ErrorScreen({
   onRetry,
   loginHref = "/login",
 }: ErrorScreenProps) {
-  const { title, body, actions, note } = content(kind, { onRetry, loginHref });
+  const { title, body, actions, note } = content(
+    kind,
+    { onRetry, loginHref },
+    useMarket(),
+  );
 
   // En pantallas angostas la ilustración queda arriba del texto.
   return (

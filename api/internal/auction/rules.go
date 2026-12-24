@@ -3,9 +3,10 @@
 package auction
 
 import (
-	"errors"
 	"math"
 	"time"
+
+	"github.com/can-you-buy-me/internal/apperr"
 )
 
 const (
@@ -21,8 +22,11 @@ const (
 	maxCents = 999_999_999_999
 )
 
+// Statuses son los estados que puede tener una subasta.
+var Statuses = []string{statusDraft, statusActive, statusClosed}
+
 // ErrInvalidAmount indica un monto que no es dinero válido.
-var ErrInvalidAmount = errors.New("amount must be positive and have at most two decimals")
+var ErrInvalidAmount = apperr.InvalidField("bid_amount", apperr.Invalid, "amount must be positive and have at most two decimals")
 
 // Cents es dinero en centavos enteros, para comparar sin errores de redondeo.
 type Cents int64

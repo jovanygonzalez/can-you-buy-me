@@ -44,6 +44,7 @@ help:
 # protoc con --go_opt=module crea pkg/gen/<svc>/v1 automaticamente
 proto:
 	@echo Generating protobuf code...
+	protoc $(PROTOC_FLAGS) v1/errors.proto
 	protoc $(PROTOC_FLAGS) v1/health.proto
 	protoc $(PROTOC_FLAGS) v1/auth.proto
 	protoc $(PROTOC_FLAGS) v1/auction.proto

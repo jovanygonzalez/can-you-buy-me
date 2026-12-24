@@ -78,7 +78,12 @@ ORDER BY closes_at;
 -- name: ApplyBid :one
 -- Guarda la puja y mueve la subasta en un solo viaje. Se llama con la subasta
 -- bloqueada, así que el id de la puja respeta el orden de llegada.
-WITH moved AS (
+-- Sin filas = la cuenta no existe o está desactivada, y no cambia nada.
+WITH bidder AS (
+  SELECT u.id, u.alias FROM users u
+  WHERE u.id = sqlc.arg(user_id)::int AND u.is_active IS NOT FALSE
+),
+moved AS (
   UPDATE auctions
   SET
     current_highest_bid = sqlc.arg(amount_cents)::bigint / 100.0,
@@ -86,19 +91,19 @@ WITH moved AS (
     closes_at = sqlc.arg(closes_at)::timestamptz,
     version = sqlc.arg(version)::bigint,
     updated_at = CURRENT_TIMESTAMP
-  WHERE auctions.id = sqlc.arg(auction_id)::int
+  WHERE auctions.id = sqlc.arg(auction_id)::int AND EXISTS (SELECT 1 FROM bidder)
 )
 INSERT INTO bids (auction_id, user_id, bid_amount, created_at, is_valid)
-VALUES (
+SELECT
   sqlc.arg(auction_id)::int,
-  sqlc.arg(user_id)::int,
+  bidder.id,
   sqlc.arg(amount_cents)::bigint / 100.0,
   clock_timestamp(),
   true
-)
+FROM bidder
 RETURNING
   id,
-  COALESCE((SELECT u.alias FROM users u WHERE u.id = sqlc.arg(user_id)::int), '')::text AS alias;
+  COALESCE((SELECT bidder.alias FROM bidder), '')::text AS alias;
 
 -- name: OpenAuction :exec
 UPDATE auctions

@@ -1,9 +1,9 @@
-import { Code, ConnectError } from "@connectrpc/connect";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { TIMEOUT_MS, leaderOf, useAuctionFeed } from "@/lib/auction-feed";
+import { leaderOf, useAuctionFeed } from "@/lib/auction-feed";
 import { useBidHistory } from "@/lib/bid-history";
 import { auctionClient } from "@/lib/grpc";
+import { logError, toAppError } from "@/lib/grpc/errors";
 import { BidRejection } from "@/lib/grpc/gen/v1/auction_pb";
 import type {
   Bid,
@@ -81,23 +81,20 @@ export function useLiveAuction(auctionId: number): {
 
       let reason: RejectionReason | null = null;
       try {
-        const response = await auctionClient.placeBid(
-          { auctionId, bidAmount: amount },
-          { timeoutMs: TIMEOUT_MS },
-        );
+        const response = await auctionClient.placeBid({
+          auctionId,
+          bidAmount: amount,
+        });
         if (response.success) setJustBid(true);
         else if (response.rejection === BidRejection.NOT_OPEN)
           reason = "closed";
         else reason = "outpaced";
       } catch (error) {
-        console.warn("PlaceBid:", error);
-        if (ConnectError.from(error).code === Code.Unauthenticated) {
-          // La sesión ya se borró (interceptors/auth.ts): al siguiente
-          // intento, el card lleva a entrar.
-          reason = "session";
-        } else {
-          reason = "failed";
-        }
+        logError("PlaceBid", error);
+        const { kind } = toAppError(error);
+        // Con "session" y "removed" la sesión ya se borró (interceptors/auth.ts):
+        // al siguiente intento, el card lleva a entrar.
+        reason = kind === "session" || kind === "removed" ? kind : "failed";
       }
       // La respuesta no dice quién va ganando; GetAuction sí.
       await refresh();

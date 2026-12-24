@@ -2,12 +2,11 @@
  * Perfil público de un postor: lo da ProfileService. Las listas son de subastas
  * cerradas; la que está en vivo se lee aparte (use-current-auction.ts).
  */
-import { Code, ConnectError } from "@connectrpc/connect";
 import { useCallback, useEffect, useState } from "react";
 
-import { TIMEOUT_MS } from "@/lib/auction-feed";
 import type { Bidder } from "@/lib/bidder";
 import { profileClient } from "@/lib/grpc";
+import { logError, toAppError, type FailureKind } from "@/lib/grpc/errors";
 import type {
   Bidder as BidderMessage,
   Profile as ProfileMessage,
@@ -82,7 +81,7 @@ export interface Collection {
 export type ProfileState =
   | { status: "loading" }
   | { status: "missing" }
-  | { status: "failed" }
+  | { status: "failed"; kind: FailureKind }
   | { status: "ready"; profile: Profile };
 
 /** Las que caben en una fila. */
@@ -90,7 +89,6 @@ const COLLECTIONS = 3;
 const MAX_ID = 2 ** 31 - 1;
 
 const countryCode = defaultCountry;
-const options = { timeoutMs: TIMEOUT_MS };
 
 const toDate = (ms: bigint) => new Date(Number(ms));
 const toBidder = (message?: BidderMessage): Bidder => ({
@@ -145,19 +143,20 @@ export function useProfile(id: number | null): {
       return;
     }
     let current = true;
-    profileClient.getProfile({ bidderId: id, countryCode }, options).then(
+    profileClient.getProfile({ bidderId: id, countryCode }).then(
       (message) => {
         if (current) setState({ status: "ready", profile: toProfile(message) });
       },
       (error: unknown) => {
         if (!current) return;
-        if (ConnectError.from(error).code === Code.NotFound) {
+        const { kind } = toAppError(error);
+        if (kind === "notFound") {
           setState({ status: "missing" });
           return;
         }
-        console.warn("GetProfile:", error);
+        logError("GetProfile", error);
         setState((before) =>
-          before.status === "ready" ? before : { status: "failed" },
+          before.status === "ready" ? before : { status: "failed", kind },
         );
       },
     );
@@ -192,7 +191,7 @@ export function useCrossings(profile: Profile | null): Crossing[] {
     }
     let current = true;
     profileClient
-      .getHeadToHead({ bidderId: profile.bidder.id, countryCode }, options)
+      .getHeadToHead({ bidderId: profile.bidder.id, countryCode })
       .then(
         (response) => {
           if (!current) return;
@@ -206,7 +205,7 @@ export function useCrossings(profile: Profile | null): Crossing[] {
           );
         },
         (error: unknown) => {
-          console.warn("GetHeadToHead:", error);
+          logError("GetHeadToHead", error);
           if (current) setCrossings([]);
         },
       );
@@ -225,21 +224,19 @@ export function useCollections(enabled: boolean): Collection[] {
   useEffect(() => {
     if (!enabled) return;
     let current = true;
-    profileClient
-      .listCollections({ countryCode, limit: COLLECTIONS }, options)
-      .then(
-        (response) => {
-          if (!current) return;
-          setCollections(
-            response.collections.map(({ bidder, auctionIds, total }) => ({
-              bidder: toBidder(bidder),
-              pieceIds: auctionIds,
-              total,
-            })),
-          );
-        },
-        (error: unknown) => console.warn("ListCollections:", error),
-      );
+    profileClient.listCollections({ countryCode, limit: COLLECTIONS }).then(
+      (response) => {
+        if (!current) return;
+        setCollections(
+          response.collections.map(({ bidder, auctionIds, total }) => ({
+            bidder: toBidder(bidder),
+            pieceIds: auctionIds,
+            total,
+          })),
+        );
+      },
+      (error: unknown) => logError("ListCollections", error),
+    );
     return () => {
       current = false;
     };

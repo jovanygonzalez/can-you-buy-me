@@ -401,7 +401,7 @@ export const AuctionService: GenService<{
     output: typeof ListAuctionsResponseSchema;
   },
   /**
-   * Público, igual que GetAuction. NOT_FOUND si la subasta no existe.
+   * Público, igual que GetAuction. AUCTION_NOT_FOUND si la subasta no existe.
    *
    * @generated from rpc auction.v1.AuctionService.ListBids
    */

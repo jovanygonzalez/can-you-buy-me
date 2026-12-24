@@ -4,17 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	db "github.com/can-you-buy-me/db/sqlc"
+	"github.com/can-you-buy-me/internal/apperr"
 	"github.com/can-you-buy-me/internal/auction"
-	"github.com/can-you-buy-me/internal/middleware"
 	pb "github.com/can-you-buy-me/pkg/gen/auction/v1"
 )
 
@@ -36,16 +34,16 @@ func NewAuctionHandler(queries *db.Queries, service *auction.Service) *AuctionHa
 // PlaceBid registra una puja. Un rechazo por monto o por cierre no es un error
 // gRPC: responde success=false con el motivo y el estado actual.
 func (h *AuctionHandler) PlaceBid(ctx context.Context, req *pb.PlaceBidRequest) (*pb.PlaceBidResponse, error) {
-	userID, ok := middleware.GetUserIDFromContext(ctx)
-	if !ok {
-		return nil, status.Error(codes.Unauthenticated, "user_id not found in context")
+	userID, err := sessionUser(ctx)
+	if err != nil {
+		return nil, err
 	}
 	if req.AuctionId <= 0 {
-		return nil, status.Error(codes.InvalidArgument, "auction_id must be positive")
+		return nil, auction.ErrNotFound
 	}
 	amount, err := auction.CentsFrom(req.BidAmount)
 	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, err.Error())
+		return nil, err
 	}
 
 	// TODO: exigir tarjeta ANTES de aceptar pujas reales. Falta que el webhook de
@@ -53,14 +51,8 @@ func (h *AuctionHandler) PlaceBid(ctx context.Context, req *pb.PlaceBidRequest) 
 	// bloquearía todas las pujas.
 
 	result, err := h.service.PlaceBid(ctx, req.AuctionId, userID, amount)
-	switch {
-	case errors.Is(err, auction.ErrNotFound):
-		return nil, status.Error(codes.NotFound, "auction not found")
-	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
-		return nil, status.FromContextError(err).Err()
-	case err != nil:
-		slog.Error("place bid failed", "error", err, "auction_id", req.AuctionId, "user_id", userID)
-		return nil, status.Error(codes.Internal, "could not place bid")
+	if err != nil {
+		return nil, fmt.Errorf("place bid in auction %d: %w", req.AuctionId, err)
 	}
 
 	st := result.State
@@ -91,11 +83,10 @@ func (h *AuctionHandler) PlaceBid(ctx context.Context, req *pb.PlaceBidRequest) 
 func (h *AuctionHandler) GetAuction(ctx context.Context, req *pb.GetAuctionRequest) (*pb.Auction, error) {
 	row, err := h.queries.GetAuctionByID(ctx, req.AuctionId)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, status.Error(codes.NotFound, "auction not found")
+		return nil, auction.ErrNotFound
 	}
 	if err != nil {
-		slog.Error("get auction failed", "error", err, "auction_id", req.AuctionId)
-		return nil, status.Error(codes.Internal, "could not load auction")
+		return nil, fmt.Errorf("get auction %d: %w", req.AuctionId, err)
 	}
 	out := auctionToProto(row.Auction, row.ServerNow.Time)
 	out.HighestBidderAlias = row.HighestBidderAlias
@@ -108,16 +99,14 @@ func (h *AuctionHandler) ListBids(ctx context.Context, req *pb.ListBidsRequest) 
 	// Primero la versión: así la lista nunca está más atrasada de lo que dice.
 	row, err := h.queries.GetAuctionByID(ctx, req.AuctionId)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, status.Error(codes.NotFound, "auction not found")
+		return nil, auction.ErrNotFound
 	}
 	if err != nil {
-		slog.Error("list bids: load auction failed", "error", err, "auction_id", req.AuctionId)
-		return nil, status.Error(codes.Internal, "could not load bids")
+		return nil, fmt.Errorf("get auction %d: %w", req.AuctionId, err)
 	}
 	bids, err := h.queries.ListBidHistory(ctx, db.ListBidHistoryParams{AuctionID: req.AuctionId, Limit: maxHistory})
 	if err != nil {
-		slog.Error("list bids failed", "error", err, "auction_id", req.AuctionId)
-		return nil, status.Error(codes.Internal, "could not load bids")
+		return nil, fmt.Errorf("list bids of auction %d: %w", req.AuctionId, err)
 	}
 
 	out := &pb.ListBidsResponse{
@@ -139,6 +128,9 @@ func (h *AuctionHandler) ListBids(ctx context.Context, req *pb.ListBidsRequest) 
 
 // ListAuctions devuelve el catálogo (filtrable por status).
 func (h *AuctionHandler) ListAuctions(ctx context.Context, req *pb.ListAuctionsRequest) (*pb.ListAuctionsResponse, error) {
+	if req.Status != "" && !slices.Contains(auction.Statuses, req.Status) {
+		return nil, apperr.InvalidField("status", apperr.Invalid, "unknown auction status")
+	}
 	limit := req.Limit
 	// Es público: limitar cuánto se puede pedir de una vez.
 	if limit <= 0 || limit > 100 {
@@ -164,13 +156,11 @@ func (h *AuctionHandler) ListAuctions(ctx context.Context, req *pb.ListAuctionsR
 		})
 	}
 	if err != nil {
-		slog.Error("list auctions failed", "error", err)
-		return nil, status.Error(codes.Internal, "could not list auctions")
+		return nil, fmt.Errorf("list auctions: %w", err)
 	}
 	now, err := h.queries.DatabaseNow(ctx)
 	if err != nil {
-		slog.Error("read clock failed", "error", err)
-		return nil, status.Error(codes.Internal, "could not list auctions")
+		return nil, fmt.Errorf("read clock: %w", err)
 	}
 
 	out := make([]*pb.Auction, 0, len(rows))

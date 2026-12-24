@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { SessionEnded } from "@/components/errors/session-ended";
 import { BidRow } from "@/components/live/bid-row";
 import {
   AccessLayout,
@@ -9,7 +10,7 @@ import {
 import { AliasField } from "@/components/login/alias-field";
 import { Button } from "@/components/ui/button";
 import {
-  SAVE_ERROR,
+  aliasSaveError,
   bidderNumber,
   canSave,
   checkAlias,
@@ -19,11 +20,15 @@ import {
   suggestAliases,
 } from "@/lib/alias";
 import { isAuthenticated } from "@/lib/auth";
+import { logError } from "@/lib/grpc/errors";
 import { loginPath, readNext } from "@/lib/next-path";
+import { useLostSession } from "@/lib/use-session";
 
 /** Isla de /login/alias: el nombre público con el que se puja. */
 export default function AliasForm({ photo }: { photo: AccessPhoto }) {
   const [signedIn] = useState(isAuthenticated);
+  // Venció o borraron la cuenta con esta página abierta.
+  const lost = useLostSession();
   const [number] = useState(bidderNumber);
   const [alias, setAlias] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -45,7 +50,7 @@ export default function AliasForm({ photo }: { photo: AccessPhoto }) {
     async function start() {
       // Si falla, se sigue: se puede escribir el alias o usar el número.
       const saved = await loadAlias().catch((reason: unknown) => {
-        console.error("Could not load account", reason);
+        logError("GetAccount", reason);
         return "";
       });
       if (!active) return;
@@ -74,7 +79,7 @@ export default function AliasForm({ photo }: { photo: AccessPhoto }) {
       setFree((known) => [...known, ...ideas]);
       return ideas;
     } catch (reason) {
-      console.error("Could not suggest aliases", reason);
+      logError("SuggestAliases", reason);
       return [];
     } finally {
       setLoading(false);
@@ -105,8 +110,8 @@ export default function AliasForm({ photo }: { photo: AccessPhoto }) {
       const lower = alias.toLowerCase();
       setTaken((known) => [...known, lower]);
     } catch (reason) {
-      console.error("Could not save alias", reason);
-      setError(SAVE_ERROR);
+      logError("SetAlias", reason);
+      setError(aliasSaveError(reason));
     }
     setSaving(false);
   }
@@ -118,6 +123,13 @@ export default function AliasForm({ photo }: { photo: AccessPhoto }) {
   }
 
   if (!signedIn) return null;
+  if (lost) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <SessionEnded lost={lost} next={readNext()} />
+      </div>
+    );
+  }
 
   return (
     <AccessLayout

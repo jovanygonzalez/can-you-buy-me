@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { Address } from "@/lib/address";
+import { ErrorReason, logError, toAppError } from "@/lib/grpc/errors";
 import type { Country } from "@/lib/market";
+import { failureText } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 
 interface FieldSpec {
@@ -24,6 +26,10 @@ interface FieldSpec {
   /** Ocupa las dos columnas. */
   wide?: boolean;
 }
+
+/** Nombre del campo en los errores del backend: "address.postal_code". */
+const serverField = (name: keyof Address) =>
+  `address.${name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}`;
 
 const digits = (value: string) => value.replace(/[\s()+.-]/g, "");
 
@@ -173,7 +179,7 @@ export function AddressForm({
   const id = useId();
   const [invalid, setInvalid] = useState<ReadonlySet<keyof Address>>(new Set());
   const [saving, setSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -193,20 +199,38 @@ export function AddressForm({
           error !== undefined && !pattern.test(address[name]),
       )
       .map(({ name }) => name);
-    setInvalid(new Set(failed));
-    if (failed.length === 0) {
-      setSaving(true);
-      setSaveFailed(false);
-      try {
-        await onSave(address);
-      } catch (error) {
-        console.error("Could not save address", error);
-        setSaveFailed(true);
-      }
-      setSaving(false);
-      return;
+    setSaveError(null);
+    if (failed.length > 0) return reject(form, failed);
+    setInvalid(new Set());
+    setSaving(true);
+    try {
+      await onSave(address);
+    } catch (error) {
+      explain(error, form);
     }
-    form.querySelector<HTMLInputElement>(`[name="${failed[0]}"]`)?.focus();
+    setSaving(false);
+  }
+
+  /** Marca los campos y lleva al primero. */
+  function reject(form: HTMLFormElement, names: (keyof Address)[]) {
+    setInvalid(new Set(names));
+    form.querySelector<HTMLInputElement>(`[name="${names[0]}"]`)?.focus();
+  }
+
+  function explain(error: unknown, form: HTMLFormElement) {
+    logError("Save address", error);
+    const { kind, reason, fields: rejected } = toAppError(error);
+    const paths = rejected.map(({ field }) => field);
+    // Los opcionales no tienen mensaje propio.
+    const names = fields
+      .filter(({ name, error }) => error && paths.includes(serverField(name)))
+      .map(({ name }) => name);
+    if (names.length > 0) return reject(form, names);
+    setSaveError(
+      reason === ErrorReason.PURCHASE_SHIPPED
+        ? t.address.shipped
+        : `${t.address.saveError} ${failureText(kind, country)}`,
+    );
   }
 
   function clearError(name: keyof Address) {
@@ -280,9 +304,9 @@ export function AddressForm({
           </Button>
         )}
       </div>
-      {saveFailed && (
+      {saveError && (
         <FieldError className="text-[15px] leading-[21px]">
-          {t.address.saveError}
+          {saveError}
         </FieldError>
       )}
       {note && (

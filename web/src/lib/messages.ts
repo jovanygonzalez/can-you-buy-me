@@ -1,4 +1,5 @@
-import type { Country } from "@/lib/market";
+import type { FailureKind } from "@/lib/grpc/errors";
+import { defaultCountry, type Country } from "@/lib/market";
 
 /**
  * Textos del recorrido que existe en más de un país: encabezado, catálogo y
@@ -125,6 +126,10 @@ const es = {
       title: "Tu sesión terminó",
       detail: () => "Tu puja no entró. Puja otra vez para volver a entrar.",
     },
+    removed: {
+      title: "Esta cuenta ya no existe",
+      detail: () => "Tu puja no entró. Para pujar, entra con otra cuenta.",
+    },
     failed: {
       title: "No pudimos confirmar tu puja",
       detail: () => "Revisa si vas ganando antes de intentar otra vez.",
@@ -139,9 +144,22 @@ const es = {
     question: "¿A dónde la enviamos?",
     save: "Guardar dirección",
     saving: "Guardando…",
-    saveError:
-      "No pudimos guardar tu dirección. Revisa tu conexión e inténtalo de nuevo.",
+    saveError: "No pudimos guardar tu dirección.",
+    shipped: "Esta compra ya salió y su dirección no se puede cambiar.",
     cancel: "Cancelar",
+  },
+  failure: {
+    offline: "Revisa tu conexión e inténtalo de nuevo.",
+    timeout: "Tardó demasiado. Revisa tu conexión e inténtalo de nuevo.",
+    server: "La falla es nuestra. Inténtalo de nuevo en un momento.",
+    retry: "Intentar de nuevo",
+    crashed: "Esta parte de la página falló",
+  },
+  notFound: {
+    title: "Esta página no existe",
+    body: "Puede que el enlace esté incompleto o que la página haya cambiado de lugar.",
+    auctions: "Ver subastas",
+    home: "Ir al inicio",
   },
 };
 
@@ -269,6 +287,11 @@ const pt: Messages = {
       title: "Sua sessão terminou",
       detail: () => "Seu lance não entrou. Dê o lance de novo para entrar.",
     },
+    removed: {
+      title: "Esta conta não existe mais",
+      detail: () =>
+        "Seu lance não entrou. Para dar lances, entre com outra conta.",
+    },
     failed: {
       title: "Não foi possível confirmar seu lance",
       detail: () => "Veja se você está ganhando antes de tentar de novo.",
@@ -283,10 +306,34 @@ const pt: Messages = {
     question: "Para onde enviamos?",
     save: "Salvar endereço",
     saving: "Salvando…",
-    saveError:
-      "Não foi possível salvar seu endereço. Verifique sua conexão e tente de novo.",
+    saveError: "Não foi possível salvar seu endereço.",
+    shipped: "Esta compra já saiu e o endereço não pode mais ser alterado.",
     cancel: "Cancelar",
+  },
+  failure: {
+    offline: "Verifique sua conexão e tente de novo.",
+    timeout: "Demorou demais. Verifique sua conexão e tente de novo.",
+    server: "A falha é nossa. Tente de novo em um momento.",
+    retry: "Tentar de novo",
+    crashed: "Esta parte da página falhou",
+  },
+  notFound: {
+    title: "Esta página não existe",
+    body: "O link pode estar incompleto ou a página pode ter mudado de lugar.",
+    auctions: "Ver leilões",
+    home: "Ir para o início",
   },
 };
 
 export const messages: Record<Country, Messages> = { MX: es, BR: pt };
+
+/** Qué hacer después de un error, según de quién es la falla. */
+export function failureText(
+  kind: FailureKind,
+  country: Country = defaultCountry,
+): string {
+  const { failure } = messages[country];
+  return kind === "offline" || kind === "timeout"
+    ? failure[kind]
+    : failure.server;
+}

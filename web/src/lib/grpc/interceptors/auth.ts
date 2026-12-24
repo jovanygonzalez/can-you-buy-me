@@ -1,6 +1,7 @@
-import { Code, ConnectError, type Interceptor } from "@connectrpc/connect";
+import type { Interceptor } from "@connectrpc/connect";
 
-import { clearSession, getToken } from "@/lib/auth";
+import { endSession, getSessionEnd, getToken } from "@/lib/auth";
+import { toAppError } from "@/lib/grpc/errors";
 
 /**
  * Adjunta el JWT como `Authorization: Bearer <token>` a cada request
@@ -15,15 +16,18 @@ import { clearSession, getToken } from "@/lib/auth";
  */
 export const authInterceptor: Interceptor = (next) => async (req) => {
   const token = getToken();
-  if (!token) return next(req);
-
-  req.header.set("Authorization", `Bearer ${token}`);
+  if (token) req.header.set("Authorization", `Bearer ${token}`);
   try {
     return await next(req);
   } catch (error) {
-    const rejected = ConnectError.from(error).code === Code.Unauthenticated;
+    const { kind } = toAppError(error);
+    if (kind !== "session" && kind !== "removed") throw error;
+    // Sin token solo importa si el guardado venció con la página abierta.
+    const wasSignedIn = token !== null || getSessionEnd() === "expired";
     // Mientras respondía pudo entrar con otra cuenta: esa sesión no se toca.
-    if (rejected && getToken() === token) clearSession();
+    if (wasSignedIn && getToken() === token) {
+      endSession(kind === "removed" ? "removed" : "expired");
+    }
     throw error;
   }
 };

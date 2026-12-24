@@ -3,17 +3,19 @@
 package account
 
 import (
-	"errors"
-	"fmt"
 	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/can-you-buy-me/internal/apperr"
+	pb "github.com/can-you-buy-me/pkg/gen/errors/v1"
 )
 
 var (
-	ErrInvalidAlias  = errors.New("alias must be 3 to 20 letters, digits or underscores")
-	ErrReservedAlias = errors.New("alias is reserved")
+	ErrInvalidAlias = apperr.InvalidField("alias", apperr.Invalid, "alias must be 3 to 20 letters, digits or underscores")
+	// ErrAliasTaken también cubre los reservados: no se dice cuáles son.
+	ErrAliasTaken = apperr.New(apperr.AliasTaken, "alias is not available").WithField("alias", apperr.Invalid)
 )
 
 var (
@@ -32,7 +34,7 @@ func CleanAlias(alias string) (string, error) {
 		return "", ErrInvalidAlias
 	}
 	if reservedAlias.MatchString(strings.ToLower(alias)) {
-		return "", ErrReservedAlias
+		return "", ErrAliasTaken
 	}
 	return alias, nil
 }
@@ -71,12 +73,17 @@ var countries = map[string]countryRules{
 
 var separators = strings.NewReplacer(" ", "", "(", "", ")", "", "+", "", ".", "", "-", "")
 
-// CleanAddress devuelve la dirección como se guarda, o un error que nombra el
-// campo inválido.
+// CleanAddress devuelve la dirección como se guarda, o un error que nombra
+// todos los campos inválidos.
 func CleanAddress(a Address) (Address, error) {
 	rules, ok := countries[a.Country]
 	if !ok {
-		return Address{}, errors.New("country_code must be MX or BR")
+		return Address{}, apperr.InvalidField("address.country_code", apperr.Invalid, "country_code must be MX or BR")
+	}
+
+	invalid := apperr.New(apperr.InvalidFields, "address has invalid fields")
+	reject := func(field string, problem pb.FieldProblem) {
+		invalid = invalid.WithField("address."+field, problem)
 	}
 
 	// Los límites son los de la tabla addresses.
@@ -94,26 +101,28 @@ func CleanAddress(a Address) (Address, error) {
 		{"references", &a.References, 500, true},
 	} {
 		*field.value = strings.TrimSpace(*field.value)
-		if *field.value == "" && !field.optional {
-			return Address{}, fmt.Errorf("%s is required", field.name)
-		}
-		if utf8.RuneCountInString(*field.value) > field.max {
-			return Address{}, fmt.Errorf("%s must be at most %d characters", field.name, field.max)
-		}
-		if strings.ContainsFunc(*field.value, unicode.IsControl) {
-			return Address{}, fmt.Errorf("%s has invalid characters", field.name)
+		switch {
+		case *field.value == "" && !field.optional:
+			reject(field.name, apperr.Required)
+		case utf8.RuneCountInString(*field.value) > field.max:
+			reject(field.name, apperr.TooLong)
+		case strings.ContainsFunc(*field.value, unicode.IsControl):
+			reject(field.name, apperr.Invalid)
 		}
 	}
 
-	phone := rules.phone.FindStringSubmatch(separators.Replace(a.Phone))
-	if phone == nil {
-		return Address{}, errors.New("phone is not valid for the country")
+	if phone := rules.phone.FindStringSubmatch(separators.Replace(a.Phone)); phone != nil {
+		a.Phone = phone[1]
+	} else {
+		reject("phone", apperr.Invalid)
 	}
-	a.Phone = phone[1]
 
 	a.PostalCode = separators.Replace(a.PostalCode)
 	if !rules.postalCode.MatchString(a.PostalCode) {
-		return Address{}, errors.New("postal_code is not valid for the country")
+		reject("postal_code", apperr.Invalid)
+	}
+	if len(invalid.Fields) > 0 {
+		return Address{}, invalid
 	}
 	return a, nil
 }

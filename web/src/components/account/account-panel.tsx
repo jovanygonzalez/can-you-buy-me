@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { AccountMain } from "@/components/account/account-main";
 import {
   AccountSection,
   SavedValue,
@@ -8,6 +9,8 @@ import { AddressSection } from "@/components/account/address-section";
 import { AliasSection } from "@/components/account/alias-section";
 import { CardSection } from "@/components/account/card-section";
 import { CurrentPurchase } from "@/components/account/current-purchase";
+import { ErrorBoundary } from "@/components/errors/error-boundary";
+import { SessionEnded } from "@/components/errors/session-ended";
 import { Button } from "@/components/ui/button";
 import { useAddress, type Address, type SavedAddress } from "@/lib/address";
 import { clearSession, getEmail, getProvider } from "@/lib/auth";
@@ -31,16 +34,26 @@ import { useRequireSession } from "@/lib/use-session";
 
 /**
  * Isla de /account. Se monta con client:only: son datos privados y no deben
- * quedar en el HTML estático. Sin sesión lleva a entrar. En desarrollo,
+ * quedar en el HTML estático. Pone su propio <main>, porque una sesión vencida
+ * reemplaza la página entera. Sin sesión lleva a entrar. En desarrollo,
  * `?cuenta=` y `?etapa=` muestran datos de ejemplo.
  */
 export default function AccountPanel({ pieces }: { pieces: PurchasePieces }) {
-  const signedIn = useRequireSession();
-  if (!signedIn) return null;
-  return isSimulated("cuenta") || isSimulated("etapa") ? (
-    <SampleAccount />
-  ) : (
-    <MyAccount pieces={pieces} />
+  const session = useRequireSession();
+  if (session !== null && session !== "in") {
+    return <SessionEnded lost={session} />;
+  }
+  return (
+    <AccountMain>
+      <ErrorBoundary>
+        {session &&
+          (isSimulated("cuenta") || isSimulated("etapa") ? (
+            <SampleAccount />
+          ) : (
+            <MyAccount pieces={pieces} />
+          ))}
+      </ErrorBoundary>
+    </AccountMain>
   );
 }
 
@@ -71,7 +84,8 @@ function SampleAccount() {
       view={view}
       address={{
         address,
-        failed: false,
+        failure: null,
+        retry: () => {},
         save: async (next) => setAddress(next),
       }}
       purchase={

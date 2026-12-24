@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/can-you-buy-me/internal/apperr"
 )
 
 func TestCleanAlias(t *testing.T) {
@@ -19,9 +21,9 @@ func TestCleanAlias(t *testing.T) {
 		{strings.Repeat("ñ", 20), strings.Repeat("ñ", 20), nil},
 		{strings.Repeat("a", 21), "", ErrInvalidAlias},
 		{"dos palabras", "", ErrInvalidAlias},
-		{"Admin", "", ErrReservedAlias},
-		{"Postor_482", "", ErrReservedAlias},
-		{"postor482", "", ErrReservedAlias},
+		{"Admin", "", ErrAliasTaken},
+		{"Postor_482", "", ErrAliasTaken},
+		{"postor482", "", ErrAliasTaken},
 		{"postor_feliz", "postor_feliz", nil},
 	} {
 		got, err := CleanAlias(tc.in)
@@ -75,8 +77,17 @@ func TestCleanAddressRejects(t *testing.T) {
 	} {
 		a := validAddress("MX")
 		change(&a)
-		if _, err := CleanAddress(a); err == nil || !strings.HasPrefix(err.Error(), field) {
+		_, err := CleanAddress(a)
+		var invalid *apperr.Error
+		if !errors.As(err, &invalid) || len(invalid.Fields) != 1 || invalid.Fields[0].Field != "address."+field {
 			t.Errorf("%s: got %v", field, err)
 		}
+	}
+
+	// Sin nada escrito señala todos los obligatorios.
+	_, err := CleanAddress(Address{Country: "MX"})
+	var invalid *apperr.Error
+	if !errors.As(err, &invalid) || len(invalid.Fields) != 7 {
+		t.Errorf("empty address: %v", err)
 	}
 }

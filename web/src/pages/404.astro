@@ -1,0 +1,14 @@
+---
+import NotFound from "@/components/errors/not-found";
+import SiteFooter from "@/components/site-footer.astro";
+import SiteHeader from "@/components/site-header.astro";
+import Layout from "@/layouts/Layout.astro";
+---
+
+<Layout title="Página no encontrada — Can You Buy Me">
+  <div class="flex min-h-screen flex-col">
+    <SiteHeader />
+    <NotFound client:load />
+    <SiteFooter />
+  </div>
+</Layout>

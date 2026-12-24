@@ -18,7 +18,8 @@ export type Standing = "neutral" | "winning" | "outbid";
 export type Connection = "live" | "reconnecting" | "restored";
 
 /** Por qué no entró una puja que en pantalla parecía válida. */
-export type RejectionReason = "outpaced" | "closed" | "session" | "failed";
+export type RejectionReason =
+  "outpaced" | "closed" | "session" | "removed" | "failed";
 
 export interface LiveAuction {
   status: "upcoming" | "open" | "closed";

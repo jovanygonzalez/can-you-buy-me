@@ -8,10 +8,10 @@ option go_package = "github.com/can-you-buy-me/pkg/gen/profile/v1";
 // real, correo, ciudad ni total gastado. Salvo first_bid_at, todo sale de
 // subastas ya cerradas; la subasta en vivo se lee con AuctionService.
 //
-// Cada petición es de un solo país ("MX" | "BR"): INVALID_ARGUMENT con otro.
+// Cada petición es de un solo país ("MX" | "BR"): INVALID_FIELDS con otro.
 // Las listas van de la más reciente a la más antigua.
 service ProfileService {
-  // Público. NOT_FOUND si no existe o desactivó su cuenta.
+  // Público. BIDDER_NOT_FOUND si no existe o desactivó su cuenta.
   rpc GetProfile(GetProfileRequest) returns (Profile);
   // Requiere sesión: compara a quien pregunta (sale del JWT) con otro postor.
   // Vacío si nunca coincidieron o si es tu propio perfil.

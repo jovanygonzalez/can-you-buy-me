@@ -1,13 +1,9 @@
-import { Code, ConnectError } from "@connectrpc/connect";
 import { useEffect, useState } from "react";
 
-import {
-  TIMEOUT_MS,
-  onAuctionState,
-  type AuctionState,
-} from "@/lib/auction-feed";
+import { onAuctionState, type AuctionState } from "@/lib/auction-feed";
 import type { Bidder } from "@/lib/bidder";
 import { auctionClient } from "@/lib/grpc";
+import { logError, toAppError } from "@/lib/grpc/errors";
 
 const RETRY_MS = 5000;
 /** La subasta todavía no está en la base. */
@@ -94,10 +90,9 @@ class BidLog {
     }
     this.loading = true;
     try {
-      const response = await auctionClient.listBids(
-        { auctionId: this.auctionId },
-        { timeoutMs: TIMEOUT_MS },
-      );
+      const response = await auctionClient.listBids({
+        auctionId: this.auctionId,
+      });
       if (this.stopped) return;
       const clockOffset = Date.now() - Number(response.serverNowUnixMs);
       const stored = response.bids.map((bid) => ({
@@ -117,8 +112,8 @@ class BidLog {
       this.loaded = true;
       this.render();
     } catch (error) {
-      console.warn("ListBids:", error);
-      const missing = ConnectError.from(error).code === Code.NotFound;
+      logError("ListBids", error);
+      const missing = toAppError(error).kind === "notFound";
       this.loadIn(missing ? MISSING_RETRY_MS : RETRY_MS);
     } finally {
       this.loading = false;

@@ -6,7 +6,10 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net"
+	"strings"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"google.golang.org/api/idtoken"
@@ -43,7 +46,7 @@ func NewGoogleVerifier(clientID string) ProviderVerifier {
 func (g *googleVerifier) Verify(ctx context.Context, idToken string) (*Identity, error) {
 	payload, err := idtoken.Validate(ctx, idToken, g.clientID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid google id_token: %w", err)
+		return nil, verifyError("google", err)
 	}
 
 	id := &Identity{
@@ -85,7 +88,7 @@ func newAppleVerifier(clientID string, keys oidc.KeySet) ProviderVerifier {
 func (a *appleVerifier) Verify(ctx context.Context, idToken string) (*Identity, error) {
 	token, err := a.verifier.Verify(ctx, idToken)
 	if err != nil {
-		return nil, fmt.Errorf("invalid apple id_token: %w", err)
+		return nil, verifyError("apple", err)
 	}
 	var claims map[string]interface{}
 	if err := token.Claims(&claims); err != nil {
@@ -97,6 +100,22 @@ func (a *appleVerifier) Verify(ctx context.Context, idToken string) (*Identity, 
 		Email:         claimString(claims, "email"),
 		EmailVerified: claimBool(claims, "email_verified"),
 	}, nil
+}
+
+// ErrProviderUnavailable: no se pudieron leer las llaves públicas del proveedor,
+// así que no se sabe si el token es válido.
+var ErrProviderUnavailable = errors.New("login provider unavailable")
+
+func verifyError(provider string, err error) error {
+	var netErr net.Error
+	// Las dos bibliotecas solo dan texto cuando el proveedor responde con error.
+	if errors.As(err, &netErr) ||
+		errors.Is(err, context.DeadlineExceeded) ||
+		strings.Contains(err.Error(), "unable to retrieve cert") ||
+		strings.Contains(err.Error(), "fetching keys") {
+		return fmt.Errorf("%w: %s: %w", ErrProviderUnavailable, provider, err)
+	}
+	return fmt.Errorf("invalid %s id_token: %w", provider, err)
 }
 
 // claimString extrae un claim string de forma segura.

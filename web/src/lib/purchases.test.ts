@@ -116,12 +116,12 @@ it("avisa si no pudo leer y puede reintentar", async () => {
   signIn(1);
   list.mockRejectedValueOnce(new Error("sin red"));
   const { result } = renderHook(() => usePurchases(pieces));
-  await waitFor(() => expect(result.current.failed).toBe(true));
+  await waitFor(() => expect(result.current.failure).toBe("server"));
 
   list.mockResolvedValueOnce(answer());
   act(() => result.current.retry());
   await waitFor(() => expect(result.current.purchases).toEqual([]));
-  expect(result.current.failed).toBe(false);
+  expect(result.current.failure).toBeNull();
 });
 
 it("guarda la dirección solo en la compra elegida", async () => {

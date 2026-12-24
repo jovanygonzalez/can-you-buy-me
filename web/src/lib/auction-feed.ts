@@ -1,8 +1,8 @@
-import { Code, ConnectError } from "@connectrpc/connect";
 import { useSyncExternalStore } from "react";
 
 import type { Bidder } from "@/lib/bidder";
 import { auctionClient } from "@/lib/grpc";
+import { logError, toAppError } from "@/lib/grpc/errors";
 import { subscribeToAuction } from "@/lib/nats";
 
 const TICK_MS = 200;
@@ -15,7 +15,6 @@ const UPCOMING_REFRESH_MS = 30_000;
 const RETRY_MS = 5000;
 /** Sin noticias por ninguna vía, el precio en pantalla ya no es de fiar. */
 const STALE_MS = 15_000;
-export const TIMEOUT_MS = 8000;
 
 /** Lo que cambia con cada `version`. */
 export interface AuctionState {
@@ -106,10 +105,9 @@ class AuctionFeed {
   readonly refresh = async () => {
     this.refreshAt = performance.now() + RETRY_MS;
     try {
-      const auction = await auctionClient.getAuction(
-        { auctionId: this.auctionId },
-        { timeoutMs: TIMEOUT_MS },
-      );
+      const auction = await auctionClient.getAuction({
+        auctionId: this.auctionId,
+      });
       this.terms ??= {
         basePrice: auction.basePrice,
         minRaise: auction.minRaise,
@@ -129,8 +127,8 @@ class AuctionFeed {
         Number(auction.serverNowUnixMs),
       );
     } catch (error) {
-      console.warn("GetAuction:", error);
-      const missing = ConnectError.from(error).code === Code.NotFound;
+      logError("GetAuction", error);
+      const missing = toAppError(error).kind === "notFound";
       this.problem = missing ? "missing" : "error";
       if (missing) this.refreshAt = performance.now() + UPCOMING_REFRESH_MS;
       this.show();

@@ -13,7 +13,7 @@ service PurchaseService {
   rpc ListMyPurchases(ListMyPurchasesRequest) returns (ListMyPurchasesResponse);
   // Solo cambia esta compra, mientras no haya salido. Si la cuenta no tenía
   // dirección en ese país, también queda guardada en la cuenta.
-  // NOT_FOUND si no es suya; FAILED_PRECONDITION si ya salió.
+  // PURCHASE_NOT_FOUND si no es suya; PURCHASE_SHIPPED si ya salió.
   rpc SetPurchaseAddress(SetPurchaseAddressRequest) returns (Purchase);
 }
 

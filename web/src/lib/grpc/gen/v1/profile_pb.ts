@@ -407,14 +407,14 @@ export const CollectionSchema: GenMessage<Collection> = /*@__PURE__*/
  * real, correo, ciudad ni total gastado. Salvo first_bid_at, todo sale de
  * subastas ya cerradas; la subasta en vivo se lee con AuctionService.
  *
- * Cada petición es de un solo país ("MX" | "BR"): INVALID_ARGUMENT con otro.
+ * Cada petición es de un solo país ("MX" | "BR"): INVALID_FIELDS con otro.
  * Las listas van de la más reciente a la más antigua.
  *
  * @generated from service profile.v1.ProfileService
  */
 export const ProfileService: GenService<{
   /**
-   * Público. NOT_FOUND si no existe o desactivó su cuenta.
+   * Público. BIDDER_NOT_FOUND si no existe o desactivó su cuenta.
    *
    * @generated from rpc profile.v1.ProfileService.GetProfile
    */

@@ -13,6 +13,10 @@ export type Provider = "google" | "apple";
 
 const TOKEN_KEY = "cybm_jwt";
 const PROVIDER_KEY = "cybm_provider";
+const END_KEY = "cybm_session_end";
+
+/** Por qué ya no hay sesión. */
+export type SessionEnd = "signedOut" | "expired" | "removed";
 
 /** Tokens de la entrada simulada (lib/mock/session.ts); solo en desarrollo. */
 export const MOCK_TOKEN = "mock";
@@ -75,15 +79,30 @@ export function setSession(token: string, provider: Provider): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(TOKEN_KEY, token);
   window.localStorage.setItem(PROVIDER_KEY, provider);
+  window.localStorage.removeItem(END_KEY);
   notify();
 }
 
-/** Borra la sesión (logout). */
+/** Cierra la sesión porque la persona lo pidió. */
 export function clearSession(): void {
+  endSession("signedOut");
+}
+
+/** Borra la sesión y recuerda por qué, también para las otras pestañas. */
+export function endSession(end: SessionEnd): void {
   if (typeof window === "undefined") return;
+  window.localStorage.setItem(END_KEY, end);
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(PROVIDER_KEY);
   notify();
+}
+
+/** Por qué terminó la última sesión; null si hay una o nunca la hubo. */
+export function getSessionEnd(): SessionEnd | null {
+  if (typeof window === "undefined" || isAuthenticated()) return null;
+  // Venció sola: el token sigue guardado.
+  if (window.localStorage.getItem(TOKEN_KEY)) return "expired";
+  return window.localStorage.getItem(END_KEY) as SessionEnd | null;
 }
 
 /** True si hay una sesión sin vencer. La firma la valida el backend. */
