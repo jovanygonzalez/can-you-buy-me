@@ -10,7 +10,7 @@
         "-e",
         "DATABASE_URI",
         "crystaldba/postgres-mcp",
-        "--access-mode=restricted"
+        "--access-mode=unrestricted"
       ],
       "env": {
         "DATABASE_URI": "postgresql://root:root@localhost:5435/auction_db"
