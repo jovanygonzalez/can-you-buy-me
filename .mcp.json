@@ -15,6 +15,18 @@
       "env": {
         "DATABASE_URI": "postgresql://root:root@localhost:5435/auction_db"
       }
+    },
+    "astro-docs": {
+      "type": "http",
+      "url": "https://mcp.docs.astro.build/mcp"
+    },
+    "gopls": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": [
+        "/c",
+        "cd /d api && gopls mcp"
+      ]
     }
   }
 }
