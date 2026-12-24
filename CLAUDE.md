@@ -157,6 +157,7 @@ Once the MVP validates the market:
 /web/src/lib/pieces.ts       # Reads the pieces at build time: getPieces(), getPiece(id), getCurrentPiece(country)
 /web/src/lib/closed-lots.ts  # Sold lots and their bids, read from the backend at build time: the build needs the backend running
 /web/src/lib/mock/           # Simulated bid card and current auction (`?momento=`, `?subasta=`, dev only), purchases (/account/compras), account (/account); no backend yet. session.ts: alias, and sign-in for providers without a client ID (dev only)
+/web/src/lib/testing/        # Simulated backend, NATS and clock, for tests only
 /web/src/lib/auth.ts         # Session in localStorage: JWT, provider, expiry
 /web/src/lib/use-session.ts  # Session state for islands: useSession, useUserId, useRequireSession
 /web/src/lib/providers/      # Google and Apple sign-in: each returns an id_token
@@ -183,9 +184,9 @@ Once the MVP validates the market:
 ### Testing
 - **Unit tests on Go:** Critical for auction logic (bid validation, tie-breaking, state transitions).
 - **Integration tests:** `make test-integration` runs the engine against a real PostgreSQL (`auction_test`): bid races, close races, downtime. Mocks would hide the locking, which is what matters.
-- **React:** Focus on bid screen state (outbid, reconnect, auction closed) and UI responsiveness under bid bursts, not gRPC plumbing (mock the services).
+- **React:** Focus on bid screen state (outbid, reconnect, auction closed) and UI responsiveness under bid bursts, not gRPC plumbing (mock the services). `npm test` runs Vitest: `*.test.ts` next to the file it tests, with the simulated backend, NATS and clock in `web/src/lib/testing/`. Do not test static pages or styles.
 
-- **CI:** `.github/workflows/ci.yml` runs on every PR and on pushes to `main` and `dev`: stubs up to date, format, types, and Go tests with PostgreSQL. It does not run `npm run build`, which needs the backend.
+- **CI:** `.github/workflows/ci.yml` runs on every PR and on pushes to `main` and `dev`: stubs up to date, format, types, web tests, and Go tests with PostgreSQL. It does not run `npm run build`, which needs the backend.
 - **Prettier and spaces:** in `.astro` files, check that a line break before or after an inline tag (`<a>`, `<strong>`) does not add or remove a visible space.
 
 ### Secrets & Deployment
@@ -211,6 +212,7 @@ npm run dev                    # Dev server on http://localhost:4321
 npm run build                  # Static build to /web/dist
 npm run proto:gen              # Regenerate TS stubs from /proto (commit the result)
 npm run check                  # Type-check, including .astro files
+npm test                       # Vitest
 npm run format                 # Prettier; run before committing
 
 # Database

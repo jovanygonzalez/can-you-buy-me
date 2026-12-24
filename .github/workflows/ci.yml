@@ -49,6 +49,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run check
 
+      - name: Pruebas
+        if: ${{ !cancelled() }}
+        run: npm test
+
       # `npm run build` no corre aquí: lee los lotes vendidos del backend.
 
   api:

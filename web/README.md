@@ -36,6 +36,8 @@ All commands are run from the root of the project, from a terminal:
 | `npm run build`           | Build your production site to `./dist/`          |
 | `npm run preview`         | Preview your build locally, before deploying     |
 | `npm run check`           | Revisa los tipos, también dentro de los `.astro` |
+| `npm test`                | Corre las pruebas (Vitest)                       |
+| `npm run test:watch`      | Las repite al guardar un archivo                 |
 | `npm run format`          | Da formato a todo con Prettier                   |
 | `npm run format:check`    | Falla si algo no tiene formato (lo corre el CI)  |
 | `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
