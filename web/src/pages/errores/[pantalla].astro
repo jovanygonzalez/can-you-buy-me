@@ -1,0 +1,65 @@
+---
+// Vista previa de las pantallas de error. Solo existe con `npm run dev`:
+// /errores/no-encontrada, /errores/sin-conexion, etc.
+import { ChevronLeft } from "lucide-react";
+
+import type { ErrorKind } from "@/components/errors/error-art";
+import { ErrorScreen } from "@/components/errors/error-screen";
+import { SectionError } from "@/components/errors/section-error";
+import SiteFooter from "@/components/site-footer.astro";
+import SiteHeader from "@/components/site-header.astro";
+import Layout from "@/layouts/Layout.astro";
+
+export function getStaticPaths() {
+  if (!import.meta.env.DEV) return [];
+  const screens: [string, ErrorKind | "section"][] = [
+    ["no-encontrada", "notFound"],
+    ["cuenta-eliminada", "accountRemoved"],
+    ["sesion-vencida", "sessionExpired"],
+    ["sin-conexion", "offline"],
+    ["falla", "serverError"],
+    ["seccion", "section"],
+  ];
+  return screens.map(([pantalla, kind]) => ({
+    params: { pantalla },
+    props: { kind },
+  }));
+}
+
+const { kind } = Astro.props;
+---
+
+<Layout title="Vista previa de error — Can You Buy Me">
+  <div class="flex min-h-screen flex-col">
+    <SiteHeader />
+
+    {kind === "section" ? (
+      <main class="mx-auto flex w-full max-w-[1064px] flex-[1_0_auto] flex-col gap-8 px-8 pt-12 pb-20 max-[740px]:px-4 max-[740px]:pt-6 max-[740px]:pb-14">
+        <div class="flex flex-col items-start gap-1">
+          <a
+            href="/account"
+            class="-ml-1 flex h-11 items-center gap-1 font-semibold hover:text-cybm-muted"
+          >
+            <ChevronLeft
+              aria-hidden="true"
+              className="size-5"
+              strokeWidth={1.7}
+            />
+            Mi cuenta
+          </a>
+          <h1 class="text-[clamp(32px,2.2vw+14px,42px)] leading-[1.12] font-[650] tracking-[-0.02em]">
+            Mis compras
+          </h1>
+        </div>
+        <SectionError
+          title="No pudimos cargar tus compras"
+          body="Revisa tu conexión. Tus compras siguen guardadas."
+        />
+      </main>
+    ) : (
+      <ErrorScreen kind={kind} />
+    )}
+
+    <SiteFooter />
+  </div>
+</Layout>
